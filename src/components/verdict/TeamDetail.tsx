@@ -1,0 +1,71 @@
+import type { ReactNode } from "react";
+import { ChangeChip } from "./ChangeChip";
+import { places, positionWords, teamTotals, type Car, type MainSession } from "./facts";
+
+/** Both cars in two columns with the same rows. Used on the team page and when voting for a team. */
+export function CarsTable({ cars, session, extra = [], heading }: {
+  cars: Car[];
+  session: MainSession;
+  extra?: { label: string; cell: (car: Car) => ReactNode }[];
+  heading?: (car: Car) => ReactNode;
+}) {
+  const rows: { label: string; cell: (car: Car) => ReactNode }[] = [
+    ...(session === "race" ? [{ label: "Qualified", cell: (c: Car) => positionWords(c.quali, "qualifying") }] : []),
+    { label: "Grid", cell: (c) => (c.result?.grid ? `P${c.result.grid}` : "Not published") },
+    { label: "Finished", cell: (c) => positionWords(c.result, session) },
+    { label: "Places", cell: (c) => <ChangeChip change={c.change} /> },
+    { label: "Points", cell: (c) => (c.result ? c.result.points : "Not published") },
+    ...extra,
+  ];
+  return (
+    <table className="tabular w-full table-fixed text-center text-sm">
+      <thead>
+        <tr>
+          <td className="w-20" />
+          {cars.map((car) => (
+            <th key={car.driver.id} scope="col" className="border-b-4 px-1 py-1 align-bottom font-bold wrap-break-word" style={{ borderColor: car.team.colour }}>
+              {heading ? heading(car) : car.driver.lastName}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label} className="border-b border-slot">
+            <th scope="row" className="py-1.5 text-left font-semibold text-ink-soft">{row.label}</th>
+            {cars.map((car) => (
+              <td key={car.driver.id} className="px-1 py-1.5 font-semibold wrap-break-word">{row.cell(car)}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function TeamSummary({ cars }: { cars: Car[] }) {
+  const totals = teamTotals(cars);
+  return (
+    <div className="bg-white p-3 shadow-[inset_0_0_0_1px_var(--color-edge)]">
+      <p className="font-bold">{totals.verdict}</p>
+      <dl className="tabular grid grid-cols-2 gap-2 pt-1 text-sm">
+        <div>
+          <dt className="text-ink-soft">
+            {totals.counted > 0 && totals.counted < cars.length ? "Places, one car only" : "Places, both cars"}
+          </dt>
+          <dd className="font-bold">
+            {totals.places === null
+              ? "No number to add up"
+              : totals.places === 0
+                ? "Level"
+                : `${totals.places > 0 ? "Won" : "Lost"} ${places(totals.places)}`}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-ink-soft">Points, both cars</dt>
+          <dd className="font-bold">{totals.points ?? "Not published"}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}

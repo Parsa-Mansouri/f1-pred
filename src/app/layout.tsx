@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   title: { default: "Pit Board", template: "%s | Pit Board" },
   description: "Two cousins, one season of race predictions.",
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Pit Board", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

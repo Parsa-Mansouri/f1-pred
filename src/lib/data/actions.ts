@@ -107,7 +107,8 @@ export async function clearOverride(weekendId: number, kind: SessionKind, driver
   return call("admin_clear_override", { p_weekend: weekendId, p_kind: kind, p_driver: driverId });
 }
 
-export async function setSession(weekendId: number, kind: SessionKind, startsAt: string, cancelled: boolean) {
+/** A null start means the calendar's own time. */
+export async function setSession(weekendId: number, kind: SessionKind, startsAt: string | null, cancelled: boolean) {
   return call("admin_set_session", { p_weekend: weekendId, p_kind: kind, p_starts_at: startsAt, p_cancelled: cancelled });
 }
 

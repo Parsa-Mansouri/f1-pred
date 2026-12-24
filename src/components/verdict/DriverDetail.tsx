@@ -1,0 +1,218 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { SESSION_LABEL } from "@/lib/labels";
+import type { Driver, EvidenceRow } from "@/lib/types";
+import { ChangeChip } from "./ChangeChip";
+import { changeWords, lapTime, positionWords, qualiGap, resultGap, type Car, type MainSession } from "./facts";
+import { readIncidents, type Incident } from "./incidents";
+import { RadioClip } from "./RadioClip";
+import { StintBar } from "./StintBar";
+
+const MISSING = <p className="text-sm text-ink-soft">Not published</p>;
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="pt-3">
+      <h3 className="pb-1 text-sm font-bold">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+function IncidentItem({ incident }: { incident: Incident }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className="border-t border-slot py-2 first:border-t-0">
+      <div className="flex gap-3">
+        <p className="tabular w-14 shrink-0 text-sm text-ink-soft">{incident.lap === null ? "No lap" : `Lap ${incident.lap}`}</p>
+        <div className="min-w-0 flex-1 wrap-break-word">
+          <p className="font-semibold leading-snug">
+            {incident.penalty && <span className="rounded-plate mr-1.5 bg-ink px-1.5 text-xs text-white">Penalty</span>}
+            {incident.title}
+          </p>
+          <p className="text-sm text-ink-soft">
+            {[incident.detail, incident.outcome].filter(Boolean).join(". ")}
+          </p>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="min-h-11 text-sm font-semibold underline"
+          >
+            {open ? "Hide original wording" : "Original wording"}
+          </button>
+          {open && (
+            <ul className="flex flex-col gap-1 text-xs text-ink-soft">
+              {incident.original.map((m, i) => (
+                <li key={i}>
+                  {m.lap === null ? "" : `Lap ${m.lap}: `}
+                  {m.text}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function SessionEvidence({ row, drivers, driverId, stops }: {
+  row: EvidenceRow | undefined;
+  drivers: Driver[];
+  driverId: string;
+  /** Qualifying has no pit stop table: every run ends in the pits. */
+  stops: boolean;
+}) {
+  const incidents = row ? readIncidents(row.incidents, drivers, driverId) : [];
+  return (
+    <>
+      <Part title="Incidents and penalties">
+        {!row ? MISSING : incidents.length === 0 ? (
+          <p className="text-sm text-ink-soft">None from race control</p>
+        ) : (
+          <ul>
+            {incidents.map((incident) => (
+              <IncidentItem key={incident.key} incident={incident} />
+            ))}
+          </ul>
+        )}
+      </Part>
+      <Part title="Team radio">
+        {!row?.radio.length ? MISSING : (
+          <ul>
+            {row.radio.map((clip, i) => (
+              <RadioClip key={clip.url} url={clip.url} label={`Clip ${i + 1}, ${clip.at.slice(11, 16)} UTC`} />
+            ))}
+          </ul>
+        )}
+      </Part>
+      {stops && (
+        <Part title="Pit stops">
+          {!row?.pits.length ? MISSING : (
+            <table className="tabular w-full text-sm">
+              <thead>
+                <tr className="text-left text-ink-soft">
+                  <th className="py-1 font-semibold">Lap</th>
+                  <th className="py-1 font-semibold">Stationary</th>
+                  <th className="py-1 font-semibold">Pit lane</th>
+                </tr>
+              </thead>
+              <tbody>
+                {row.pits.map((stop, i) => (
+                  <tr key={i} className="border-t border-slot">
+                    <td className="py-1">{stop.lap}</td>
+                    <td className="py-1">{stop.stopSeconds === null ? "Not published" : `${stop.stopSeconds.toFixed(1)} s`}</td>
+                    <td className="py-1">{stop.laneSeconds === null ? "Not published" : `${stop.laneSeconds.toFixed(1)} s`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Part>
+      )}
+      <Part title="Tyres">{row?.stints.length ? <StintBar stints={row.stints} /> : MISSING}</Part>
+    </>
+  );
+}
+
+function Figure({ label, value }: { label: string; value: string }) {
+  const short = value.length <= 3;
+  return (
+    <div className="min-w-0 bg-white px-1 py-2 text-center">
+      <dt className="text-xs text-ink-soft">{label}</dt>
+      <dd className={short ? "display text-4xl" : "pt-1 text-xs font-bold leading-tight wrap-break-word"}>{value}</dd>
+    </div>
+  );
+}
+
+export function DriverDetail({ car, mate, session, drivers, evidence, quali, onDriver, onTeam }: {
+  car: Car;
+  mate: Car | undefined;
+  session: MainSession;
+  drivers: Driver[];
+  evidence: EvidenceRow | undefined;
+  quali: EvidenceRow | undefined;
+  onDriver: ReactNode;
+  onTeam: ReactNode;
+}) {
+  const { result } = car;
+  const name = SESSION_LABEL[session];
+  const status = !result
+    ? "Not published"
+    : car.change.kind === "out"
+      ? `${car.change.label}${result.laps === null ? "" : ` after ${result.laps} ${result.laps === 1 ? "lap" : "laps"}`}${result.position === null ? "" : `, classified P${result.position}`}`
+      : `Finished${result.laps === null ? "" : `, ${result.laps} laps`}`;
+
+  return (
+    <div className="px-4 pb-6">
+      <p className="flex items-center gap-2">
+        <span aria-hidden className="h-5 w-1.5 rounded-full" style={{ background: car.team.colour }} />
+        <span className="min-w-0 flex-1 font-semibold wrap-break-word">
+          {car.driver.firstName} {car.driver.lastName}, {car.team.name}
+        </span>
+        {result?.overridden && <Badge kind="overridden" />}
+      </p>
+
+      <dl className={`mt-3 grid gap-1 ${session === "race" ? "grid-cols-3" : "grid-cols-2"}`}>
+        {session === "race" && <Figure label="Qualified" value={positionWords(car.quali, "qualifying")} />}
+        <Figure label="Grid" value={result?.grid ? `P${result.grid}` : "Not published"} />
+        <Figure label="Finished" value={positionWords(result, session)} />
+      </dl>
+      <div className="flex min-h-11 flex-wrap items-center gap-x-3 pt-2">
+        <ChangeChip change={car.change} />
+        <p className="text-sm font-semibold">{status}</p>
+        {result && <p className="text-sm text-ink-soft">{result.points} points scored</p>}
+      </div>
+      <p className="sr-only">{changeWords(car.change)}</p>
+
+      <Part title={mate ? `Against ${mate.driver.lastName}` : "Against teammate"}>
+        {!mate ? MISSING : (
+          <dl className="text-sm">
+            {session === "race" && (
+              <div className="flex justify-between gap-3 py-0.5">
+                <dt className="text-ink-soft">Qualifying</dt>
+                <dd className="tabular text-right font-semibold">{qualiGap(car, mate)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between gap-3 py-0.5">
+              <dt className="text-ink-soft">{name}</dt>
+              <dd className="tabular text-right font-semibold">{resultGap(car, mate)}</dd>
+            </div>
+          </dl>
+        )}
+        <div className="flex flex-wrap gap-x-4">
+          {onDriver}
+          {onTeam}
+        </div>
+      </Part>
+
+      <h2 className="display pt-5 text-3xl">{name}</h2>
+      <SessionEvidence row={evidence} drivers={drivers} driverId={car.driver.id} stops />
+
+      {session === "race" && (
+        <>
+          <h2 className="display pt-6 text-3xl">Qualifying</h2>
+          <Part title="Times">
+            {!car.quali?.qualifyingTimes ? MISSING : (
+              <dl className="tabular grid grid-cols-3 gap-1 text-center">
+                {[0, 1, 2].map((i) => {
+                  const t = car.quali?.qualifyingTimes?.[i];
+                  return (
+                    <div key={i} className="bg-white px-1 py-1.5">
+                      <dt className="text-xs text-ink-soft">Q{i + 1}</dt>
+                      <dd className="text-sm font-semibold">{t == null ? "No time" : lapTime(t)}</dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            )}
+          </Part>
+          <SessionEvidence row={quali} drivers={drivers} driverId={car.driver.id} stops={false} />
+        </>
+      )}
+    </div>
+  );
+}

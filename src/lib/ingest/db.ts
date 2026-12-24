@@ -107,10 +107,13 @@ export function createIngestDb(client: SupabaseClient): IngestDb {
         raceWeekend: near.length > 0,
       };
     },
+    // Keeps the last success and the last failure apart, so a failure never hides when it last worked.
     async recordCalendar(message, at, next) {
+      const ok = message.startsWith("Synced");
       const row = { status: "done", message: message.slice(0, 500), finished_at: at.toISOString(), next_attempt_at: next.toISOString() };
+      const own = client.from("ingest_runs").update(row).eq("job", "calendar").is("weekend_id", null).eq("status", "done");
       const updated = (await unwrap(
-        client.from("ingest_runs").update(row).eq("job", "calendar").is("weekend_id", null).eq("status", "done").select("id"),
+        (ok ? own.like("message", "Synced%") : own.not("message", "like", "Synced%")).select("id"),
         "ingest_runs",
       )) as unknown[];
       if (updated.length === 0) await unwrap(client.from("ingest_runs").insert({ job: "calendar", ...row }), "ingest_runs");

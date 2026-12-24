@@ -1,0 +1,112 @@
+import Link from "next/link";
+import { Badge } from "@/components/ui/Badge";
+import { cx } from "@/components/ui/cx";
+import { Digits } from "@/components/ui/Digits";
+import type { Player, SeasonBundle, SeasonScore } from "@/lib/types";
+import { currentWeekend, raceIn, raceStart } from "./model";
+import { LocalDate } from "./LocalDate";
+
+const TAG = "rounded-plate border border-edge px-1.5 text-xs leading-5 font-semibold text-ink";
+
+/** One slot per weekend. Finished ones show both scores in the players' columns. */
+export function SeasonList({ season, scores, players }: {
+  season: SeasonBundle;
+  scores: SeasonScore;
+  players: Player[];
+}) {
+  const current = currentWeekend(season);
+  const now = Date.parse(season.serverNow);
+
+  return (
+    <ol className="flex flex-col gap-1.5">
+      {season.weekends
+        .toSorted((a, b) => a.round - b.round)
+        .map((weekend) => {
+          const score = scores.weekends.find((s) => s.weekendId === weekend.id);
+          const isCurrent = weekend.id === current?.id;
+          const start = raceStart(weekend);
+          const started = Boolean(start && Date.parse(start) <= now);
+          // The current weekend can already have qualifying or sprint points.
+          const showScores = !weekend.cancelled && (raceIn(weekend) || Object.values(weekend.results).some((r) => r?.length));
+          const provisional = showScores && raceIn(weekend) && score?.provisional;
+          const doubles = players.filter((p) => weekend.doubledBy.includes(p.id));
+          const name = weekend.name.replace(/ Grand Prix$/, "");
+
+          return (
+            <li key={weekend.id}>
+              <Link
+                href={`/weekend/${weekend.round}`}
+                aria-current={isCurrent ? "step" : undefined}
+                className={cx(
+                  "rounded-plate flex min-h-14 items-center gap-2 py-1.5 pr-2 transition-transform duration-100 active:scale-[0.99]",
+                  weekend.cancelled
+                    ? "bg-slot text-ink-soft"
+                    : isCurrent
+                      ? "bg-white shadow-[inset_0_0_0_3px_var(--color-ink)]"
+                      : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]",
+                )}
+              >
+                <span className="display w-10 shrink-0 text-center text-2xl">
+                  <span className="sr-only">Round </span>
+                  {weekend.round}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className={cx("truncate font-bold leading-snug", weekend.cancelled && "line-through")}>{name}</span>
+                  {(isCurrent || weekend.hasSprint || doubles.length > 0 || provisional || weekend.cancelled) && (
+                    <span className="flex flex-wrap items-center gap-1">
+                      {weekend.cancelled && <Badge kind="cancelled" />}
+                      {isCurrent && (
+                        <span className="rounded-plate bg-ink px-1.5 text-xs leading-5 font-semibold text-white">
+                          {started ? "Results pending" : "Up next"}
+                        </span>
+                      )}
+                      {weekend.hasSprint && !weekend.cancelled && <span className={TAG}>Sprint</span>}
+                      {!weekend.cancelled &&
+                        doubles.map((p) => (
+                          <span
+                            key={p.id}
+                            className={cx(
+                              "rounded-plate tabular px-1.5 text-xs leading-5 font-bold",
+                              p.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink",
+                            )}
+                          >
+                            <span aria-hidden>×2</span>
+                            <span className="sr-only">{p.name} scores double</span>
+                          </span>
+                        ))}
+                      {provisional && <Badge kind="provisional" />}
+                    </span>
+                  )}
+                </span>
+                {showScores ? (
+                  <span className="grid shrink-0 grid-cols-[3rem_3rem] gap-1">
+                    {players.map((p) => (
+                      <span
+                        key={p.id}
+                        className={cx(
+                          "rounded-plate display grid h-10 place-items-center text-2xl",
+                          p.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink",
+                        )}
+                      >
+                        <span className="sr-only">{p.name} </span>
+                        <span>
+                          <Digits value={score?.players[p.id]?.total ?? 0} />
+                        </span>
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  start && (
+                    <LocalDate
+                      date={start}
+                      className={cx("tabular w-[6.25rem] shrink-0 pr-1 text-right text-sm", weekend.cancelled && "line-through")}
+                    />
+                  )
+                )}
+              </Link>
+            </li>
+          );
+        })}
+    </ol>
+  );
+}
