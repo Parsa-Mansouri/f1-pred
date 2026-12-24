@@ -1,0 +1,39 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
+
+/** Refreshes the session cookie and sends signed-out visitors to the login page. */
+export async function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient(supabaseUrl(), supabasePublishableKey(), {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (items, headers) => {
+        for (const { name, value } of items) request.cookies.set(name, value);
+        response = NextResponse.next({ request });
+        for (const { name, value, options } of items) response.cookies.set(name, value, options);
+        for (const [name, value] of Object.entries(headers ?? {})) response.headers.set(name, value);
+      },
+    },
+  });
+
+  const { data } = await supabase.auth.getClaims();
+  const signedIn = Boolean(data?.claims);
+  const onLogin = request.nextUrl.pathname === "/login";
+  if (signedIn !== onLogin) return response;
+
+  const redirect = NextResponse.redirect(new URL(signedIn ? "/" : "/login", request.url));
+  for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+  // Refreshed sessions must never be cached, on a redirect as much as on a page.
+  for (const name of ["cache-control", "expires", "pragma"]) {
+    const value = response.headers.get(name);
+    if (value) redirect.headers.set(name, value);
+  }
+  return redirect;
+}
+
+export const config = {
+  // The ingest route checks its own secret. The UI kit page only exists in development.
+  matcher: ["/((?!api/ingest|kit|_next/static|_next/image|favicon.ico|icon|apple-icon|manifest).*)"],
+};
