@@ -22,6 +22,8 @@ export async function proxy(request: NextRequest) {
   const signedIn = Boolean(data?.claims);
   const onLogin = request.nextUrl.pathname === "/login";
   if (signedIn !== onLogin) return response;
+  // A redirect would look like a dropped connection to a Server Action. Let it answer "signed out" itself.
+  if (request.headers.has("next-action")) return response;
 
   const redirect = NextResponse.redirect(new URL(signedIn ? "/" : "/login", request.url));
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);

@@ -49,22 +49,14 @@ const subscribeOnline = (notify: () => void) => {
 // Chrome refuses, and logs an error, before the first tap on the page.
 const buzz = (ms: number) => navigator.userActivation?.hasBeenActive !== false && navigator.vibrate?.(ms);
 
-/** The proxy redirects a signed-out request, which also makes an action fail like a dropped connection. */
-async function leaveIfSignedOut() {
-  try {
-    const reply = await fetch(window.location.pathname, { method: "HEAD", redirect: "manual" });
-    if (reply.type === "opaqueredirect") window.location.reload();
-  } catch {
-    // Really offline.
-  }
-}
-
 /** A failed request rejects instead of returning, so both end up as one kind of result. */
 async function attempt(call: () => Promise<ActionResult<PWhatGameState>>): Promise<ActionResult<PWhatGameState>> {
   try {
-    return await call();
+    const result = await call();
+    // Reloading a signed-out page leads to the login page.
+    if (!result.ok && result.code === "signed_out") window.location.reload();
+    return result;
   } catch {
-    void leaveIfSignedOut();
     return { ok: false, code: "network", message: "Couldn't reach the server. Check your connection." };
   }
 }

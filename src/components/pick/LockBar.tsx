@@ -61,15 +61,15 @@ export function LockBar({ player, label, ready, note, confirmTitle, summary, dra
         toast({ title: result.message, tone: "error" });
         router.refresh();
       } else {
-        setError({ message: result.message, signIn: result.code === "not_a_player" });
+        setError({ message: result.message, signIn: result.code === "signed_out" || result.code === "not_a_player" });
       }
     } catch {
-      // The request never got an answer: no connection, or the session has ended.
+      // The request never got an answer.
       setError({
         message: navigator.onLine
-          ? "That didn't save. You may have been signed out. Your choice is kept on this phone."
+          ? "That didn't save. Try again. Your choice is kept on this phone."
           : "You're offline, so that didn't save. Your choice is kept on this phone.",
-        signIn: navigator.onLine,
+        signIn: false,
       });
     } finally {
       setSaving(false);

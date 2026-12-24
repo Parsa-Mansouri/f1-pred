@@ -1,5 +1,6 @@
 /** Messages for the error codes raised by the database functions. See docs/contracts.md. */
 const MESSAGES: Record<string, string> = {
+  signed_out: "You've been signed out. Sign in again to save this.",
   not_a_player: "This account isn't one of the two players.",
   not_admin: "Only the admin can do that.",
   closed: "Too late. This one is already closed.",
@@ -24,8 +25,11 @@ export type ActionResult<T = undefined> =
   | { ok: false; code: string; message: string };
 
 export function toFailure(error: { code?: string; message: string }): { ok: false; code: string; message: string } {
-  const known = MESSAGES[error.message];
-  if (known) return { ok: false, code: error.message, message: known };
-  console.error("Database call failed", error.code, error.message);
+  // Signed-out visitors have no rights on any function.
+  const code = error.code === "42501" ? "signed_out" : error.message;
+  const known = MESSAGES[code];
+  if (known) return { ok: false, code, message: known };
+  // Only the code: a database message can quote a pick, and one of the players owns the logs.
+  console.error("Database call failed", error.code ?? "without a code");
   return { ok: false, code: "unknown", message: "That didn't save. Check your connection and try again." };
 }
