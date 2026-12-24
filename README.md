@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pit Board
 
-## Getting Started
+A private F1 2027 prediction site for two players. Next.js on Vercel, data in Supabase, results from OpenF1 and Jolpica.
 
-First, run the development server:
+## Put it online
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+You need a free [Supabase](https://supabase.com/dashboard) project and a [Vercel](https://vercel.com) account.
+
+**1. Load the database.** Create an empty Supabase project, then run these in this folder. `link` asks which project.
+
+```powershell
+supabase login
+```
+```powershell
+supabase link
+```
+```powershell
+supabase db push
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Never add `--include-seed`: that file holds test accounts with a public password.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**2. Turn off signup.** In Supabase, under Authentication > Sign In / Providers, switch off "Allow new users to sign up". Leave Email on.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**3. Create the two accounts.** This asks for the three values under Project Settings > API Keys, then both names, emails and passwords. Player 1 is blue and can fix results.
 
-## Learn More
+```powershell
+npm run setup
+```
 
-To learn more about Next.js, take a look at the following resources:
+**4. Deploy.** Push this repository to GitHub, import it in Vercel, paste the whole contents of `.env.hosted` into Environment Variables, and press Deploy.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**5. Connect the results.** Use the address Vercel gives you:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```powershell
+npm run setup -- --url https://your-site.vercel.app
+```
 
-## Deploy on Vercel
+The 2027 calendar appears within five minutes. `/admin` shows when data was last fetched.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Work on it locally
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Needs Docker Desktop and the Supabase CLI.
+
+```powershell
+supabase start
+```
+```powershell
+node scripts/local-env.mjs
+```
+```powershell
+npm run dev
+```
+
+| Command | What it does |
+|---|---|
+| `node scripts/demo.mjs` | Fills the local 2027 season by replaying a real 2026 weekend |
+| `npm test` | Scoring, ingestion and other logic |
+| `npm run test:db` | Database rules, including attempts to see hidden picks |
+| `node scripts/make-seed.mjs` | Rebuilds the driver and team list |
+
+Points live in `src/lib/scoring/rules.ts`. Database functions and data source quirks are described in `docs/contracts.md`.
