@@ -39,6 +39,8 @@ async function openf1() {
       await get(e, `session_key=${k}`, k);
   for (const k of [11432, key("Qualifying")])
     for (const e of ["session_result", "starting_grid"]) await get(e, `session_key=${k}`, k);
+  for (const e of ["drivers", "race_control", "team_radio", "stints"])
+    await get(e, `session_key=${key("Qualifying")}`, key("Qualifying"));
   await get("starting_grid", `session_key=${key("Sprint Qualifying")}`, key("Sprint Qualifying"));
   for (const k of [11275, 11245]) await get("session_result", `session_key=${k}`, k);
 }

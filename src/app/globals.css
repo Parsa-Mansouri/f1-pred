@@ -16,11 +16,21 @@
   --color-flop: #c81e3a;
   --color-surprise: #0b7a50;
 
-  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+  --font-display: var(--font-big-shoulders), "Big Shoulders Fallback", "Arial Narrow", sans-serif;
   --font-sans: var(--font-public-sans), system-ui, sans-serif;
 
   --radius-plate: 4px;
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Matches Big Shoulders' width and height, so nothing moves when it loads. */
+@font-face {
+  font-family: "Big Shoulders Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 81%;
+  ascent-override: 121.7%;
+  descent-override: 26.5%;
+  line-gap-override: 0%;
 }
 
 @layer base {
@@ -29,6 +39,7 @@
     background: var(--color-board);
     color: var(--color-ink);
     scrollbar-gutter: stable;
+    scroll-padding-bottom: 7rem; /* keeps focused fields clear of the bottom bar */
     scrollbar-width: thin;
     scrollbar-color: var(--color-edge) transparent;
     -webkit-text-size-adjust: 100%;
@@ -47,12 +58,6 @@
 
   button, [role="button"], a { touch-action: manipulation; }
   button:not(:disabled) { cursor: pointer; }
-
-  :focus-visible {
-    outline: 3px solid var(--color-ink);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--color-white);
-  }
 
   ::selection { background: var(--color-ink); color: var(--color-white); }
 
@@ -75,4 +80,11 @@
   line-height: 0.9;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
+}
+
+/* Outside any layer so a utility class can't remove it. */
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-white);
 }

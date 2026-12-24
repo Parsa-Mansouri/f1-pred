@@ -30,6 +30,7 @@ Admin functions, also granted to `authenticated` but requiring `is_admin`, all a
 | `admin_set_session(p_weekend, p_kind, p_starts_at timestamptz, p_cancelled boolean)` | Sets `admin_starts_at` and cancelled. Never reopens a closed category. |
 | `admin_add_driver(p_id text, p_code text, p_first text, p_last text)` | Creates a driver, for a mid-season debut. |
 | `admin_set_entry(p_weekend, p_driver, p_constructor, p_car_number)` | Adds or changes a driver for one weekend. |
+| `admin_remove_entry(p_weekend, p_driver text)` | Takes a replaced driver off one weekend, so results stop waiting for them. Refused (`invalid_pick`) if they already have a result there. Existing picks naming them stand and score 0. |
 | `admin_set_champions(p_season, p_driver, p_constructor)` | Season end. |
 | `admin_requeue(p_weekend, p_kind)` | Queues results and evidence to be fetched again. |
 

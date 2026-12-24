@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Big_Shoulders, Public_Sans } from "next/font/google";
+import { ToastProvider } from "@/components/ui/Toast";
 import "./globals.css";
 
 const display = Big_Shoulders({
   variable: "--font-big-shoulders",
+  // The matching fallback is defined by hand in globals.css.
+  adjustFontFallback: false,
   subsets: ["latin", "latin-ext"],
 });
 
@@ -28,7 +31,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable}`}>
-      <body>{children}</body>
+      <body>
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }
