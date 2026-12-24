@@ -27,25 +27,32 @@ $$;
 create function private.ingest_due() returns boolean
 language sql stable set search_path = '' as $$
   select private.calendar_due() or exists (
+    -- The same conditions as ingest_claim(), or the route is called for work it will not take.
     select 1 from public.ingest_runs r
-    where (r.status in ('queued', 'retry') and r.next_attempt_at <= now())
-      or (r.status = 'running' and r.lease_until < now())
+    where ((r.status in ('queued', 'retry') and r.next_attempt_at <= now())
+        or (r.status = 'running' and r.lease_until < now()))
+      and not exists (
+        select 1 from public.sessions s
+        where s.weekend_id = r.weekend_id and s.kind = r.kind and s.cancelled
+      )
   );
 $$;
 
--- Calls /api/ingest when something is due. Without both Vault secrets it does nothing.
+-- Calls /api/ingest when something is due. Without both Vault secrets it only warns.
 create function private.call_ingest() returns void
 language plpgsql set search_path = '' as $$
 declare
   v_url text;
   v_secret text;
 begin
+  if not private.ingest_due() then
+    return;
+  end if;
   select decrypted_secret into v_url from vault.decrypted_secrets where name = 'ingest_url';
   select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'ingest_secret';
   if coalesce(v_url, '') = '' or coalesce(v_secret, '') = '' then
-    return;
-  end if;
-  if not private.ingest_due() then
+    -- Shows up in cron.job_run_details.
+    raise warning 'Ingestion is due, but the Vault secrets ingest_url and ingest_secret are not both set';
     return;
   end if;
   -- ingest_url may be the site's address or the full route.

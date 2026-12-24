@@ -18,10 +18,15 @@ export interface Entrant {
   driverId: string;
   code: string;
   constructorId: string;
+  /** The entered team's names at OpenF1, to notice a driver who has moved. */
+  openf1Names?: string[];
 }
 
+/** Evidence for one driver. A part that is left out keeps its stored value. */
+export type EvidenceUpdate = Pick<EvidenceRow, "driverId"> & Partial<EvidenceRow>;
+
 export type Normalized =
-  | { ok: true; rows: IngestRow[] }
+  | { ok: true; rows: IngestRow[]; notes: string[] }
   | { ok: false; reason: string; unknownDrivers: string[] };
 
 const whole = (n: number) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -47,11 +52,36 @@ export function completeness(rows: IngestRow[], entrants: Entrant[]): string | n
   return null;
 }
 
-function gate(rows: IngestRow[], entrants: Entrant[], unknown: string[]): Normalized {
+/** More than this absent at once looks like a half-published driver list, not withdrawals. */
+const MAX_WITHDRAWN = 4;
+
+/** An entrant who is in neither the results nor the session's driver list did not start. */
+function withdrawn(rows: IngestRow[], entrants: Entrant[], drivers: OpenF1Driver[]): IngestRow[] {
+  // An empty list, or one with a code missing, cannot show that anybody is absent.
+  if (drivers.length === 0 || drivers.some((d) => !d.name_acronym)) return [];
+  const listed = new Set(drivers.map((d) => d.name_acronym));
+  const seen = new Set(rows.map((r) => r.driverId));
+  const absent = entrants.filter((e) => !seen.has(e.driverId) && !listed.has(e.code));
+  if (absent.length > MAX_WITHDRAWN) return [];
+  return absent.map((e) => ({
+    driverId: e.driverId,
+    constructorId: e.constructorId,
+    position: null,
+    grid: null,
+    status: "dns",
+    laps: null,
+    gapSeconds: null,
+    lapsDown: null,
+    qualifyingTimes: null,
+    points: 0,
+  }));
+}
+
+function gate(rows: IngestRow[], entrants: Entrant[], unknown: string[], notes: string[] = []): Normalized {
   if (unknown.length) return { ok: false, reason: unknownMessage(unknown), unknownDrivers: unknown };
   const reason = completeness(rows, entrants);
   if (reason) return { ok: false, reason, unknownDrivers: [] };
-  return { ok: true, rows: [...rows].sort((a, b) => (a.position ?? 99) - (b.position ?? 99)) };
+  return { ok: true, rows: [...rows].sort((a, b) => (a.position ?? 99) - (b.position ?? 99)), notes };
 }
 
 /** Fields that mean nothing for a session or status are blanked, so both sources agree. */
@@ -77,15 +107,26 @@ export function fromOpenF1(
   const codeByNumber = new Map(data.drivers.map((d) => [d.driver_number, d.name_acronym]));
   const byCode = new Map(entrants.map((e) => [e.code, e]));
   const grid = new Map(data.grid.map((g) => [g.driver_number, g.position]));
+  const teamByNumber = new Map(data.drivers.map((d) => [d.driver_number, d.team_name]));
   const unknown: string[] = [];
+  const uncoded: number[] = [];
+  const notes: string[] = [];
   const rows: IngestRow[] = [];
 
   for (const r of data.results) {
     const code = codeByNumber.get(r.driver_number);
-    const entrant = code ? byCode.get(code) : undefined;
-    if (!entrant) {
-      unknown.push(`${code ?? "no code"} (car ${r.driver_number})`);
+    if (!code) {
+      uncoded.push(r.driver_number);
       continue;
+    }
+    const entrant = byCode.get(code);
+    if (!entrant) {
+      unknown.push(`${code} (car ${r.driver_number})`);
+      continue;
+    }
+    const team = teamByNumber.get(r.driver_number);
+    if (team && entrant.openf1Names?.length && !entrant.openf1Names.includes(team)) {
+      notes.push(`Team mismatch: ${code} is ${team} at OpenF1 but entered for ${entrant.constructorId}`);
     }
     const gap = Array.isArray(r.gap_to_leader) ? null : r.gap_to_leader;
     const lapped = typeof gap === "string" ? /\+(\d+)\s+LAP/i.exec(gap) : null;
@@ -104,7 +145,12 @@ export function fromOpenF1(
       }),
     );
   }
-  return gate(rows, entrants, unknown);
+  // A missing code is a half-published driver list, so it is worth retrying.
+  if (uncoded.length && !unknown.length) {
+    return { ok: false, reason: `Driver list has no code yet for car ${uncoded.join(", ")}`, unknownDrivers: [] };
+  }
+  rows.push(...withdrawn(rows, entrants, data.drivers).map((row) => tidy(kind, row)));
+  return gate(rows, entrants, unknown, notes);
 }
 
 /** "1:33.241" or "59.123" to seconds. */
@@ -121,7 +167,13 @@ function jolpicaStatus(r: JolpicaRow): ResultStatus {
   return /^(finished|lapped|\+\d+ laps?)$/i.test(status) ? "finished" : "dnf";
 }
 
-export function fromJolpica(kind: SessionKind, source: JolpicaRow[], entrants: Entrant[]): Normalized {
+export function fromJolpica(
+  kind: SessionKind,
+  source: JolpicaRow[],
+  entrants: Entrant[],
+  /** OpenF1's driver list for the session, which shows who withdrew. */
+  drivers: OpenF1Driver[] = [],
+): Normalized {
   const byCode = new Map(entrants.map((e) => [e.code, e]));
   const winner = source.find((r) => r.positionText === "1");
   const unknown: string[] = [];
@@ -160,6 +212,8 @@ export function fromJolpica(kind: SessionKind, source: JolpicaRow[], entrants: E
       }),
     );
   }
+  // Nothing published stays "nothing published".
+  if (rows.length) rows.push(...withdrawn(rows, entrants, drivers).map((row) => tidy(kind, row)));
   return gate(rows, entrants, unknown);
 }
 

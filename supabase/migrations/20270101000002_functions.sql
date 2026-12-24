@@ -45,11 +45,14 @@ end $$;
 create function private.refresh_deadlines() returns void
 language plpgsql security definer set search_path = '' as $$
 begin
+  -- Every caller takes several of these rows in this order, so two of them cannot deadlock.
+  perform 1 from public.category_state c order by c.weekend_id, c.category for update;
+
   -- Close on the old deadlines first, so a late move cannot reopen a passed one.
   perform private.close_due();
 
   insert into public.category_state (weekend_id, category, deadline_at, voided)
-  select s.weekend_id, m.category, coalesce(s.admin_starts_at, s.starts_at), s.cancelled or w.cancelled
+  select s.weekend_id, m.category, least(s.admin_starts_at, s.starts_at), s.cancelled or w.cancelled
   from public.sessions s
   join public.weekends w on w.id = s.weekend_id
   join (values
@@ -60,7 +63,7 @@ begin
   on conflict do nothing;
 
   update public.category_state c set
-    deadline_at = case when c.closed_at is null then coalesce(s.admin_starts_at, s.starts_at) else c.deadline_at end,
+    deadline_at = case when c.closed_at is null then least(s.admin_starts_at, s.starts_at) else c.deadline_at end,
     voided = s.cancelled or w.cancelled
   from public.sessions s
   join public.weekends w on w.id = s.weekend_id
@@ -70,7 +73,7 @@ begin
       when 'quali_top5' then 'qualifying'::public.session_kind
       else 'race'::public.session_kind end
     and (c.voided is distinct from (s.cancelled or w.cancelled)
-      or (c.closed_at is null and c.deadline_at is distinct from coalesce(s.admin_starts_at, s.starts_at)));
+      or (c.closed_at is null and c.deadline_at is distinct from least(s.admin_starts_at, s.starts_at)));
 
   -- An abandoned or finished third roll counts as that player's P-What lock.
   insert into public.locks (weekend_id, category, player_id)
@@ -85,12 +88,13 @@ begin
   on conflict do nothing;
 
   -- Title picks lock at the first deadline of the first round that is still on.
+  -- Single cancelled sessions still count, or the deadline would jump to a later round.
   update public.season_state s set deadline_at = x.deadline_at
   from (
     select s2.season, (
       select min(c.deadline_at) from public.category_state c
       join public.weekends w on w.id = c.weekend_id
-      where w.season = s2.season and not c.voided
+      where w.season = s2.season and not w.cancelled
       group by w.round order by w.round limit 1
     ) as deadline_at
     from public.season_state s2
@@ -215,6 +219,9 @@ $$;
 
 -- ---------- Player functions ----------
 
+-- A caller can make a request fail after reading its response (a bad cast in ?select=), which
+-- rolls the write back. So nothing here may return something that was not already committed.
+
 create function public.lock_pick(p_weekend integer, p_category public.pick_category, p_pick jsonb)
 returns void language plpgsql security definer set search_path = '' as $$
 declare
@@ -303,7 +310,7 @@ begin
   if exists (select 1 from private.pwhat_attempts a
     where a.weekend_id = p_weekend and a.player_id = v_uid and a.answered_at is null
       and a.expires_at + private.pwhat_grace() >= clock_timestamp()) then
-    return private.pwhat_game(p_weekend, v_uid);
+    return jsonb_set(private.pwhat_game(p_weekend, v_uid), '{live}', 'null');
   end if;
 
   select coalesce(max(a.roll_no), 0) + 1 into v_roll from private.pwhat_attempts a
@@ -327,7 +334,8 @@ begin
 
   insert into private.pwhat_attempts (weekend_id, player_id, roll_no, started_at, expires_at)
   values (p_weekend, v_uid, v_roll, v_start, least(v_start + interval '6 seconds', v_state.deadline_at));
-  return private.pwhat_game(p_weekend, v_uid);
+  -- The position is only readable through pwhat_state, which sees committed rolls.
+  return jsonb_set(private.pwhat_game(p_weekend, v_uid), '{live}', 'null');
 end $$;
 
 create function public.pwhat_answer(p_weekend integer, p_roll integer, p_driver text)
@@ -398,6 +406,7 @@ begin
   select * into v_state from public.vote_state s
   where s.weekend_id = p_weekend and s.category = p_category for update;
   if not found then raise exception 'no_results'; end if;
+  if private.visible_results(p_weekend, 'race') is null then raise exception 'no_results'; end if;
   if v_state.agreed_at is not null then raise exception 'already_agreed'; end if;
   if exists (select 1 from public.votes v
     where v.weekend_id = p_weekend and v.category = p_category
@@ -489,12 +498,20 @@ declare
   v_current integer;
   v_current_cancelled boolean;
 begin
-  select w.season, w.cancelled into v_season, v_cancelled from public.weekends w where w.id = p_weekend;
+  select w.season, w.cancelled or not exists (
+    select 1 from public.sessions s where s.weekend_id = w.id and not s.cancelled)
+  into v_season, v_cancelled from public.weekends w where w.id = p_weekend;
   if not found or p_on is null then raise exception 'invalid_pick'; end if;
 
   -- One double change at a time per player. Does not block the foreign key checks of a lock.
   perform 1 from public.players p where p.user_id = v_uid for no key update;
-  select d.weekend_id, w.cancelled into v_current, v_current_cancelled
+  -- Cancelled by hand counts too, unless a pick already shown there could still be restored:
+  -- otherwise cancel, move the double, uncancel would move it after a reveal.
+  select d.weekend_id, w.cancelled or (
+    not exists (select 1 from public.sessions s where s.weekend_id = w.id and not s.cancelled)
+    and not exists (select 1 from public.category_state c
+      where c.weekend_id = w.id and c.closed_at is null and private.revealed(c.weekend_id, c.category)))
+  into v_current, v_current_cancelled
   from public.double_weekends d join public.weekends w on w.id = d.weekend_id
   where d.season = v_season and d.player_id = v_uid;
 
@@ -592,9 +609,9 @@ begin
       'id', w.id, 'season', w.season, 'round', w.round, 'name', w.name, 'location', w.location,
       'hasSprint', w.has_sprint, 'cancelled', w.cancelled,
       'sessions', (select coalesce(jsonb_agg(jsonb_build_object(
-          'kind', s.kind, 'startsAt', coalesce(s.admin_starts_at, s.starts_at), 'cancelled', s.cancelled,
+          'kind', s.kind, 'startsAt', least(s.admin_starts_at, s.starts_at), 'cancelled', s.cancelled,
           'resultsState', s.results_state, 'resultsChangedAt', s.results_changed_at)
-          order by coalesce(s.admin_starts_at, s.starts_at)), '[]')
+          order by least(s.admin_starts_at, s.starts_at)), '[]')
         from public.sessions s where s.weekend_id = w.id),
       'entries', (select coalesce(jsonb_agg(jsonb_build_object(
           'driverId', e.driver_id, 'constructorId', e.constructor_id, 'carNumber', e.car_number)
@@ -687,6 +704,10 @@ declare v_uid uuid := private.require_admin();
 begin
   perform 1 from public.sessions s where s.weekend_id = p_weekend and s.kind = p_kind for update;
   if not found or jsonb_typeof(p_rows) is distinct from 'array' then raise exception 'invalid_pick'; end if;
+  if exists (select 1 from public.sessions s where s.weekend_id = p_weekend and s.kind = p_kind
+    and least(s.admin_starts_at, s.starts_at) > clock_timestamp()) then
+    raise exception 'not_started';
+  end if;
   if jsonb_array_length(p_rows) = 0
     or char_length(btrim(coalesce(p_reason, ''))) not between 3 and 280
     or (select count(distinct r ->> 'driverId') from jsonb_array_elements(p_rows) r) <> jsonb_array_length(p_rows)
@@ -714,8 +735,11 @@ begin
   if not private.check_positions(p_weekend, p_kind) then raise exception 'duplicate_position'; end if;
 
   update public.sessions s set
-    results_state = case when s.results_state = 'provisional' then 'provisional'::public.results_state
-      else 'final'::public.results_state end,
+    results_state = case when exists (
+      select 1 from public.weekend_entries w where w.weekend_id = p_weekend and not exists (
+        select 1 from public.effective_results e
+        where e.weekend_id = p_weekend and e.kind = p_kind and e.driver_id = w.driver_id))
+      then s.results_state else 'final'::public.results_state end,
     results_changed_at = clock_timestamp()
   where s.weekend_id = p_weekend and s.kind = p_kind;
   if p_kind = 'race' then perform private.open_votes(p_weekend); end if;
@@ -743,6 +767,12 @@ begin
     results_changed_at = clock_timestamp()
   where s.weekend_id = p_weekend and s.kind = p_kind;
 
+  -- Without a race result there is nothing to vote on. Votes already cast are kept.
+  if p_kind = 'race' and private.visible_results(p_weekend, p_kind) is null then
+    delete from public.vote_state v where v.weekend_id = p_weekend and not exists (
+      select 1 from public.votes x where x.weekend_id = v.weekend_id and x.category = v.category);
+  end if;
+
   insert into public.audit_log (actor, action, weekend_id, detail)
   values (v_uid, 'clear_override', p_weekend, jsonb_build_object('kind', p_kind, 'driverId', p_driver));
 end $$;
@@ -750,17 +780,50 @@ end $$;
 create function public.admin_set_session(
   p_weekend integer, p_kind public.session_kind, p_starts_at timestamptz, p_cancelled boolean
 ) returns void language plpgsql security definer set search_path = '' as $$
-declare v_uid uuid := private.require_admin();
+declare
+  v_uid uuid := private.require_admin();
+  v_old public.sessions;
+  v_new_start timestamptz;
+  v_closed boolean;
+  v_toggled boolean;
 begin
+  if p_starts_at is not null and not isfinite(p_starts_at) then raise exception 'invalid_pick'; end if;
+  perform pg_advisory_xact_lock(hashtext('ingest_sync_calendar'));
+  select * into v_old from public.sessions s where s.weekend_id = p_weekend and s.kind = p_kind for update;
+  if not found then raise exception 'invalid_pick'; end if;
+
+  select coalesce(bool_or(c.closed_at is not null or c.deadline_at <= clock_timestamp()), false) into v_closed
+  from public.category_state c
+  where c.weekend_id = p_weekend and p_kind = case c.category
+    when 'sprint_top3' then 'sprint'::public.session_kind
+    when 'quali_top5' then 'qualifying'::public.session_kind
+    else 'race'::public.session_kind end;
+  v_new_start := least(p_starts_at, v_old.starts_at);
+  v_toggled := p_cancelled is not null and p_cancelled <> v_old.cancelled;
+
+  -- The admin also plays, so must not be able to spring a deadline on the other player.
+  if not v_closed and v_new_start < least(v_old.admin_starts_at, v_old.starts_at)
+    and v_new_start < clock_timestamp() + interval '1 hour' then
+    raise exception 'too_late';
+  end if;
+  if v_toggled then
+    if p_cancelled and private.visible_results(p_weekend, p_kind) is not null then raise exception 'closed'; end if;
+    if not p_cancelled then
+      if v_closed then raise exception 'closed'; end if;
+      -- Nor by holding a session cancelled until just before it starts.
+      if v_new_start < clock_timestamp() + interval '1 hour' then raise exception 'too_late'; end if;
+    end if;
+  end if;
+
   update public.sessions s set admin_starts_at = p_starts_at, cancelled = coalesce(p_cancelled, s.cancelled)
   where s.weekend_id = p_weekend and s.kind = p_kind;
-  if not found then raise exception 'invalid_pick'; end if;
   perform private.queue_runs(p_weekend, p_kind);
 
-  -- Calendar sync reads this entry, so it does not undo a cancellation made by hand.
+  -- Calendar sync reads "cancelled" here, so it does not undo a cancellation made by hand.
+  -- A time-only change leaves it out.
   insert into public.audit_log (actor, action, weekend_id, detail)
-  values (v_uid, 'set_session', p_weekend,
-    jsonb_build_object('kind', p_kind, 'startsAt', p_starts_at, 'cancelled', p_cancelled));
+  values (v_uid, 'set_session', p_weekend, jsonb_build_object(
+    'kind', p_kind, 'startsAt', p_starts_at, 'cancelled', case when v_toggled then p_cancelled end));
 end $$;
 
 create function public.admin_add_driver(p_id text, p_code text, p_first text, p_last text)
@@ -849,6 +912,15 @@ begin
   on conflict (job, weekend_id, kind) where weekend_id is not null do update set
     status = 'queued', attempts = 0, next_attempt_at = excluded.next_attempt_at,
     lease_until = null, message = null, finished_at = null;
+  insert into public.ingest_runs (job, weekend_id, kind, next_attempt_at)
+  select 'recheck', p_weekend, p_kind, greatest(clock_timestamp(),
+    coalesce(s.admin_starts_at, s.starts_at)
+      + coalesce(s.ends_at - s.starts_at, case s.kind when 'race' then interval '2 hours' else interval '1 hour' end)
+      + interval '24 hours')
+  from public.sessions s where s.weekend_id = p_weekend and s.kind = p_kind
+  on conflict (job, weekend_id, kind) where weekend_id is not null do update set
+    status = 'queued', attempts = 0, next_attempt_at = excluded.next_attempt_at,
+    lease_until = null, message = null, finished_at = null;
   insert into public.audit_log (actor, action, weekend_id, detail)
   values (v_uid, 'requeue', p_weekend, jsonb_build_object('kind', p_kind));
 end $$;
@@ -893,6 +965,7 @@ begin
   if p_status is null or p_status not in ('queued', 'done', 'retry', 'needs_attention') then
     raise exception 'invalid_pick';
   end if;
+  if p_next is not null and not isfinite(p_next) then raise exception 'invalid_pick'; end if;
   update public.ingest_runs r set
     status = p_status, message = p_message, lease_until = null,
     next_attempt_at = coalesce(p_next,
@@ -959,11 +1032,22 @@ begin
     where not exists (select 1 from public.drivers d where d.id = r ->> 'driverId')) then
     raise exception 'unknown_driver';
   end if;
-  delete from public.evidence e where e.weekend_id = p_weekend and e.kind = p_kind;
+  -- A key a fetch could not fill is left out (or null) and keeps what is stored.
+  update public.evidence e set
+    incidents = coalesce(nullif(r -> 'incidents', 'null'), e.incidents),
+    radio = coalesce(nullif(r -> 'radio', 'null'), e.radio),
+    pits = coalesce(nullif(r -> 'pits', 'null'), e.pits),
+    stints = coalesce(nullif(r -> 'stints', 'null'), e.stints),
+    updated_at = now()
+  from jsonb_array_elements(p_rows) r
+  where e.weekend_id = p_weekend and e.kind = p_kind and e.driver_id = r ->> 'driverId';
   insert into public.evidence (weekend_id, kind, driver_id, incidents, radio, pits, stints)
-  select p_weekend, p_kind, r ->> 'driverId', coalesce(r -> 'incidents', '[]'), coalesce(r -> 'radio', '[]'),
-    coalesce(r -> 'pits', '[]'), coalesce(r -> 'stints', '[]')
-  from jsonb_array_elements(p_rows) r;
+  select p_weekend, p_kind, r ->> 'driverId', coalesce(nullif(r -> 'incidents', 'null'), '[]'),
+    coalesce(nullif(r -> 'radio', 'null'), '[]'), coalesce(nullif(r -> 'pits', 'null'), '[]'),
+    coalesce(nullif(r -> 'stints', 'null'), '[]')
+  from jsonb_array_elements(p_rows) r
+  where not exists (select 1 from public.evidence e
+    where e.weekend_id = p_weekend and e.kind = p_kind and e.driver_id = r ->> 'driverId');
 end $$;
 
 create function public.ingest_sync_calendar(p_season integer, p_weekends jsonb)
@@ -976,6 +1060,25 @@ declare
 begin
   if jsonb_typeof(p_weekends) is distinct from 'array' then raise exception 'invalid_pick'; end if;
   perform pg_advisory_xact_lock(hashtext('ingest_sync_calendar'));
+
+  if exists (select 1 from jsonb_array_elements(p_weekends) x, jsonb_array_elements(x.value -> 'sessions') y
+    where not isfinite((y.value ->> 'startsAt')::timestamptz) or not isfinite((y.value ->> 'endsAt')::timestamptz)) then
+    raise exception 'invalid_pick';
+  end if;
+
+  -- Weekends the payload no longer lists move behind it, so their old rounds cannot clash.
+  if jsonb_array_length(p_weekends) > 0 then
+    update public.weekends t set round = m.round
+    from (
+      select x.id, (select max((j.value ->> 'round')::integer) from jsonb_array_elements(p_weekends) j)
+        + row_number() over (order by x.round, x.id) as round
+      from public.weekends x
+      where x.season = p_season and not exists (
+        select 1 from jsonb_array_elements(p_weekends) j
+        where (j.value ->> 'meetingKey')::integer = x.openf1_meeting_key)
+    ) m
+    where t.id = m.id and t.round <> m.round;
+  end if;
 
   for w in select value from jsonb_array_elements(p_weekends) loop
     select x.id into v_id from public.weekends x where x.openf1_meeting_key = (w ->> 'meetingKey')::integer;

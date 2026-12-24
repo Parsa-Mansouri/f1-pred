@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import {
   ONE, TWO, category, clearPicks, clients, makeWeekend, playPWhat, pwhatAnswer, pwhatStart, pwhatState,
-  refuses, sql, wipe,
+  rawRpc, refuses, rpc, sleep, sql, sqlAsync, wipe,
 } from "./helpers";
 
 let c: Awaited<ReturnType<typeof clients>>;
@@ -153,3 +153,47 @@ it("takes only one of two simultaneous answers", async () => {
     expect(got.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
   }
 }, 60000);
+
+/** A bad cast makes the request fail after the response was built, rolling the write back. */
+const PEEK = "?select=pgrst_scalar:pgrst_scalar->live->>position::uuid";
+const attempts = (w: number) =>
+  sql(`select coalesce(string_agg(roll_no || ':' || coalesce(driver_id, '-'), ',' order by roll_no), '')
+    from private.pwhat_attempts where weekend_id = ${w};`);
+
+it("never returns a live roll from pwhat_start, so it cannot be read and rolled back", async () => {
+  const w = makeWeekend();
+  for (const n of [1, 2]) {
+    const got = await rawRpc("two", `pwhat_start${PEEK}`, { p_weekend: w });
+    expect(got.status, got.body).toBe(200);
+    expect(got.body).not.toMatch(/invalid input|[0-9]/);
+    expect(attempts(w), `request ${n}`).toBe("1:-");
+  }
+  expect(await rpc(c.two, "pwhat_start", { p_weekend: w })).toMatchObject({ live: null, completed: [] });
+});
+
+it("teaches nothing new through the same trick on pwhat_state or pwhat_answer", async () => {
+  const w = makeWeekend();
+  const { live } = await pwhatStart(c.two, w);
+  // Reading a committed roll may fail, but cannot undo it or restart its clock.
+  await rawRpc("two", `pwhat_state${PEEK}`, { p_weekend: w });
+  expect((await pwhatState(c.two, w)).live).toEqual(live);
+
+  const answered = await rawRpc("two", `pwhat_answer${PEEK}`, { p_weekend: w, p_roll: 1, p_driver: "albon" });
+  expect(answered.status, answered.body).toBe(200);
+  expect(attempts(w)).toBe("1:albon");
+  await rpc(c.two, "pwhat_start", { p_weekend: w });
+  expect(attempts(w)).toBe("1:albon,2:-");
+});
+
+it("shows no roll from a start that has not committed", async () => {
+  const w = makeWeekend();
+  const holder = sqlAsync(`begin;
+    select set_config('request.jwt.claims', '{"sub":"${TWO}","role":"authenticated"}', true);
+    select public.pwhat_start(${w});
+    select pg_sleep(2);
+    rollback;`);
+  await sleep(800);
+  const state = await pwhatState(c.two, w);
+  await holder;
+  expect(state).toMatchObject({ live: null, completed: [] });
+});

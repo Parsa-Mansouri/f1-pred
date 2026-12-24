@@ -11,7 +11,7 @@ Time checks use `clock_timestamp()` **after** taking the row lock, never `now()`
 | Function | Returns | Rules |
 |---|---|---|
 | `lock_pick(p_weekend int, p_category pick_category, p_pick jsonb)` | void | `p_pick` is `{driverIds}`, `{target: PickTarget}` or `{text}`. Locks the `category_state` row, requires not closed, not voided, before deadline. Drivers must be distinct and entered that weekend; a team must be entered. Rejects `pwhat`. |
-| `pwhat_start(p_weekend int)` | `PWhatGameState` | Locks the `category_state` row, as does every P-What write. Creates the three shared positions once. Returns the live attempt if there is one, otherwise starts the next roll. |
+| `pwhat_start(p_weekend int)` | `PWhatGameState` | Locks the `category_state` row, as does every P-What write. Creates the three shared positions once. Starts the next roll unless one is live. Always returns `live: null`: the caller must read the roll with `pwhat_state`, which only sees committed attempts. Returning the position here would let a crafted request read it inside an error and roll the attempt back. |
 | `pwhat_answer(p_weekend int, p_roll int, p_driver text)` | `PWhatGameState` | Checks only the attempt's own `expires_at` + 1.5s grace, not the category deadline. One answer per roll, each driver once. |
 | `pwhat_state(p_weekend int)` | `PWhatGameState` | Caller's own rolls only. Settles an expired final roll. |
 | `cast_vote(p_weekend int, p_category pick_category, p_vote jsonb, p_both_sides boolean)` | void | Takes the `vote_state` row `for update` first, so simultaneous votes resolve once. Needs race results. One vote per round. When both votes are in: equal sets `agreed_at`, different starts the next round. |
@@ -27,7 +27,7 @@ Admin functions, also granted to `authenticated` but requiring `is_admin`, all a
 |---|---|
 | `admin_override_result(p_weekend, p_kind, p_rows jsonb, p_reason text)` | Upserts override rows. Rejects a position that would appear twice in `effective_results`. For a race it also opens `vote_state`, and it always sets `results_state` and `results_changed_at`, so a weekend can be completed by hand. |
 | `admin_clear_override(p_weekend, p_kind, p_driver text)` | Removes one override, with the same duplicate-position check. |
-| `admin_set_session(p_weekend, p_kind, p_starts_at timestamptz, p_cancelled boolean)` | Sets `admin_starts_at` and cancelled. Never reopens a closed category. |
+| `admin_set_session(p_weekend, p_kind, p_starts_at timestamptz, p_cancelled boolean)` | Sets `admin_starts_at` and cancelled. Never reopens a closed category. It can only bring a deadline forward (`least` of the two times), and never to less than an hour from now, because the admin is also a player. Postponements come from calendar sync. Refuses to cancel once results exist, or to uncancel once closed. |
 | `admin_add_driver(p_id text, p_code text, p_first text, p_last text)` | Creates a driver, for a mid-season debut. |
 | `admin_set_entry(p_weekend, p_driver, p_constructor, p_car_number)` | Adds or changes a driver for one weekend. |
 | `admin_remove_entry(p_weekend, p_driver text)` | Takes a replaced driver off one weekend, so results stop waiting for them. Refused (`invalid_pick`) if they already have a result there. Existing picks naming them stand and score 0. |

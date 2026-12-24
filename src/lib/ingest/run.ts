@@ -1,13 +1,15 @@
 /** Claims one due run, does it, and reports how it went. */
-import type { EvidenceRow, ResultsState, SessionKind } from "@/lib/types";
+import type { ResultsState, SessionKind } from "@/lib/types";
 import { DEFAULT_MINUTES, toCalendar, type CalendarWeekend } from "./calendar";
 import { findRound, type Jolpica } from "./jolpica";
-import { fromJolpica, fromOpenF1, toEvidence, type Entrant, type IngestRow, type Normalized } from "./normalize";
+import { fromJolpica, fromOpenF1, toEvidence, type Entrant, type EvidenceUpdate, type IngestRow, type Normalized } from "./normalize";
 import type { OpenF1 } from "./openf1";
 
 export const SEASON = 2027;
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+/** A run that keeps throwing, for example on save, is handed to a person after this many claims. */
+const MAX_ATTEMPTS = 24;
 
 export type Job = "calendar" | "results" | "evidence" | "recheck";
 export type FinishStatus = "done" | "retry" | "needs_attention";
@@ -17,6 +19,8 @@ export interface ClaimedRun {
   job: Job;
   weekendId: number | null;
   kind: SessionKind | null;
+  /** Includes this claim. */
+  attempts: number;
 }
 
 export interface SessionContext {
@@ -44,7 +48,7 @@ export interface IngestDb {
   claim(): Promise<ClaimedRun | null>;
   finish(id: number, status: FinishStatus, message: string, next: Date | null): Promise<void>;
   saveResults(weekendId: number, kind: SessionKind, rows: IngestRow[], source: "openf1" | "jolpica", final: boolean): Promise<void>;
-  saveEvidence(weekendId: number, kind: SessionKind, rows: EvidenceRow[]): Promise<void>;
+  saveEvidence(weekendId: number, kind: SessionKind, rows: EvidenceUpdate[]): Promise<void>;
   syncCalendar(season: number, weekends: CalendarWeekend[]): Promise<void>;
   loadSession(weekendId: number, kind: SessionKind, now: Date): Promise<SessionContext>;
   calendarStatus(now: Date): Promise<CalendarStatus>;
@@ -117,9 +121,18 @@ function openF1Results(deps: Deps, s: SessionContext, kind: SessionKind): Promis
     const results = await deps.openf1.sessionResult(s.sessionKey);
     if (results.length === 0) return { ok: false, reason: "No results published yet", unknownDrivers: [] };
     const drivers = await deps.openf1.drivers(s.sessionKey);
+    // The grid is extra, so its failure never holds up the classification.
+    let gridError: string | null = null;
     const grid =
-      kind === "qualifying" || s.gridSessionKey === null ? [] : await deps.openf1.startingGrid(s.gridSessionKey);
-    return fromOpenF1(kind, { results, drivers, grid }, s.entrants);
+      kind === "qualifying" || s.gridSessionKey === null
+        ? []
+        : await deps.openf1.startingGrid(s.gridSessionKey).catch((e: unknown) => {
+            gridError = `Starting grid unavailable (${reasonOf(e)})`;
+            return [];
+          });
+    const out = fromOpenF1(kind, { results, drivers, grid }, s.entrants);
+    if (out.ok && gridError) out.notes.push(gridError);
+    return out;
   });
 }
 
@@ -127,7 +140,12 @@ function jolpicaResults(deps: Deps, s: SessionContext, kind: SessionKind): Promi
   return attempt(async () => {
     const round = s.raceStartsAt ? findRound(await deps.jolpica.races(s.season), s.raceStartsAt) : null;
     if (round === null) return { ok: false, reason: "No Jolpica race on that date", unknownDrivers: [] };
-    return fromJolpica(kind, await deps.jolpica.results(s.season, round, kind), s.entrants);
+    const rows = await deps.jolpica.results(s.season, round, kind);
+    const out = fromJolpica(kind, rows, s.entrants);
+    if (out.ok || out.unknownDrivers.length || s.sessionKey === null) return out;
+    // Somebody may have withdrawn. Without OpenF1's driver list the first answer stands.
+    const drivers = await deps.openf1.drivers(s.sessionKey).catch(() => []);
+    return fromJolpica(kind, rows, s.entrants, drivers);
   });
 }
 
@@ -139,23 +157,31 @@ function later(deps: Deps, end: number, message: string): Outcome {
 async function doResults(deps: Deps, run: ClaimedRun, s: SessionContext, kind: SessionKind): Promise<Outcome> {
   const weekend = run.weekendId!;
   const end = sessionEnd(s, kind);
-  const save = async (rows: IngestRow[], source: "openf1" | "jolpica", final: boolean): Promise<Outcome> => {
+  const save = async (
+    { rows, notes }: Extract<Normalized, { ok: true }>,
+    source: "openf1" | "jolpica",
+    final: boolean,
+  ): Promise<Outcome> => {
     await deps.db.saveResults(weekend, kind, rows, source, final);
-    return { status: "done", message: `Saved ${rows.length} rows from ${source}` };
+    return { status: "done", message: [`Saved ${rows.length} rows from ${source}`, ...notes].join(". ") };
   };
   const unknown = (r: Normalized) => !r.ok && r.unknownDrivers.length > 0;
   const why = (r: Normalized) => (r.ok ? "" : r.reason);
 
   if (run.job === "recheck") {
     const second = await jolpicaResults(deps, s, kind);
-    if (second.ok) return save(second.rows, "jolpica", true);
+    if (second.ok) return save(second, "jolpica", true);
     if (unknown(second)) return { status: "needs_attention", message: why(second) };
     let note = `Jolpica: ${second.reason}`;
     // Never turn a final result back into a provisional one.
     if (s.resultsState !== "final") {
       const first = await openF1Results(deps, s, kind);
-      if (first.ok) await deps.db.saveResults(weekend, kind, first.rows, "openf1", false);
-      else note += `. OpenF1: ${first.reason}`;
+      if (first.ok) {
+        // Without its grid this would blank one that is already stored.
+        const gridLost = first.rows.every((row) => row.grid === null) && s.resultsState !== "pending";
+        if (kind === "qualifying" || !gridLost) await deps.db.saveResults(weekend, kind, first.rows, "openf1", false);
+        if (first.notes.length) note += `. ${first.notes.join(". ")}`;
+      } else note += `. OpenF1: ${first.reason}`;
     }
     return later(deps, end, note);
   }
@@ -163,16 +189,16 @@ async function doResults(deps: Deps, run: ClaimedRun, s: SessionContext, kind: S
   // A requeue after the recheck goes back to the source that made the result final.
   if (s.resultsState === "final") {
     const second = await jolpicaResults(deps, s, kind);
-    return second.ok ? save(second.rows, "jolpica", true) : later(deps, end, `Jolpica: ${second.reason}`);
+    return second.ok ? save(second, "jolpica", true) : later(deps, end, `Jolpica: ${second.reason}`);
   }
 
   const first = await openF1Results(deps, s, kind);
-  if (first.ok) return save(first.rows, "openf1", false);
+  if (first.ok) return save(first, "openf1", false);
   if (unknown(first)) return { status: "needs_attention", message: first.reason };
   let note = `OpenF1: ${first.reason}`;
   if (deps.now() - end >= 2 * HOUR) {
     const second = await jolpicaResults(deps, s, kind);
-    if (second.ok) return save(second.rows, "jolpica", false);
+    if (second.ok) return save(second, "jolpica", false);
     if (unknown(second)) return { status: "needs_attention", message: why(second) };
     note += `. Jolpica: ${second.reason}`;
   }
@@ -185,12 +211,12 @@ async function doEvidence(deps: Deps, run: ClaimedRun, s: SessionContext, kind: 
   const key = s.sessionKey;
   if (key === null) return { status: "done", message: "No OpenF1 session key, so no evidence" };
 
-  const part = async <T>(name: string, load: (key: number) => Promise<T[]>): Promise<T[]> => {
+  const part = async <T>(name: string, load: (key: number) => Promise<T[]>): Promise<T[] | null> => {
     try {
       return await load(key);
     } catch (e) {
       failed.push(`${name}: ${reasonOf(e)}`);
-      return [];
+      return null;
     }
   };
   const drivers = await part("drivers", deps.openf1.drivers);
@@ -199,19 +225,39 @@ async function doEvidence(deps: Deps, run: ClaimedRun, s: SessionContext, kind: 
   const pits = await part("pit", deps.openf1.pit);
   const stints = await part("stints", deps.openf1.stints);
 
-  let note = failed.join("; ");
-  if (drivers.length === 0 || raceControl.length === 0) {
-    note ||= "No evidence published yet";
-  } else {
-    const { rows, unknownDrivers } = toEvidence({ drivers, raceControl, radio, pits, stints }, s.entrants);
-    await deps.db.saveEvidence(run.weekendId!, kind, rows);
-    if (!failed.length) {
-      const skipped = unknownDrivers.length ? `. Skipped unknown drivers: ${unknownDrivers.join(", ")}` : "";
-      return { status: "done", message: `Saved evidence${skipped}` };
-    }
+  // Only parts that arrived are sent. An empty list for these three means "not published yet".
+  const have = {
+    incidents: Boolean(raceControl?.length),
+    radio: Boolean(radio?.length),
+    pits: pits !== null,
+    stints: Boolean(stints?.length),
+  };
+  let skipped = "";
+  if (drivers?.length && Object.values(have).some(Boolean)) {
+    const data = { drivers, raceControl: raceControl ?? [], radio: radio ?? [], pits: pits ?? [], stints: stints ?? [] };
+    const { rows, unknownDrivers } = toEvidence(data, s.entrants);
+    const updates = rows.map((row) => {
+      const update: EvidenceUpdate = { ...row };
+      for (const [name, present] of Object.entries(have)) if (!present) delete update[name as keyof typeof have];
+      return update;
+    });
+    await deps.db.saveEvidence(run.weekendId!, kind, updates);
+    if (unknownDrivers.length) skipped = `. Skipped unknown drivers: ${unknownDrivers.join(", ")}`;
   }
-  // Evidence is optional, so it never raises needs_attention.
+
+  const missing = [...failed];
+  if (!drivers?.length) missing.push("no driver list yet");
+  if (raceControl?.length === 0) missing.push("no race control yet");
+  // Radio and tyres can trail by hours. After 12h an empty list is accepted.
+  if (deps.now() - end < 12 * HOUR) {
+    if (radio?.length === 0) missing.push("no radio yet");
+    if (stints?.length === 0) missing.push("no stints yet");
+  }
+  if (!missing.length) return { status: "done", message: `Saved evidence${skipped}` };
+
+  // Evidence is optional, so it never raises needs_attention here.
   const next = nextAttempt(deps.now(), end);
+  const note = missing.join("; ") + skipped;
   return { status: next ? "retry" : "done", message: next ? note : `Gave up: ${note}`, next };
 }
 
@@ -239,7 +285,10 @@ export async function runOne(deps: Deps): Promise<{ id: number; job: Job; status
     outcome = await perform(deps, run);
   } catch (e) {
     // The session may be unreadable here, so retry on a fixed gap.
-    outcome = { status: "retry", message: reasonOf(e), next: new Date(deps.now() + HOUR) };
+    outcome =
+      run.attempts >= MAX_ATTEMPTS
+        ? { status: "needs_attention", message: `Gave up after ${run.attempts} attempts: ${reasonOf(e)}` }
+        : { status: "retry", message: reasonOf(e), next: new Date(deps.now() + HOUR) };
   }
   await deps.db.finish(run.id, outcome.status, outcome.message.slice(0, 500), outcome.next ?? null);
   return { id: run.id, job: run.job, status: outcome.status };

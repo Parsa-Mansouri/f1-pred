@@ -57,8 +57,10 @@ export async function lockBold(weekendId: number, text: string) {
   return call("lock_pick", { p_weekend: weekendId, p_category: "bold", p_pick: { text } });
 }
 
-export async function startRoll(weekendId: number) {
-  return call<PWhatGameState>("pwhat_start", { p_weekend: weekendId });
+/** Starting and reading are separate on purpose: see pwhat_start in docs/contracts.md. */
+export async function startRoll(weekendId: number): Promise<ActionResult<PWhatGameState>> {
+  const started = await call<PWhatGameState>("pwhat_start", { p_weekend: weekendId });
+  return started.ok ? readRolls(weekendId) : started;
 }
 
 export async function answerRoll(weekendId: number, rollNo: number, driverId: string) {

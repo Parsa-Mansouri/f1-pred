@@ -113,7 +113,8 @@ try {
   assert(beforeReveal.length === 0, "round 2 starts with no visible picks");
   for (const [client, guesses] of [[one, [order[3], order[9], order[15]]], [two, [order[6], order[2], null]]]) {
     for (let roll = 1; roll <= 3; roll++) {
-      const game = await rpc(client, "pwhat_start", { p_weekend: r1 });
+      await rpc(client, "pwhat_start", { p_weekend: r1 });
+      const game = await rpc(client, "pwhat_state", { p_weekend: r1 });
       assert(game.live?.rollNo === roll, `P-What roll ${roll} is live`);
       if (guesses[roll - 1]) await rpc(client, "pwhat_answer", { p_weekend: r1, p_roll: roll, p_driver: guesses[roll - 1] });
     }

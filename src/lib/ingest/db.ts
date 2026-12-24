@@ -25,6 +25,7 @@ export function toClaimed(data: unknown): ClaimedRun | null {
     job: row.job as ClaimedRun["job"],
     weekendId: (row.weekendId as number | null) ?? null,
     kind: (row.kind as ClaimedRun["kind"]) ?? null,
+    attempts: Number(row.attempts ?? 0),
   };
 }
 
@@ -61,9 +62,14 @@ export function createIngestDb(client: SupabaseClient): IngestDb {
       if (!s) throw new Error("Session not found");
       const race = sessions.find((row) => row.kind === "race");
       const entries = (await unwrap(
-        client.from("weekend_entries").select("driver_id, constructor_id, drivers(code)").eq("weekend_id", weekendId),
+        client.from("weekend_entries").select("driver_id, constructor_id, drivers(code), constructors(openf1_names)").eq("weekend_id", weekendId),
         "weekend_entries",
-      )) as { driver_id: string; constructor_id: string; drivers: { code: string } }[];
+      )) as {
+        driver_id: string;
+        constructor_id: string;
+        drivers: { code: string };
+        constructors: { openf1_names: string[] };
+      }[];
       return {
         season: weekend.season,
         startsAt: s.starts_at as string,
@@ -74,7 +80,12 @@ export function createIngestDb(client: SupabaseClient): IngestDb {
         gridSessionKey: s.openf1_grid_session_key as number | null,
         resultsState: s.results_state as "pending",
         raceStartsAt: ((race?.admin_starts_at ?? race?.starts_at) as string | undefined) ?? null,
-        entrants: entries.map((e) => ({ driverId: e.driver_id, constructorId: e.constructor_id, code: e.drivers.code })),
+        entrants: entries.map((e) => ({
+          driverId: e.driver_id,
+          constructorId: e.constructor_id,
+          code: e.drivers.code,
+          openf1Names: e.constructors.openf1_names,
+        })),
       };
     },
     // `private.calendar_due()` in the schedule migration applies the same rule.

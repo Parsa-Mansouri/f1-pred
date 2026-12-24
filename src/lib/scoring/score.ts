@@ -279,7 +279,9 @@ function scoreWeekend(weekend: WeekendBundle, playerIds: string[]): WeekendScore
   const unsettled = weekend.sessions.some(
     (s) =>
       contributing.has(s.kind) &&
-      (s.resultsState === "provisional" || s.resultsState === "needs_attention"),
+      s.resultsState !== "final" &&
+      // A partly hand-entered result is still pending, but already scores.
+      (s.resultsState !== "pending" || Boolean(weekend.results[s.kind]?.length)),
   );
 
   return {

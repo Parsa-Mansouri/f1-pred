@@ -1,7 +1,7 @@
 /** Ingestion's functions, the run queue and the admin tools. */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  bundle, clients, lock, makeWeekend, move, outcome, refuses, resultRows, rpc, sql, weekend, wipe, TOP5,
+  bundle, clients, lock, makeWeekend, move, outcome, refuses, resultRows, rpc, sql, vote, weekend, wipe, TOP5,
 } from "./helpers";
 
 let c: Awaited<ReturnType<typeof clients>>;
@@ -19,6 +19,12 @@ const override = (w: number, rows: object[]) =>
 const race = async (w: number) => {
   const x = await weekend(c.one, w);
   return { session: x.sessions.find((s) => s.kind === "race")!, rows: x.results.race!, verdicts: x.verdicts };
+};
+/** A weekend whose race has started, so an admin may enter its result. */
+const started = () => {
+  const w = makeWeekend();
+  move(w, "race", "-3 hours");
+  return w;
 };
 const row = (driverId: string, position: number | null, status = "finished", constructorId = "ferrari") =>
   ({ driverId, constructorId, position, grid: 1, status });
@@ -60,7 +66,7 @@ describe("results", () => {
   });
 
   it("keeps overrides over later saves and flags a clash", async () => {
-    const w = makeWeekend();
+    const w = started();
     await save(w, resultRows());
     expect(await override(w, [row("leclerc", 2)])).toBe("duplicate_position");
     expect(await override(w, [row("leclerc", null, "dsq"), row("hamilton", 1)])).toBe("ok");
@@ -85,16 +91,34 @@ describe("results", () => {
     expect(data!.map((a) => a.action)).toEqual(["override_result", "clear_override"]);
   });
 
-  it("lets an admin complete a weekend by hand", async () => {
+  it("refuses an override before the session starts, and never opens voting without results", async () => {
     const w = makeWeekend();
+    expect(await override(w, [row("leclerc", 1)])).toBe("not_started");
+    expect((await weekend(c.one, w)).verdicts[0].status).toBe("waiting");
+    move(w, "race", "-3 hours");
+    expect(await override(w, [row("leclerc", 1)])).toBe("ok");
+    await rpc(c.one, "admin_clear_override", { p_weekend: w, p_kind: "race", p_driver: "leclerc" });
+    expect((await weekend(c.one, w)).verdicts[0].status).toBe("waiting");
+    expect(await vote(c.one, w, "flop", { type: "nobody" })).toBe("no_results");
+  });
+
+  it("lets an admin complete a weekend by hand", async () => {
+    const w = started();
     expect(await override(w, [row("leclerc", 1), row("hamilton", 1)])).toBe("duplicate_position");
     expect(await override(w, [row("stranger", 1)])).toBe("unknown_driver");
     expect(await override(w, [row("leclerc", 1, "dns")])).toBe("invalid_pick");
     expect(await override(w, [row("leclerc", 1), row("hamilton", 2)])).toBe("ok");
-    const got = await race(w);
-    expect(got.session).toMatchObject({ resultsState: "final", resultsChangedAt: expect.any(String) });
+    let got = await race(w);
+    expect(got.session).toMatchObject({ resultsState: "pending", resultsChangedAt: expect.any(String) });
     expect(got.verdicts[0].status).toBe("voting");
     expect(got.rows[0]).toMatchObject({ overridden: true, laps: null, points: 0 });
+    // Final once every entrant has a row.
+    const rest = (await weekend(c.one, w)).entries
+      .filter((e) => !["leclerc", "hamilton"].includes(e.driverId))
+      .map((e) => row(e.driverId, null, "dnf", e.constructorId));
+    expect(await override(w, rest)).toBe("ok");
+    got = await race(w);
+    expect(got.session.resultsState).toBe("final");
   });
 
   it("replaces evidence and returns EvidenceRows", async () => {
@@ -111,6 +135,17 @@ describe("results", () => {
     }
     expect(await rpc(c.two, "get_evidence", { p_weekend: w, p_kind: "race" })).toEqual(evidence);
     expect(await rpc(c.two, "get_evidence", { p_weekend: w, p_kind: "sprint" })).toEqual([]);
+
+    // Missing and null keys keep what is stored, as do drivers left out.
+    await rpc(c.service, "ingest_save_evidence", { p_weekend: w, p_kind: "race", p_rows: [
+      { driverId: "leclerc", radio: [], pits: null },
+      { driverId: "albon" },
+    ] });
+    const empty = { incidents: [], radio: [], pits: [], stints: [] };
+    expect(await rpc(c.two, "get_evidence", { p_weekend: w, p_kind: "race" }))
+      .toEqual([{ driverId: "albon", ...empty }, { ...evidence[0], radio: [] }]);
+    await rpc(c.service, "ingest_save_evidence", { p_weekend: w, p_kind: "race", p_rows: [{ driverId: "albon" }] });
+    expect(await rpc(c.two, "get_evidence", { p_weekend: w, p_kind: "race" })).toHaveLength(2);
   });
 });
 
@@ -132,6 +167,7 @@ describe("admin tools", () => {
     // The pick naming him stands.
     expect((await weekend(c.two, w)).categories.find((x) => x.category === "race_top5")!.lockedBy).toHaveLength(1);
 
+    move(w, "race", "-3 hours");
     await save(w, resultRows(["hamilton"]));
     expect(await remove("hamilton")).toBe("invalid_pick");
     await override(w, [row("test_sub", 2)]);
@@ -160,7 +196,7 @@ describe("run queue", () => {
     for (const kind of ["sprint", "qualifying", "race"]) await rpc(c.one, "admin_requeue", { p_weekend: w, p_kind: kind });
     sql(`update public.ingest_runs set next_attempt_at = '2000-01-01' where weekend_id = ${w};`);
     const ids = mine(w);
-    expect(ids).toHaveLength(6);
+    expect(ids).toHaveLength(9);
     const got = (await Promise.all(Array.from({ length: 14 }, claim))).filter((r) => r !== null);
     const claimed = got.filter((r) => r.weekendId === w).map((r) => r.id as number);
     expect(claimed.sort((a, b) => a - b)).toEqual(ids);
@@ -212,13 +248,44 @@ describe("calendar sync", () => {
     await sync([meeting(1, 12, 9), meeting(2, 11, 14)]); // Rounds swap, and GP 1 moves.
     expect(runs(a)).toBe("evidence@09 14:35,recheck@10 14:00,results@07 14:35");
     await sync([meeting(1, 12, 9)]); // GP 2 is missing from the payload.
-    const rounds = (await bundle(c.one, 2097)).weekends.filter((w) => w.id === a || w.id === b);
-    expect(rounds.map((w) => [w.id, w.round])).toEqual([[b, 11], [a, 12]]);
+    const rounds = async () => (await bundle(c.one, 2097)).weekends.filter((w) => w.id === a || w.id === b)
+      .map((w) => [w.id, w.round]);
+    expect(await rounds()).toEqual([[a, 12], [b, 13]]);
+    await sync([meeting(1, 12, 9)]); // Stable from then on.
+    expect((await rounds())[1][0]).toBe(b);
+    // The missing one's old round is taken by another: no clash.
+    await sync([meeting(1, 13, 9), meeting(3, 12, 21)]);
+    expect(await rounds()).toEqual([[a, 13], [b, 14]]);
 
     await rpc(c.one, "admin_set_session", { p_weekend: a, p_kind: "race", p_starts_at: null, p_cancelled: true });
-    await sync([meeting(1, 12, 9)]);
+    await sync([meeting(1, 13, 9), meeting(3, 12, 21)]);
     expect((await bundle(c.one, 2097)).weekends.find((w) => w.id === a)!.sessions[0].cancelled).toBe(true);
+    await refuses(c.service, "ingest_sync_calendar", { p_season: 2097, p_weekends: [
+      { ...meeting(4, 20, 25), sessions: [{ kind: "race", startsAt: "infinity", endsAt: null }] },
+    ] }, "invalid_pick");
+    await refuses(c.service, "ingest_finish", { p_id: 1, p_status: "retry", p_message: "", p_next: "infinity" }, "invalid_pick");
+
+    // A time-only change is not a cancel override: the calendar still decides.
+    const c3 = id(3);
+    await rpc(c.one, "admin_set_session", { p_weekend: c3, p_kind: "race", p_starts_at: day(20), p_cancelled: false });
+    await sync([meeting(1, 13, 9), meeting(3, 12, 21, true)]);
+    expect((await bundle(c.one, 2097)).weekends.find((w) => w.id === c3)!.sessions[0].cancelled).toBe(true);
     sql(`delete from public.season_entries where season = 2097;`);
+  });
+
+  it("requeues the recheck too, no earlier than a day after the session", async () => {
+    const w = makeWeekend();
+    const recheck = () => sql(`select (next_attempt_at - clock_timestamp())::text || '|' ||
+      extract(epoch from next_attempt_at - clock_timestamp())::int from public.ingest_runs
+      where weekend_id = ${w} and job = 'recheck' and kind = 'race';`).split("|")[1];
+    await rpc(c.one, "admin_requeue", { p_weekend: w, p_kind: "race" });
+    expect(Number(recheck())).toBeGreaterThan(12 * 86400); // Race in 12 days.
+    move(w, "race", "-3 days");
+    sql(`update public.ingest_runs set status = 'done', attempts = 3 where weekend_id = ${w};`);
+    await rpc(c.one, "admin_requeue", { p_weekend: w, p_kind: "race" });
+    expect(Math.abs(Number(recheck()))).toBeLessThan(5);
+    expect(sql(`select string_agg(job || ':' || status || attempts, ',' order by job) from public.ingest_runs
+      where weekend_id = ${w};`)).toBe("evidence:queued0,recheck:queued0,results:queued0");
   });
 
   it("moves queued runs when an admin moves a session", async () => {
@@ -227,6 +294,5 @@ describe("calendar sync", () => {
     expect(runs(w)).toBe("evidence@20 13:35,recheck@21 13:00,results@20 13:35");
     await rpc(c.one, "admin_set_session", { p_weekend: w, p_kind: "race", p_starts_at: day(22), p_cancelled: null });
     expect(runs(w)).toBe("evidence@22 13:35,recheck@23 13:00,results@22 13:35");
-    move(w, "race", "1 day");
   });
 });

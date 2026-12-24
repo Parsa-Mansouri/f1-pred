@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SessionKind } from "@/lib/types";
 import { entrantsFrom, f1, jolpicaRows, races } from "./fixtures";
 import { carsNamed, fromJolpica, fromOpenF1, incidentKind, lapSeconds, toEvidence, type IngestRow, type Normalized } from "./normalize";
-import type { OpenF1Grid, OpenF1Pit, OpenF1Radio, OpenF1RaceControl, OpenF1Result, OpenF1Stint } from "./openf1";
+import type { OpenF1Driver, OpenF1Grid, OpenF1Pit, OpenF1Radio, OpenF1RaceControl, OpenF1Result, OpenF1Stint } from "./openf1";
 
 const singapore = entrantsFrom(11388);
 const abuDhabi = entrantsFrom(11436);
@@ -184,5 +184,56 @@ describe("race control", () => {
       expect(toEvidence(data, singapore).unknownDrivers).toEqual([]);
       expect(toEvidence(data, singapore.filter((e) => e.code !== "BEA")).unknownDrivers).toEqual(["BEA (car 87)"]);
     }
+  });
+});
+
+describe("withdrawn drivers", () => {
+  const drivers = f1<OpenF1Driver>("drivers", 11388);
+  const noStroll = drivers.filter((d) => d.name_acronym !== "STR");
+  const raced = results(11388).filter((r) => r.driver_number !== 18);
+  const run = (list: OpenF1Driver[]) => fromOpenF1("race", { results: raced, drivers: list, grid: [] }, singapore);
+
+  it("adds a DNS row for an entrant absent from results and driver list", () => {
+    expect(by(rows(run(noStroll)), "STR")).toMatchObject({ status: "dns", position: null });
+  });
+
+  it("waits while the driver is still listed", () => {
+    expect(run(drivers)).toMatchObject({ ok: false, reason: "Missing entrants: STR" });
+  });
+
+  it("does the same for Jolpica, given OpenF1's list", () => {
+    const source = jolpicaRows("results-2026-17", "race").filter((r) => r.Driver.code !== "STR");
+    expect(by(rows(fromJolpica("race", source, singapore, noStroll)), "STR").status).toBe("dns");
+    expect(fromJolpica("race", source, singapore).ok).toBe(false);
+  });
+
+  it("does not take a half-published list for mass withdrawal", () => {
+    const top = results(11388).slice(0, 10);
+    const listed = drivers.filter((d) => top.some((r) => r.driver_number === d.driver_number));
+    expect(fromOpenF1("race", { results: top, drivers: listed, grid: [] }, singapore).ok).toBe(false);
+  });
+});
+
+describe("driver list problems", () => {
+  const drivers = f1<OpenF1Driver>("drivers", 11388);
+
+  it.each([
+    ["an empty list", []],
+    ["a null code", drivers.map((d) => (d.driver_number === 3 ? { ...d, name_acronym: null } : d))],
+  ])("treats %s as incomplete, not unknown", (_, list) => {
+    const n = fromOpenF1("race", { results: results(11388), drivers: list, grid: [] }, singapore);
+    expect(n).toMatchObject({ ok: false, unknownDrivers: [] });
+    expect(n.ok === false && n.reason).toContain("no code");
+  });
+
+  it("notes a team that differs, keeping the entered one", () => {
+    const entrants = singapore.map((e) => ({
+      ...e,
+      constructorId: e.code === "VER" ? "rb" : e.constructorId,
+      openf1Names: e.code === "VER" ? ["Racing Bulls"] : [e.constructorId],
+    }));
+    const n = openf1("race", 11388, entrants);
+    expect(n.ok && n.notes).toEqual(["Team mismatch: VER is Red Bull Racing at OpenF1 but entered for rb"]);
+    expect(by(rows(n), "VER").constructorId).toBe("rb");
   });
 });

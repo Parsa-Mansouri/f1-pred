@@ -114,12 +114,57 @@ describe("deadlines", () => {
     expect((await category(c.one, w, "quali_top5")).closedAt).not.toBeNull();
   });
 
-  it("uses the admin start time over the calendar one", async () => {
+  const later = (ms: number) => new Date(Date.now() + ms).toISOString();
+  const HOUR = 3_600_000;
+  const set = (w: number, kind: string, startsAt: string | null, cancelled: boolean | null = null) =>
+    outcome(c.one, "admin_set_session", { p_weekend: w, p_kind: kind, p_starts_at: startsAt, p_cancelled: cancelled });
+  const deadline = async (w: number, name = "race_top5") => Date.parse((await category(c.two, w, name)).deadlineAt);
+
+  it("lets an admin time bring a deadline forward, never push it back", async () => {
     const w = makeWeekend();
-    const at = new Date(Date.now() + 30 * 86_400_000).toISOString();
-    await c.one.rpc("admin_set_session", { p_weekend: w, p_kind: "race", p_starts_at: at, p_cancelled: null });
-    move(w, "race", "3 days");
-    expect(Date.parse((await category(c.one, w, "race_top5")).deadlineAt)).toBe(Date.parse(at));
+    const calendar = await deadline(w);
+    expect(await set(w, "race", later(90 * 24 * HOUR))).toBe("ok");
+    expect(await deadline(w)).toBe(calendar);
+    const soon = later(2 * HOUR);
+    expect(await set(w, "race", soon)).toBe("ok");
+    expect(await deadline(w)).toBe(Date.parse(soon));
+    expect((await weekend(c.two, w)).sessions.find((s) => s.kind === "race")!.startsAt.slice(0, 19)).toBe(soon.slice(0, 19));
+    move(w, "race", "30 days"); // A postponement from the calendar does not undo the admin's earlier time.
+    expect(await deadline(w)).toBe(Date.parse(soon));
+  });
+
+  it("does not let the admin shut the other player out", async () => {
+    const w = makeWeekend();
+    for (const at of [later(30 * 60_000), "2020-01-01T00:00:00Z"]) expect(await set(w, "race", at)).toBe("too_late");
+    for (const at of ["infinity", "-infinity"]) expect(await set(w, "race", at)).toBe("invalid_pick");
+    expect((await category(c.two, w, "race_top5")).closedAt).toBeNull();
+
+    // Cancelled, then restored just before the start.
+    expect(await set(w, "race", null, true)).toBe("ok");
+    sql(`update public.sessions set starts_at = now() + interval '20 minutes' where weekend_id = ${w} and kind = 'race';`);
+    expect(await set(w, "race", null, false)).toBe("too_late");
+    // Or after it closed.
+    move(w, "race", "-1 minute");
+    expect(await set(w, "race", null, false)).toBe("closed");
+  });
+
+  it("refuses to cancel a session that has results", async () => {
+    const w = makeWeekend();
+    move(w, "race", "-3 hours");
+    await c.one.rpc("admin_override_result", { p_weekend: w, p_kind: "race", p_reason: "by hand",
+      p_rows: [{ driverId: "leclerc", constructorId: "ferrari", position: 1, grid: 1, status: "finished" }] });
+    expect(await set(w, "race", null, true)).toBe("closed");
+  });
+
+  it("keeps the title deadline when round 1's sessions are cancelled one by one", async () => {
+    const first = makeWeekend({ season: 2096 });
+    makeWeekend({ season: 2096 });
+    const title = () => sql("select deadline_at from public.season_state where season = 2096;");
+    const before = title();
+    for (const kind of ["sprint", "qualifying", "race"]) {
+      expect(await set(first, kind, null, true)).toBe("ok");
+      expect(title(), kind).toBe(before);
+    }
   });
 
   it("voids a cancelled session, before and after it closes", async () => {
@@ -220,6 +265,28 @@ describe("double weekend", () => {
     expect(await double(a, true, c.two)).toBe("voided");
     expect(await double(b)).toBe("ok");
     expect(await doubled(b)).toEqual([ONE]);
+  });
+
+  const cancelAll = async (w: number) => {
+    for (const p_kind of ["sprint", "qualifying", "race"]) {
+      expect(await outcome(c.one, "admin_set_session", { p_weekend: w, p_kind, p_starts_at: null, p_cancelled: true })).toBe("ok");
+    }
+  };
+
+  it("comes back when every session is cancelled by hand", async () => {
+    expect(await double(a, true, c.two)).toBe("ok");
+    expect(await lock(c.two, a, "bold", bold)).toBe("ok");
+    await cancelAll(a);
+    expect(await double(a)).toBe("voided");
+    expect(await double(b, true, c.two)).toBe("ok");
+  });
+
+  it("does not come back while a shown pick could still be restored", async () => {
+    expect(await double(a)).toBe("ok");
+    expect(await lock(c.one, a, "bold", bold)).toBe("ok");
+    expect(await lock(c.two, a, "bold", bold)).toBe("ok");
+    await cancelAll(a);
+    expect(await double(b)).toBe("double_locked");
   });
 
   it("survives moving and locking at the same moment", async () => {

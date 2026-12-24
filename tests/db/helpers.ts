@@ -75,6 +75,17 @@ export async function clients() {
   };
 }
 
+/** A raw request, for tricks supabase-js would not send. */
+export async function rawRpc(who: "one" | "two", path: string, args: object) {
+  const token = readFileSync(join(tmpdir(), `f1-pred-test-${who}.token`), "utf8");
+  const res = await fetch(`${url}/rest/v1/rpc/${path}`, {
+    method: "POST",
+    headers: { apikey: publishable, Authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  return { status: res.status, body: await res.text() };
+}
+
 /* ---------- Calls ---------- */
 
 export async function rpc<T = unknown>(client: SupabaseClient, name: string, args: object = {}): Promise<T> {
@@ -112,10 +123,13 @@ export const lock = (client: SupabaseClient, w: number, cat: string, pick: objec
 export const vote = (client: SupabaseClient, w: number, cat: string, v: object, both = false) =>
   outcome(client, "cast_vote", { p_weekend: w, p_category: cat, p_vote: v, p_both_sides: both });
 
-export const pwhatStart = (client: SupabaseClient, w: number) =>
-  rpc<PWhatGameState>(client, "pwhat_start", { p_weekend: w });
 export const pwhatState = (client: SupabaseClient, w: number) =>
   rpc<PWhatGameState>(client, "pwhat_state", { p_weekend: w });
+/** As the app does it: start, then read the committed roll. */
+export async function pwhatStart(client: SupabaseClient, w: number) {
+  await rpc(client, "pwhat_start", { p_weekend: w });
+  return pwhatState(client, w);
+}
 export const pwhatAnswer = (client: SupabaseClient, w: number, roll: number, driver: string) =>
   rpc<PWhatGameState>(client, "pwhat_answer", { p_weekend: w, p_roll: roll, p_driver: driver });
 

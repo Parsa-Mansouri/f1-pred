@@ -50,7 +50,7 @@ function sources(options: { down?: string[]; empty?: string[] } = {}) {
 
 function fakeDb(run: Partial<ClaimedRun> | null, ctx = context()) {
   return {
-    claim: vi.fn<IngestDb["claim"]>(async () => run && { id: 7, job: "results", weekendId: 3, kind: "race" as SessionKind, ...run }),
+    claim: vi.fn<IngestDb["claim"]>(async () => run && { id: 7, job: "results", weekendId: 3, kind: "race" as SessionKind, attempts: 1, ...run }),
     finish: vi.fn<IngestDb["finish"]>(async () => {}),
     saveResults: vi.fn<IngestDb["saveResults"]>(async () => {}),
     saveEvidence: vi.fn<IngestDb["saveEvidence"]>(async () => {}),
@@ -113,9 +113,13 @@ describe("results", () => {
   });
 
   it("never saves a partial classification", async () => {
-    const r = await go("results", HOUR, {}, context({ entrants: [...context().entrants, { driverId: "x", code: "XXX", constructorId: "y" }] }));
-    expect(r).toMatchObject({ status: "retry", saved: [] });
-    expect(r.message).toContain("XXX");
+    const src = sources();
+    const db = fakeDb({});
+    // STR is in the driver list but not yet in the results.
+    const sessionResult = async (key: number) => (await src.openf1.sessionResult(key)).filter((r) => r.driver_number !== 18);
+    await runOne({ db, openf1: { ...src.openf1, sessionResult }, jolpica: src.jolpica, now: () => END + HOUR });
+    expect(db.saveResults).not.toHaveBeenCalled();
+    expect(db.finish).toHaveBeenCalledWith(7, "retry", expect.stringContaining("STR"), expect.any(Date));
   });
 
   it("flags an unknown driver at once", async () => {
@@ -168,27 +172,91 @@ describe("recheck", () => {
   });
 });
 
+describe("failures around the classification", () => {
+  it("saves without a grid when starting_grid fails", async () => {
+    const src = sources();
+    const db = fakeDb({});
+    const openf1 = { ...src.openf1, startingGrid: async () => Promise.reject(new Error("HTTP 500")) };
+    await runOne({ db, openf1, jolpica: src.jolpica, now: () => END + HOUR });
+    expect(db.saveResults.mock.calls[0][2].every((row) => row.grid === null)).toBe(true);
+    expect(db.finish).toHaveBeenCalledWith(7, "done", expect.stringContaining("Starting grid unavailable (HTTP 500)"), null);
+  });
+
+  it("does not blank a stored grid on the recheck", async () => {
+    const src = sources({ empty: ["jolpica"] });
+    const db = fakeDb({ job: "recheck" }, context({ resultsState: "provisional" }));
+    const openf1 = { ...src.openf1, startingGrid: async () => Promise.reject(new Error("HTTP 500")) };
+    await runOne({ db, openf1, jolpica: src.jolpica, now: () => END + 24 * HOUR });
+    expect(db.saveResults).not.toHaveBeenCalled();
+  });
+
+  it("fills a withdrawal on the recheck from OpenF1's driver list", async () => {
+    const src = sources();
+    const entrants = [...context().entrants, { driverId: "x", code: "XXX", constructorId: "y" }];
+    const db = fakeDb({ job: "recheck" }, context({ entrants }));
+    await runOne({ db, openf1: src.openf1, jolpica: src.jolpica, now: () => END + 24 * HOUR });
+    const [, , rows, source] = db.saveResults.mock.calls[0];
+    expect(source).toBe("jolpica");
+    expect(rows.find((row) => row.driverId === "x")).toMatchObject({ status: "dns", position: null });
+  });
+
+  it.each([
+    [23, "retry"],
+    [24, "needs_attention"],
+  ])("after %i attempts a throwing save ends as %s", async (attempts, status) => {
+    const src = sources();
+    const db = fakeDb({ attempts });
+    db.saveResults.mockRejectedValue(new Error("boom"));
+    await runOne({ db, openf1: src.openf1, jolpica: src.jolpica, now: () => END + HOUR });
+    expect(db.finish.mock.calls[0][1]).toBe(status);
+  });
+});
+
 describe("evidence", () => {
-  it("saves all five parts and never touches results", async () => {
-    const r = await go("evidence", HOUR);
-    expect(r.db.saveEvidence).toHaveBeenCalledOnce();
-    expect(r.saved).toEqual([]);
+  const evidence = async (age: number, over: Partial<ReturnType<typeof sources>["openf1"]> = {}, options = {}) => {
+    const src = sources(options);
+    const db = fakeDb({ job: "evidence" });
+    await runOne({ db, openf1: { ...src.openf1, ...over }, jolpica: src.jolpica, now: () => END + age });
+    return { db, status: db.finish.mock.calls[0][1], saved: db.saveEvidence.mock.calls[0]?.[2] };
+  };
+
+  it("saves all four parts and never touches results", async () => {
+    const r = await evidence(HOUR);
+    expect(Object.keys(r.saved![0]).sort()).toEqual(["driverId", "incidents", "pits", "radio", "stints"]);
+    expect(r.db.saveResults).not.toHaveBeenCalled();
     expect(r.status).toBe("done");
   });
 
-  it("saves what it has and retries when one part fails", async () => {
-    const src = sources();
-    const db = fakeDb({ job: "evidence" });
-    const openf1 = { ...src.openf1, teamRadio: async () => Promise.reject(new Error("HTTP 500")) };
-    await runOne({ db, openf1, jolpica: src.jolpica, now: () => END + HOUR });
-    expect(db.saveEvidence).toHaveBeenCalledOnce();
-    expect(db.finish).toHaveBeenCalledWith(7, "retry", "team_radio: HTTP 500", expect.any(Date));
+  it.each([
+    ["teamRadio", "radio"],
+    ["raceControl", "incidents"],
+    ["pit", "pits"],
+    ["stints", "stints"],
+  ] as const)("leaves %s out when it fails, keeps the rest and retries", async (method, key) => {
+    const r = await evidence(HOUR, { [method]: async () => Promise.reject(new Error("HTTP 500")) });
+    expect(Object.keys(r.saved![0])).not.toContain(key);
+    expect(Object.keys(r.saved![0])).toHaveLength(4);
+    expect(r.status).toBe("retry");
+  });
+
+  it.each(["teamRadio", "stints"] as const)("retries while %s is empty, then accepts after 12h", async (method) => {
+    const empty = { [method]: async () => [] };
+    expect((await evidence(11 * HOUR, empty)).status).toBe("retry");
+    const late = await evidence(13 * HOUR, empty);
+    expect(late.status).toBe("done");
+    expect(late.saved).toBeDefined();
+  });
+
+  it("saves nothing without a driver list", async () => {
+    const r = await evidence(HOUR, { drivers: async () => [] });
+    expect(r.saved).toBeUndefined();
+    expect(r.status).toBe("retry");
   });
 
   it("gives up quietly", async () => {
-    const r = await go("evidence", 80 * HOUR, { down: ["openf1"] });
-    expect(r).toMatchObject({ status: "done", saved: [] });
-    expect(r.db.saveEvidence).not.toHaveBeenCalled();
+    const r = await evidence(80 * HOUR, {}, { down: ["openf1"] });
+    expect(r.status).toBe("done");
+    expect(r.saved).toBeUndefined();
   });
 });
 
