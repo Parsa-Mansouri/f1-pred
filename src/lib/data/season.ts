@@ -1,5 +1,6 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import { scoreSeason } from "@/lib/scoring/score";
 import { SEASON } from "@/lib/season";
@@ -8,6 +9,7 @@ import type { EvidenceRow, PWhatGameState, SeasonBundle, SeasonScore, SessionKin
 
 /** Everything the signed-in player may see, loaded once per request. */
 export const getSeason = cache(async (): Promise<SeasonBundle> => {
+  await connection(); // Supabase reads the clock to check the session, so never prerender this.
   const supabase = await createPlayerClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims) redirect("/login");
@@ -27,6 +29,7 @@ export async function getWeekend(roundParam: string): Promise<{ season: SeasonBu
 }
 
 export async function getEvidence(weekendId: number, kind: SessionKind): Promise<EvidenceRow[]> {
+  await connection(); // Supabase reads the clock to check the session, so never prerender this.
   const supabase = await createPlayerClient();
   const { data, error } = await supabase.rpc("get_evidence", { p_weekend: weekendId, p_kind: kind });
   if (error) throw new Error(`Could not load the evidence (${error.code}: ${error.message})`);
@@ -34,6 +37,7 @@ export async function getEvidence(weekendId: number, kind: SessionKind): Promise
 }
 
 export async function getPWhatState(weekendId: number): Promise<PWhatGameState> {
+  await connection(); // Supabase reads the clock to check the session, so never prerender this.
   const supabase = await createPlayerClient();
   const { data, error } = await supabase.rpc("pwhat_state", { p_weekend: weekendId });
   if (error) throw new Error(`Could not load P-What (${error.code}: ${error.message})`);

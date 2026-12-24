@@ -6,7 +6,7 @@ Read first: `CLAUDE.md`, `docs/contracts.md`, `src/lib/types.ts`, `src/lib/view.
 - Pages are Server Components. Load with `getSeason()`, `getWeekend(params.round)`, `getScores()`. Pass only what a Client Component needs, and never anything the bundle left out.
 - Change things only through `src/lib/data/actions.ts`. Each returns `{ok}` or `{ok: false, message}`; show `message` as is. Success refreshes the route by itself.
 - Never show something as locked, voted or saved before the server confirms it.
-- `src/app/loading.tsx` is the Suspense boundary. This Next.js version has Cache Components on: read `node_modules/next/dist/docs` before using an API you half remember.
+- Every route folder needs its own `loading.tsx` (reuse `PageSkeleton`, or shape one like the page). Without it Next.js reports a blocking route in the dev overlay; end with zero issues there. This Next.js version has Cache Components on: read `node_modules/next/dist/docs` before using an API you half remember.
 - Weekend routes already sit inside `Screen`. Other routes wrap themselves in it.
 - Add `<LiveRefresh waiting={...} />` where the other player or a result can change the page.
 - Player 1 is always left and cobalt, player 2 always right and marigold, on both phones. Say names, not "you" and "them", wherever the two sides are compared.

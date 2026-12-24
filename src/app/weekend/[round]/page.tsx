@@ -101,6 +101,9 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
                     <span className={cx("font-semibold", s.voided && "text-ink-soft line-through")}>{CATEGORY_LABEL[s.category]}</span>
                     {[left, right].map((player) => {
                       const locked = s.lockedBy.includes(player.id);
+                      const lines = score?.players[player.id]?.lines.filter((l) => l.category === s.category) ?? [];
+                      const scored = !s.voided && lines.length > 0 && lines.every((l) => l.outcome !== "pending");
+                      const points = lines.reduce((sum, l) => sum + l.points, 0);
                       return (
                         <span
                           key={player.id}
@@ -113,9 +116,15 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
                                 : "bg-marigold text-ink shadow-[inset_0_0_0_1px_var(--color-ink)]",
                           )}
                         >
-                          {locked && <CheckIcon />}
+                          {scored && raceIn ? (
+                            <span aria-hidden className="display text-2xl">
+                              {points}
+                            </span>
+                          ) : (
+                            locked && <CheckIcon />
+                          )}
                           <span className="sr-only">
-                            {player.name}: {s.voided ? "cancelled" : locked ? "locked" : s.closedAt ? "missed" : "not locked yet"}
+                            {player.name}: {s.voided ? "cancelled" : scored && raceIn ? `${points} points` : locked ? "locked" : s.closedAt ? "missed" : "not locked yet"}
                           </span>
                         </span>
                       );
