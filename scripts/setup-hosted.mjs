@@ -36,10 +36,16 @@ async function ask(question, { secret = false, valid = () => true, hint = "That 
   }
 }
 
-function setSite(address) {
+async function setSite(address) {
   const site = new URL(address);
   if (!local && site.protocol !== "https:") throw new Error("The address must start with https://");
   if (!saved.INGEST_SECRET) throw new Error(`Run "npm run setup" first: ${FILE} is missing`);
+  // Without the secret, the site itself must refuse. Anything else means Supabase couldn't reach it either.
+  const reply = await fetch(new URL("/api/ingest", site), { method: "POST", redirect: "manual" }).catch(() => null);
+  const isSite = reply?.status === 401 && (reply.headers.get("content-type") ?? "").includes("application/json");
+  if (!isSite) {
+    throw new Error(`${site.origin} didn't answer like Pit Board. Use the production address shown under Domains in Vercel, not the long one for a single deployment.`);
+  }
   const literal = (s) => `'${s.replaceAll("'", "''")}'`;
   const put = (name, value) => `
     if exists (select 1 from vault.secrets where name = ${literal(name)}) then
@@ -106,7 +112,7 @@ async function setUp() {
 
 try {
   const at = args.indexOf("--url");
-  if (at >= 0) setSite(args[at + 1]);
+  if (at >= 0) await setSite(args[at + 1]);
   else await setUp();
 } catch (e) {
   console.error(e.message);

@@ -45,3 +45,13 @@ export function isWaiting(season: SeasonBundle, weekend: WeekendBundle): boolean
   }) || (recent && weekend.verdicts.some((v) =>
     v.status === "voting" && v.rounds.some((r) => r.round === v.round && r.votedBy.includes(season.viewerId))));
 }
+
+/**
+ * Whether a weekend is over: every session that ran has results. A cancelled race still ends one,
+ * as long as another session scored.
+ */
+export function weekendDone(weekend: WeekendBundle): boolean {
+  if (weekend.cancelled) return true;
+  const ran = weekend.sessions.filter((s) => !s.cancelled);
+  return ran.length > 0 && ran.every((s) => Boolean(weekend.results[s.kind]?.length));
+}

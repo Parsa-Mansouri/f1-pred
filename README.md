@@ -30,7 +30,7 @@ npm run setup
 
 **4. Deploy.** Push this repository to GitHub, import it in Vercel, paste the whole contents of `.env.hosted` into Environment Variables, and press Deploy.
 
-**5. Connect the results.** Use the address Vercel gives you:
+**5. Connect the results.** Use the production address shown under Domains in Vercel. The longer address of a single deployment is protected, so Supabase can't reach it.
 
 ```powershell
 npm run setup -- --url https://your-site.vercel.app

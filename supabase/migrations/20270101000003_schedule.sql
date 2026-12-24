@@ -75,3 +75,6 @@ revoke execute on function private.calendar_due(), private.ingest_due(), private
 -- private.refresh_deadlines() comes from the functions migration.
 select cron.schedule('refresh-deadlines', '* * * * *', 'select private.refresh_deadlines()');
 select cron.schedule('call-ingest', '*/5 * * * *', 'select private.call_ingest()');
+-- pg_cron keeps every run forever, and the two jobs above add about 1,700 a day.
+select cron.schedule('trim-cron-history', '17 3 * * *',
+  $$delete from cron.job_run_details where end_time < now() - interval '7 days'$$);
