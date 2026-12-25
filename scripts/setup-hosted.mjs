@@ -17,6 +17,20 @@ const local = args.includes("--local"); // For rehearsing against the local data
 const parse = (t) => Object.fromEntries(t.split(/\r?\n/).filter((l) => /^\w+=/.test(l))
   .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
 const saved = existsSync(FILE) ? parse(readFileSync(FILE, "utf8")) : {};
+// The project's public settings may already be in .env.local.
+if (!local && existsSync(".env.local")) {
+  const dev = parse(readFileSync(".env.local", "utf8"));
+  if (dev.NEXT_PUBLIC_SUPABASE_URL?.startsWith("https://")) {
+    saved.NEXT_PUBLIC_SUPABASE_URL ??= dev.NEXT_PUBLIC_SUPABASE_URL;
+    saved.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??= dev.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  }
+}
+/** --player1 "Name:email" and --player2 "Name:email" skip those questions. */
+function given(slot) {
+  const at = args.indexOf(`--player${slot}`);
+  const [, name, email] = (at >= 0 && args[at + 1]?.match(/^(.{1,40}):(\S+@\S+\.\S+)$/)) || [];
+  return { name, email };
+}
 
 let muted = false;
 const output = new Writable({ write(chunk, _, done) { if (!muted) process.stdout.write(chunk); done(); } });
@@ -94,8 +108,10 @@ async function setUp() {
       continue;
     }
     console.log(slot === 1 ? "\nPlayer 1: blue, on the left, and the one who can fix results" : "\nPlayer 2: yellow, on the right");
-    const name = await ask("Name shown on the site", { valid: (v) => v.length <= 40, hint: "Use 40 characters or fewer." });
-    const email = await ask("Email to sign in with", { valid: (v) => /^\S+@\S+\.\S+$/.test(v) });
+    const preset = given(slot);
+    if (preset.name) console.log(`${preset.name}, ${preset.email}`);
+    const name = preset.name ?? await ask("Name shown on the site", { valid: (v) => v.length <= 40, hint: "Use 40 characters or fewer." });
+    const email = preset.email ?? await ask("Email to sign in with", { valid: (v) => /^\S+@\S+\.\S+$/.test(v) });
     const password = await ask("Password (hidden, at least 10 characters)", {
       secret: true, valid: (v) => v.length >= 10, hint: "Use at least 10 characters.",
     });
