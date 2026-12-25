@@ -39,7 +39,7 @@ export function ChampionsForm({ entries, drivers, constructors, driverId, constr
     <>
       <section aria-labelledby="champion-driver" className={SPLIT}>
         <Chosen id="champion-driver" title="Drivers' champion" name={d && `${d.firstName} ${d.lastName}`} />
-        <DriverGrid
+        <div className="max-sm:-mx-3"><DriverGrid
           roomy
           label="Drivers' champion"
           constructors={constructors}
@@ -47,7 +47,7 @@ export function ChampionsForm({ entries, drivers, constructors, driverId, constr
           entries={entries}
           selectedIds={driver ? [driver] : []}
           onSelect={setDriver}
-        />
+        /></div>
       </section>
       <section aria-labelledby="champion-team" className={cx(SPLIT, "bg-lift")}>
         <Chosen id="champion-team" title="Constructors' champion" name={c?.name} />

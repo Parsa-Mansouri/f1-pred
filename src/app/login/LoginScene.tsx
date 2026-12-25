@@ -17,7 +17,7 @@ export function LoginScene() {
   // Keeps the cars in the part of the picture the form doesn't cover.
   useEffect(() => {
     const measure = () => {
-      const form = document.querySelector("form")?.getBoundingClientRect();
+      const form = document.querySelector("form")?.parentElement?.getBoundingClientRect();
       if (form) setInset(innerWidth >= 1024 ? { left: form.right, bottom: 0 } : { left: 0, bottom: innerHeight - form.top });
     };
     measure();

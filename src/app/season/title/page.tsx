@@ -34,13 +34,13 @@ export default async function TitlePage() {
         detail={picking ? "Your champions for the year." : undefined}
         aside={
           !closed && !title.revealed && title.deadlineAt ? (
-            <LockCountdown
+            <p className="flex items-baseline gap-2 text-sm text-chalk-soft">Locks in <LockCountdown
               key={title.deadlineAt}
               target={title.deadlineAt}
               serverNow={season.serverNow}
               label="Title picks lock"
-              className="text-lg"
-            />
+              className="text-lg text-chalk"
+            /></p>
           ) : undefined
         }
       />

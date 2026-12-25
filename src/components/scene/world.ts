@@ -378,6 +378,8 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
       });
       skyLight.dispose();
       studioLight.dispose();
+      // The canvas outlives each circuit: hand it back clean, or the next renderer's uploads are refused.
+      renderer.resetState();
       renderer.dispose();
     },
   };
