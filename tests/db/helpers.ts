@@ -18,6 +18,9 @@ const env = Object.fromEntries(
     .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).replace(/^"|"$/g, "")]),
 );
 const url = env.NEXT_PUBLIC_SUPABASE_URL;
+if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(url ?? "")) {
+  throw new Error("These tests write data, so they only run against the local database. Check .env.local.");
+}
 const publishable = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export const ONE = "11111111-1111-4111-8111-111111111111";

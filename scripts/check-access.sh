@@ -16,6 +16,7 @@ select 'available: ' || string_agg(name, ',') from pg_available_extensions where
 SQL
 set -a; . ./.env.local; set +a
 url=$NEXT_PUBLIC_SUPABASE_URL; key=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+case $url in http://127.0.0.1:*|http://localhost:*) ;; *) echo "Local database only"; exit 1;; esac
 for who in one two outsider; do
   t=$(curl -s "$url/auth/v1/token?grant_type=password" -H "apikey: $key" -H 'content-type: application/json' \
     -d "{\"email\":\"$who@example.test\",\"password\":\"local-test-only\"}" | node -pe 'JSON.parse(require("fs").readFileSync(0)).access_token||"NO_TOKEN"')
