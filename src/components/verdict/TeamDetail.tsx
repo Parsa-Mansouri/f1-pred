@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CarPic, tint } from "./CarPic";
 import { ChangeChip } from "./ChangeChip";
 import { places, positionWords, teamTotals, type Car, type MainSession } from "./facts";
 
@@ -27,7 +28,8 @@ export function CarsTable({ cars, session, cancelled = false, extra = [], headin
         <tr>
           <td className="w-20" />
           {cars.map((car) => (
-            <th key={car.driver.id} scope="col" className="border-b-4 px-1 py-1 align-bottom text-base font-medium wrap-break-word" style={{ borderColor: car.team.colour }}>
+            <th key={car.driver.id} scope="col" className="border-4 border-b-0 border-lift px-1 py-1 align-bottom text-base font-medium wrap-break-word" style={{ background: tint(car.team.colour) }}>
+              <CarPic car={car} />
               {heading ? heading(car) : car.driver.lastName}
             </th>
           ))}
@@ -35,7 +37,7 @@ export function CarsTable({ cars, session, cancelled = false, extra = [], headin
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.label} className="border-b border-white/10">
+          <tr key={row.label} className="border-b border-chalk/10">
             <th scope="row" className="py-2 text-left font-normal text-chalk-soft">{row.label}</th>
             {cars.map((car) => (
               <td key={car.driver.id} className="px-1 py-2 font-medium wrap-break-word">{row.cell(car)}</td>

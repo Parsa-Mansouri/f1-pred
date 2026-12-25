@@ -17,7 +17,7 @@ const slug = (text: string) =>
 
 const choice = (on: boolean) =>
   cx("rounded-plate min-h-11 min-w-0 px-2 py-1 text-sm font-medium leading-tight wrap-break-word transition-colors duration-150",
-    on ? "bg-chalk text-night" : "bg-lift-2 hover:bg-white/18");
+    on ? "bg-chalk text-night" : "bg-lift-2 hover:bg-chalk/18");
 
 export function LineupEditor({ weekendId, weekendName, entries, drivers, constructors, withResults }: {
   weekendId: number;

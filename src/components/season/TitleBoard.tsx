@@ -1,79 +1,46 @@
-import { cx } from "@/components/ui/cx";
-import { LockIcon } from "@/components/ui/icons";
+import type { ReactNode } from "react";
+import { TopBar } from "@/components/ui/PageHeader";
 import { RULES } from "@/lib/scoring/rules";
-import type { Player, SeasonBundle } from "@/lib/types";
+import type { SeasonBundle } from "@/lib/types";
 import { constructorMap, driverMap, sides } from "@/lib/view";
-import { calendar } from "./stats";
+import { TitleTile } from "./TitleTiles";
 
-/** Both players' champions side by side, one band per title. A pick the bundle left out only says so. */
-export function TitleBoard({ season }: { season: SeasonBundle }) {
+/** Both players' champions side by side: the drivers on the road, the teams below on their colours. */
+export function TitleBoard({ season, notice, countdown }: { season: SeasonBundle; notice?: ReactNode; countdown?: ReactNode }) {
   const { left, right } = sides(season);
   const { title } = season;
-  const drivers = driverMap(season);
-  const teams = constructorMap(season);
-  const entries = calendar(season.weekends)[0]?.entries ?? [];
-  const closed = title.closedAt !== null;
-  const champion = title.championDriverId ? drivers.get(title.championDriverId) : undefined;
-  const championTeam = title.championConstructorId ? teams.get(title.championConstructorId) : undefined;
-
-  const missing = (player: Player) =>
-    title.lockedBy.includes(player.id) ? "Locked" : closed ? "Missed the deadline" : "Not locked yet";
-
-  function side(player: Player, kind: "driver" | "team") {
-    const pick = title.picks[player.id];
-    const driver = pick && kind === "driver" ? drivers.get(pick.driverId) : undefined;
-    const team = pick
-      ? teams.get(kind === "team" ? pick.constructorId : (entries.find((e) => e.driverId === pick.driverId)?.constructorId ?? ""))
-      : undefined;
-    const name = kind === "driver" ? driver?.lastName : team?.name;
-    const result = kind === "driver" ? title.championDriverId : title.championConstructorId;
-    const hit = pick && result === (kind === "driver" ? pick.driverId : pick.constructorId);
-    const worth = kind === "driver" ? RULES.season.driversChampion : RULES.season.constructorsChampion;
-
-    return (
-      <div key={player.id} className="min-w-0">
-        <p className="flex items-center gap-2 text-chalk-soft">
-          <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", player.slot === 1 ? "bg-parsa" : "bg-amir")} />
-          <span className="truncate">{player.name}</span>
-        </p>
-        <div className="relative mt-3 min-h-20 pl-3.5 lg:min-h-32 lg:pl-6">
-          <span aria-hidden className="absolute inset-y-0 left-0 w-1 rounded-full bg-rule lg:w-1.5" style={{ background: team?.colour }} />
-          {driver && <p className="truncate text-chalk-soft lg:text-xl">{driver.firstName}</p>}
-          {name ? (
-            <p className={cx("big wrap-break-word lg:text-6xl", kind === "driver" ? "text-2xl" : "text-xl")}>{name}</p>
-          ) : (
-            <p className="big flex items-center gap-2 text-xl text-chalk-soft lg:text-4xl">
-              {title.lockedBy.includes(player.id) && <LockIcon className="size-5 shrink-0" />}
-              <span className="min-w-0">{missing(player)}</span>
-            </p>
-          )}
-          {pick && result && <p className="mt-1 text-sm lg:text-base">{hit ? `Right, +${worth}` : "Missed"}</p>}
-        </div>
-      </div>
-    );
-  }
-
-  const band = (heading: string, answer: string, kind: "driver" | "team", raised?: boolean) => (
-    <section className={cx("px-5 py-8 lg:px-8 lg:py-14", raised && "bg-lift")}>
-      <h2 className="big text-2xl lg:text-4xl">{heading}</h2>
-      <p className="mt-2 text-chalk-soft">{answer}</p>
-      <div className="mt-6 grid grid-cols-2 gap-5 lg:mt-10 lg:gap-16">{[left, right].map((p) => side(p, kind))}</div>
-    </section>
-  );
+  const champion = title.championDriverId ? driverMap(season).get(title.championDriverId) : undefined;
+  const championTeam = title.championConstructorId ? constructorMap(season).get(title.championConstructorId) : undefined;
 
   return (
-    <>
-      {band(
-        "Drivers' champion",
-        champion ? `${champion.firstName} ${champion.lastName} won it.` : `Worth ${RULES.season.driversChampion} points if right.`,
-        "driver",
-      )}
-      {band(
-        "Constructors' champion",
-        championTeam ? `${championTeam.name} won it.` : `Worth ${RULES.season.constructorsChampion} points if right.`,
-        "team",
-        true,
-      )}
-    </>
+    <div data-fits className="flex flex-1 flex-col lg:h-svh lg:min-h-[40rem] lg:flex-none">
+      <header className="pt-[env(safe-area-inset-top)]"><TopBar backHref="/?view=season" backLabel="Back to the season" /></header>
+
+      <section aria-labelledby="champion-driver" className="asphalt gutter flex flex-col pt-4 pb-6 lg:min-h-0 lg:flex-1 lg:pt-[3svh] lg:pb-[4svh]">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
+          <h1 className="title text-[1.75rem] lg:text-[clamp(2.25rem,3.3vw,4.5rem)]">Title picks</h1>
+          {countdown}
+        </div>
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-4 lg:mt-[2svh]">
+          <h2 id="champion-driver" className="big text-xl lg:text-3xl">Drivers&apos; champion</h2>
+          <p className="text-chalk-soft">{champion ? `${champion.firstName} ${champion.lastName} won it.` : `Worth ${RULES.season.driversChampion} points if right.`}</p>
+        </div>
+        <div className="mx-auto mt-5 grid w-full max-w-[110rem] grid-cols-2 gap-3 lg:mt-[2svh] lg:min-h-0 lg:flex-1 lg:gap-[5vw]">
+          {[left, right].map((p) => <TitleTile key={p.id} season={season} player={p} kind="driver" onRoad className="max-lg:h-56" />)}
+        </div>
+      </section>
+
+      {notice && <div className="gutter pt-3">{notice}</div>}
+
+      <section aria-labelledby="champion-team" className="gutter flex flex-col pt-6 pb-8 lg:h-[36svh] lg:min-h-64 lg:shrink-0 lg:pt-[2.5svh] lg:pb-[3svh]">
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          <h2 id="champion-team" className="big text-xl lg:text-3xl">Constructors&apos; champion</h2>
+          <p className="text-chalk-soft">{championTeam ? `${championTeam.name} won it.` : `Worth ${RULES.season.constructorsChampion} points if right.`}</p>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:min-h-0 lg:flex-1 lg:gap-6">
+          {[left, right].map((p) => <TitleTile key={p.id} season={season} player={p} kind="team" className="max-lg:h-44" />)}
+        </div>
+      </section>
+    </div>
   );
 }

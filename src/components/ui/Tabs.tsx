@@ -25,7 +25,7 @@ export function Tabs<T extends string>({ label, tabs, value, defaultValue, onVal
         onValueChange?.(next as T);
       }}
     >
-      <BaseTabs.List activateOnFocus aria-label={label} className="relative grid auto-cols-fr grid-flow-col shadow-[inset_0_-1px_0_rgb(255_255_255/0.12)]">
+      <BaseTabs.List activateOnFocus aria-label={label} className="relative grid auto-cols-fr grid-flow-col shadow-[inset_0_-1px_0_rgb(21_25_29/0.12)]">
         {tabs.map((tab) => (
           <BaseTabs.Tab
             key={tab.value}

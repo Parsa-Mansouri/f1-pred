@@ -46,7 +46,7 @@ export function DetailPanel({ open, onClose, title, children, footer }: {
             >
               <div className="flex shrink-0 items-center justify-between gap-3 pt-4 pr-4 pb-3 pl-8">
                 <Dialog.Title className="big min-w-0 text-3xl">{title}</Dialog.Title>
-                <Dialog.Close aria-label="Close" className="grid size-11 shrink-0 place-items-center rounded-full transition-colors duration-150 hover:bg-white/10">
+                <Dialog.Close aria-label="Close" className="grid size-11 shrink-0 place-items-center rounded-full transition-colors duration-150 hover:bg-chalk/10">
                   <CloseIcon />
                 </Dialog.Close>
               </div>

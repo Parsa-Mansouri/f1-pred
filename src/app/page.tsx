@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { currentWeekend, mainAction, titleToPick } from "@/components/home/model";
+import { countdownTo, currentWeekend, mainAction, titleToPick } from "@/components/home/model";
 import { Go, Panel, PickList, Standings } from "@/components/home/hud";
 import { PitMenu } from "@/components/home/PitMenu";
 import { SignOutLink } from "@/components/home/SignOutLink";
@@ -15,7 +15,7 @@ import { getCars } from "@/lib/data/cars";
 import { getScores, getSeason } from "@/lib/data/season";
 import { CATEGORY_LABEL, SESSION_LABEL, weekendCategories } from "@/lib/labels";
 import { CATEGORY_SESSION } from "@/lib/types";
-import { isWaiting, nextLock, sides } from "@/lib/view";
+import { isWaiting, sides } from "@/lib/view";
 
 const map = (location = "") => ({ [location]: outlines[placeFor(location).track as keyof typeof outlines] });
 
@@ -25,7 +25,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const season = await getSeason(), scores = await getScores();
   const { me, them, left, right } = sides(season);
   const { cars, canSave } = await getCars(season.players);
-  const lock = nextLock(season), weekend = lock?.weekend ?? currentWeekend(season);
+  const lock = countdownTo(season), weekend = lock?.weekend ?? currentWeekend(season);
   const action = mainAction(season);
 
   // Development only: ?view=season&sample=24 draws a made-up full season, &sample=0 an empty one.
@@ -62,6 +62,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <Panel>
               <p className="text-sm text-chalk-soft">{what} {together.length === 1 ? "locks" : "lock"} in</p>
               <LockCountdown key={lock.state.deadlineAt} target={lock.state.deadlineAt} serverNow={season.serverNow} label={`${what} lock`} className="big mt-1 text-4xl lg:text-[2.75rem]" />
+              {lock.allSet && <p className="mt-1 font-medium">You&apos;re all set.</p>}
             </Panel>
           ),
           right: (

@@ -33,13 +33,15 @@ export function Meter({ clock, stepped }: { clock: RollClock | null; stepped: bo
 
   return (
     <>
-      <span aria-hidden className={cx("justify-self-end whitespace-nowrap", late && "text-flop", !clock && "text-chalk-soft")}>
-        <span className="big tabular text-[5.5rem] leading-none lg:text-[clamp(6rem,10vw,14rem)]" data-testid="seconds">
-          <Digits value={shown} />
+      <span aria-hidden className={cx("col-start-2 row-start-2 grid min-h-0 min-w-0 place-items-center self-stretch [container-type:size] lg:col-start-3 lg:row-span-2 lg:row-start-1", late && "text-flop", !clock && "text-chalk-soft")}>
+        <span className="whitespace-nowrap">
+          <span className="big tabular text-[min(62cqw,62cqh)] leading-none" data-testid="seconds">
+            <Digits value={shown} />
+          </span>
+          <span className="pl-1 text-[min(16cqw,16cqh)]">s</span>
         </span>
-        <span className="pl-1 text-xl lg:text-3xl">s</span>
       </span>
-      <span aria-hidden className="col-span-2 block h-3 overflow-hidden rounded-full bg-lift-2 lg:h-4">
+      <span aria-hidden className="col-span-full row-start-3 block h-3 overflow-hidden bg-lift-2 lg:h-5">
         <span ref={bar} className={cx("block size-full origin-left", late ? "bg-flop" : "bg-chalk")} style={clock ? undefined : { transform: "scaleX(1)" }} />
       </span>
     </>

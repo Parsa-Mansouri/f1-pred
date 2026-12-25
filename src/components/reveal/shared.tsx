@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { cx } from "@/components/ui/cx";
-import { LockIcon } from "@/components/ui/icons";
 import type { Constructor, Driver, Slot } from "@/lib/types";
 
 export type Outcome = "hit" | "near" | "miss";
@@ -10,6 +9,8 @@ export interface Cell {
   team?: Constructor;
   outcome?: Outcome;
   points?: number;
+  /** The car from above. Public: it is only the driver's entry for the weekend. */
+  photo?: string | null;
 }
 
 export interface SideInfo {
@@ -38,29 +39,6 @@ export function Who({ slot, name, className }: { slot: Slot; name: string; class
       <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", BAR[slot])} />
       <span className="truncate">{name}</span>
     </span>
-  );
-}
-
-/** A player's name and, once scored, what this category gave them. */
-export function SideName({ side, showTotal }: { side: SideInfo; showTotal: boolean }) {
-  const right = side.slot === 2;
-  return (
-    <div className={cx("flex min-w-0 flex-col", right && "items-end text-right")}>
-      <h2 className="max-w-full font-medium lg:text-lg">
-        <Who slot={side.slot} name={side.name} />
-      </h2>
-      {!side.sealed && !side.missed && showTotal && side.total !== null ? (
-        <p className="flex items-baseline gap-1.5">
-          <span className="big tabular text-5xl lg:text-7xl">{side.total}</span>
-          <span className="text-sm text-chalk-soft">{side.total === 1 ? "point" : "points"}</span>
-        </p>
-      ) : (
-        <p className="flex min-h-12 items-center gap-1.5 text-sm text-chalk-soft lg:min-h-18 lg:text-base">
-          {side.sealed && side.locked && <LockIcon />}
-          {side.sealed ? (side.locked ? "Locked" : "Not locked yet") : side.missed ? "No pick, 0 points" : ""}
-        </p>
-      )}
-    </div>
   );
 }
 

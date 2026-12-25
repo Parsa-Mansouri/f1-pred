@@ -40,5 +40,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // The ingest route checks its own secret. The UI kit page only exists in development. The sign-in page shows the car.
-  matcher: ["/((?!api/ingest|kit|models|_next/static|_next/image|favicon.ico|icon|apple-icon|manifest).*)"],
+  // The pictures of cars and helmets are plain artwork, so they skip the session check, which asks Supabase each time.
+  matcher: ["/((?!api/ingest|kit|models/|cars/|helmets/|_next/static|_next/image|favicon.ico|icon|apple-icon|manifest).*)"],
 };

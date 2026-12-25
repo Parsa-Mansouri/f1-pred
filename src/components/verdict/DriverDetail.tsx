@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { SESSION_LABEL } from "@/lib/labels";
 import type { Driver, EvidenceRow } from "@/lib/types";
+import { CarPic, tint } from "./CarPic";
 import { ChangeChip } from "./ChangeChip";
 import { changeWords, lapTime, positionWords, qualiGap, resultGap, type Car, type MainSession } from "./facts";
 import { readIncidents, type Incident } from "./incidents";
@@ -15,8 +16,8 @@ const MISSING = <p className="text-sm text-chalk-soft">Not published</p>;
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="pt-6">
-      <h3 className="pb-2 text-chalk-soft">{title}</h3>
+    <div className="pt-8">
+      <h3 className="big pb-3 text-lg">{title}</h3>
       {children}
     </div>
   );
@@ -96,17 +97,27 @@ function SessionEvidence({ row, drivers, driverId, stops }: {
             <table className="tabular w-full text-sm">
               <thead>
                 <tr className="text-left text-chalk-soft [&>th]:font-normal">
-                  <th className="py-1">Lap</th>
-                  <th className="py-1">Stationary</th>
+                  <th className="w-12 py-1">Lap</th>
+                  <th className="w-28 py-1">Stationary</th>
                   <th className="py-1">Pit lane</th>
                 </tr>
               </thead>
               <tbody>
                 {row.pits.map((stop, i) => (
-                  <tr key={i} className="border-t border-white/10">
-                    <td className="py-1">{stop.lap}</td>
-                    <td className="py-1">{stop.stopSeconds === null ? "Not published" : `${stop.stopSeconds.toFixed(1)} s`}</td>
-                    <td className="py-1">{stop.laneSeconds === null ? "Not published" : `${stop.laneSeconds.toFixed(1)} s`}</td>
+                  <tr key={i}>
+                    <td className="py-1.5">{stop.lap}</td>
+                    <td className="py-1.5">{stop.stopSeconds === null ? "Not published" : `${stop.stopSeconds.toFixed(1)} s`}</td>
+                    <td className="py-1.5">
+                      {stop.laneSeconds === null ? "Not published" : (
+                        <span className="flex items-center gap-2">
+                          <span aria-hidden className="min-w-0 flex-1">
+                            {/* The slowest stop fills the line. */}
+                            <span className="block h-3 rounded-full bg-chalk" style={{ width: `${(stop.laneSeconds / Math.max(...row.pits.map((p) => p.laneSeconds ?? 0))) * 100}%` }} />
+                          </span>
+                          <span className="w-12 shrink-0 text-right">{stop.laneSeconds.toFixed(1)} s</span>
+                        </span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -159,13 +170,15 @@ export function DriverDetail({ car, field, mate, session, cancelled, drivers, ev
 
   return (
     <div ref={top} className="pb-4">
-      <p className="flex items-center gap-2">
-        <span aria-hidden className="h-5 w-1.5 rounded-full" style={{ background: car.team.colour }} />
-        <span className="min-w-0 flex-1 wrap-break-word">
-          {car.driver.firstName} {car.driver.lastName}, {car.team.name}
-        </span>
-        {result?.overridden && <Badge kind="overridden" />}
-      </p>
+      <div className="rounded-2xl p-4" style={{ background: tint(car.team.colour) }}>
+        <CarPic car={car} eager />
+        <p className="mt-2 flex items-end justify-between gap-2">
+          <span className="min-w-0 wrap-break-word">
+            {car.driver.firstName} {car.driver.lastName}, {car.team.name}
+          </span>
+          {result?.overridden && <Badge kind="overridden" />}
+        </p>
+      </div>
 
       <dl className={`mt-4 grid gap-3 ${cancelled ? "" : session === "race" ? "grid-cols-3" : "grid-cols-2"}`}>
         {session === "race" && <Figure label="Qualified" value={positionWords(car.quali, "qualifying")} />}
@@ -211,14 +224,14 @@ export function DriverDetail({ car, field, mate, session, cancelled, drivers, ev
 
       {!cancelled && (
         <>
-          <h2 className="big pt-10 text-2xl">{name}</h2>
+          <h2 className="big mt-10 border-t-4 border-chalk pt-4 text-3xl">{name}</h2>
           <SessionEvidence row={evidence} drivers={drivers} driverId={car.driver.id} stops />
         </>
       )}
 
       {session === "race" && (
         <>
-          <h2 className="big pt-10 text-2xl">Qualifying</h2>
+          <h2 className="big mt-10 border-t-4 border-chalk pt-4 text-3xl">Qualifying</h2>
           <Part title="Times">
             {!car.quali?.qualifyingTimes ? MISSING : (
               <dl className="tabular grid grid-cols-3 gap-3">

@@ -1,6 +1,7 @@
 import { ForgetDraft } from "@/components/pick/Draft";
 import { draftKey } from "@/components/pick/draftKey";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
+import { carPhoto } from "@/lib/cars/photos";
 import { CATEGORY_LABEL, weekendCategories } from "@/lib/labels";
 import { TOP_LIST_SIZE, type TopListCategory } from "@/lib/scoring/score";
 import type { CategoryState, ScoreLine, SeasonBundle, SeasonScore, WeekendBundle } from "@/lib/types";
@@ -66,6 +67,10 @@ export function CategoryReveal({ season, weekend, state, scores, category, repla
     next: nextAction(season, weekend, category),
     replayHref: !replay && state.revealed ? `/weekend/${weekend.round}/reveal/${category}` : undefined,
   };
+  const photoOf = (driverId: string) => {
+    const entry = weekend.entries.find((e) => e.driverId === driverId);
+    return entry ? carPhoto("grid", entry.constructorId, entry.carNumber) : null;
+  };
   const outcomeOf = { exact: "hit", near: "near", miss: "miss" } as const;
 
   let board;
@@ -78,7 +83,7 @@ export function CategoryReveal({ season, weekend, state, scores, category, repla
           ? pick.driverIds.map((id, i) => {
               const line = lines.find((l) => l.item === `p${i + 1}`);
               const outcome = line && line.outcome in outcomeOf ? outcomeOf[line.outcome as keyof typeof outcomeOf] : undefined;
-              return { driver: drivers.get(id), team: teamOf(season, weekend, id), outcome, points: outcome ? line?.points : undefined };
+              return { driver: drivers.get(id), team: teamOf(season, weekend, id), photo: photoOf(id), outcome, points: outcome ? line?.points : undefined };
             })
           : null,
     })) as [BoardSide, BoardSide];
@@ -92,10 +97,11 @@ export function CategoryReveal({ season, weekend, state, scores, category, repla
         if (target.type === "other") call = { type: "text", text: target.text };
         else if (target.type === "team") {
           const team = constructors.get(target.constructorId);
-          if (team) call = { type: "team", team };
+          const photos = weekend.entries.filter((e) => e.constructorId === target.constructorId).slice(0, 2).map((e) => carPhoto("grid", e.constructorId, e.carNumber));
+          if (team) call = { type: "team", team, photos };
         } else {
           const driver = drivers.get(target.driverId);
-          if (driver) call = { type: "driver", driver, team: teamOf(season, weekend, target.driverId) };
+          if (driver) call = { type: "driver", driver, team: teamOf(season, weekend, target.driverId), photo: photoOf(driver.id) };
         }
       }
       const line = lines[0];

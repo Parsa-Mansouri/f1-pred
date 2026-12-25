@@ -1,4 +1,5 @@
 /** What the home screen derives from the season bundle. Pure, so it can run on the server. */
+import { LOCATIONS, placeFor } from "@/components/scene/places";
 import { CATEGORY_LABEL, weekendCategories } from "@/lib/labels";
 import type { RuledCategory, SeasonBundle, WeekendBundle } from "@/lib/types";
 import { calendar, calledOff, isFinished } from "@/components/season/stats";
@@ -28,6 +29,32 @@ export interface Action {
   note: string;
 }
 
+/** The next open pick on this weekend that this player has still to lock. */
+export function nextTodo(season: SeasonBundle, weekend: WeekendBundle) {
+  const order = weekendCategories(weekend.hasSprint);
+  return weekend.categories
+    .filter((s) => isOpen(s, season.serverNow) && !s.lockedBy.includes(season.viewerId))
+    .sort((a, b) => Date.parse(a.deadlineAt) - Date.parse(b.deadlineAt) || order.indexOf(a.category) - order.indexOf(b.category))[0];
+}
+
+/**
+ * What the home screen counts down to: this player's next open pick on the weekend that locks next.
+ * With nothing left to do there, the next deadline, and `allSet`.
+ */
+export function countdownTo(season: SeasonBundle) {
+  const lock = nextLock(season);
+  if (!lock) return null;
+  const todo = nextTodo(season, lock.weekend);
+  return { weekend: lock.weekend, state: todo ?? lock.state, allSet: !todo };
+}
+
+/** "Monaco's", for something that belongs to another weekend. */
+const whose = ({ location, name }: WeekendBundle) => {
+  // A circuit nobody has drawn borrows another's name, so keep what the calendar calls it.
+  const known = location === "Sakhir" || LOCATIONS.includes(location);
+  return `${known ? placeFor(location).name : location || name}'s`;
+};
+
 /** A vote or ruling from a finished weekend that is waiting on this player. */
 function waitingOnMe(season: SeasonBundle): Action | null {
   const { me, them } = sides(season);
@@ -37,7 +64,8 @@ function waitingOnMe(season: SeasonBundle): Action | null {
     const vote = weekend.verdicts.find(
       (v) => v.status === "voting" && !v.rounds.some((r) => r.round === v.round && r.votedBy.includes(me.id)),
     );
-    if (vote) return action(`Vote on the ${lowerFirst(CATEGORY_LABEL[vote.category])}`);
+    // A raced weekend is never the one on screen, so the vote says whose it is.
+    if (vote) return action(`Vote on ${whose(weekend)} ${lowerFirst(CATEGORY_LABEL[vote.category])}`);
 
     const toRule = (["flop", "surprise", "bold"] as RuledCategory[]).find((category) => {
       const state = weekend.categories.find((s) => s.category === category);
@@ -71,10 +99,7 @@ function nextPick(season: SeasonBundle): (Action & { deadlineAt: string }) | nul
   const lock = nextLock(season);
   if (!lock) return null;
   const { weekend } = lock;
-  const order = weekendCategories(weekend.hasSprint);
-  const todo = weekend.categories
-    .filter((s) => isOpen(s, season.serverNow) && !s.lockedBy.includes(season.viewerId))
-    .sort((a, b) => Date.parse(a.deadlineAt) - Date.parse(b.deadlineAt) || order.indexOf(a.category) - order.indexOf(b.category))[0];
+  const todo = nextTodo(season, weekend);
   if (!todo) return null;
   const base = `/weekend/${weekend.round}`;
   return {

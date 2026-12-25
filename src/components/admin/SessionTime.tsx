@@ -63,7 +63,7 @@ export function SessionTime({
     <>
       <Button
         variant="quiet"
-        className="col-span-2 bg-transparent! hover:bg-white/10!"
+        className="col-span-2 bg-transparent! hover:bg-chalk/10!"
         onClick={() => {
           setTime(current);
           setOpen(true);

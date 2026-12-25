@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { placeFor } from "@/components/scene/places";
 import { cx } from "@/components/ui/cx";
+import outlines from "@/data/outlines.json";
 import type { Player, SeasonBundle, SeasonScore, WeekendBundle } from "@/lib/types";
 import { Band } from "./Band";
 import { calledOff, doubleState, isFinished } from "./stats";
@@ -13,7 +15,17 @@ const hasScore = (weekend: WeekendBundle, scores: SeasonScore) =>
 
 const short = (weekend: WeekendBundle) => weekend.name.replace(/ Grand Prix$/, "");
 
-/** Scored weekends as tiles in the winner's colour; the rest of the calendar stays small below them. */
+/** The circuit from above, as one thin line. */
+function Track({ location, className }: { location: string; className: string }) {
+  const outline = outlines[placeFor(location).track as keyof typeof outlines];
+  return outline && (
+    <svg aria-hidden viewBox={outline.box} className={cx("overflow-visible", className)}>
+      <path d={outline.path} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+/** Each scored weekend is its circuit and its score; the rest of the calendar is small outlines still to be driven. */
 export function WeekendList({ season, scores, left, right }: { season: SeasonBundle; scores: SeasonScore; left: Player; right: Player }) {
   const weekends = season.weekends.toSorted((a, b) => a.round - b.round);
   const tiles = weekends.filter((w) => hasScore(w, scores)).map((weekend) => {
@@ -38,30 +50,30 @@ export function WeekendList({ season, scores, left, right }: { season: SeasonBun
 
   return (
     <Band
-      raised
       title="Weekends"
       answer={done.length > 0 && `${left.name} has won ${count.left}, ${right.name} ${count.right}${level ? `, and ${level} ${level === 1 ? "was" : "were"} level` : ""}. ${doubles.join(" ")}`}
     >
       {tiles.length > 0 && (
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:gap-3 min-[100rem]:grid-cols-8">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-4 lg:gap-x-6 lg:gap-y-12 min-[75rem]:grid-cols-8">
           {tiles.map(({ weekend, won, lead, notes }) => (
             <li key={weekend.id}>
               <Link
                 href={`/weekend/${weekend.round}`}
-                className={cx(
-                  "flex h-full min-h-32 flex-col rounded-xl p-4 transition-[transform,filter] duration-150 hover:brightness-115 active:scale-[0.98] lg:min-h-40",
-                  lead > 0 ? "bg-[#1f5a47]" : lead < 0 ? "bg-[#8a4120]" : "bg-[#46525e]",
-                )}
+                className="group flex h-full flex-col items-center rounded-2xl py-2 text-center transition-[transform,background-color] duration-150 hover:bg-chalk/5 active:scale-[0.97]"
               >
-                <span className="font-medium"><span className="sr-only">Round {weekend.round}, </span>{short(weekend)}</span>
-                {notes.length > 0 && <span className="text-sm leading-snug text-white/85">{notes.join(", ")}</span>}
-                <span className="mt-auto pt-3">
-                  <span className="big tabular block text-3xl lg:text-4xl" aria-hidden>
-                    {won[0]}<span className="font-normal text-white/60">–</span>{won[1]}
-                  </span>
-                  <span aria-hidden className="mt-1 block text-sm text-white/85">{lead === 0 ? "Level" : `${lead > 0 ? left.name : right.name} by ${Math.abs(lead)}`}</span>
-                  <span className="sr-only">{left.name} {won[0]}, {right.name} {won[1]}</span>
+                <Track location={weekend.location} className="h-24 w-4/5 lg:h-28" />
+                <span className="mt-4 line-clamp-2 w-full px-1 leading-snug font-medium wrap-break-word"><span className="sr-only">Round {weekend.round}, </span>{short(weekend)}</span>
+                <span aria-hidden className="big tabular mt-1 block text-3xl lg:text-4xl">
+                  {won[0]}<span className="px-1 text-chalk-soft">–</span>{won[1]}
                 </span>
+                {/* The bar sits on the winner's side. */}
+                <span aria-hidden className="mt-2 flex w-20 gap-0.5">
+                  <span className={cx("h-1 flex-1 rounded-full", lead > 0 ? "bg-parsa" : "bg-lift-2")} />
+                  <span className={cx("h-1 flex-1 rounded-full", lead < 0 ? "bg-amir" : "bg-lift-2")} />
+                </span>
+                <span aria-hidden className="mt-1.5 block text-sm text-chalk-soft">{lead === 0 ? "Level" : `${lead > 0 ? left.name : right.name} by ${Math.abs(lead)}`}</span>
+                {notes.length > 0 && <span className="text-sm leading-snug text-chalk-soft">{notes.join(", ")}</span>}
+                <span className="sr-only">{left.name} {won[0]}, {right.name} {won[1]}</span>
               </Link>
             </li>
           ))}
@@ -69,14 +81,14 @@ export function WeekendList({ season, scores, left, right }: { season: SeasonBun
       )}
       {rest.length > 0 && (
         <>
-          <h3 className={cx("font-medium", tiles.length > 0 && "mt-9 lg:mt-12")}>Still to come</h3>
-          <ul className="mt-2 grid grid-cols-2 gap-x-2 sm:grid-cols-4 lg:gap-x-3 min-[100rem]:grid-cols-8">
+          <h3 className={cx("text-lg font-medium", tiles.length > 0 && "mt-10 lg:mt-16")}>Still to come</h3>
+          <ul className="mt-4 grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6 lg:grid-cols-8 min-[75rem]:grid-cols-12">
             {rest.map((weekend) => (
-              <li key={weekend.id}>
-                <Link href={`/weekend/${weekend.round}`} className="tabular flex min-h-11 items-center gap-2.5 text-chalk-soft transition-colors duration-150 hover:text-white">
-                  <span className="w-5 text-sm">{weekend.round}</span>
-                  <span className="truncate">{short(weekend)}</span>
-                  {calledOff(weekend) && <span className="text-sm">cancelled</span>}
+              <li key={weekend.id} className="min-w-0">
+                <Link href={`/weekend/${weekend.round}`} className="flex min-h-11 flex-col items-center gap-2 rounded-xl py-1.5 text-center text-chalk-soft transition-colors duration-150 hover:bg-chalk/5 hover:text-chalk">
+                  <Track location={weekend.location} className={cx("h-10 w-3/5 lg:h-14", calledOff(weekend) ? "opacity-30" : "opacity-70")} />
+                  <span className="line-clamp-2 w-full text-sm leading-snug wrap-break-word"><span className="sr-only">Round {weekend.round}, </span>{short(weekend)}</span>
+                  {calledOff(weekend) && <span className="-mt-2 text-sm">cancelled</span>}
                 </Link>
               </li>
             ))}

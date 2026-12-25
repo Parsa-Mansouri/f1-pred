@@ -12,6 +12,8 @@ export type Change =
 export interface Car {
   driver: Driver;
   team: Constructor;
+  /** The number painted on this weekend's car. */
+  number: number;
   /** Always null in the sprint view: its grid comes from a session we don't store. */
   quali: ResultRow | null;
   result: ResultRow | null;
@@ -35,7 +37,7 @@ export function carsFor(season: SeasonBundle, weekend: WeekendBundle, kind: Main
     if (!driver || !team) return [];
     const find = (session: SessionKind) => weekend.results[session]?.find((r) => r.driverId === driver.id) ?? null;
     const result = find(kind);
-    return [{ driver, team, quali: kind === "race" ? find("qualifying") : null, result, change: changeOf(result) }];
+    return [{ driver, team, number: entry.carNumber, quali: kind === "race" ? find("qualifying") : null, result, change: changeOf(result) }];
   });
 }
 

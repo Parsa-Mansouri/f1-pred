@@ -21,7 +21,7 @@ export function Movement({ car, field, className }: { car: Car; field: number; c
   return (
     <span aria-hidden className={cx("block px-1.5", className)}>
       <span className="relative block h-4">
-        <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/12" />
+        <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-chalk/12" />
         {moved !== 0 && grid !== null && finish !== null && (
           <span
             className={cx("absolute top-1/2 h-1 -translate-y-1/2", tone)}

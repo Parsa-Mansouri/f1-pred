@@ -60,7 +60,7 @@ export function ChampionsForm({ entries, drivers, constructors, driverId, constr
               onClick={() => setTeam(x.id)}
               className={cx(
                 "flex min-h-24 min-w-0 flex-col items-start justify-between gap-3 rounded-2xl p-4 text-left font-medium leading-tight wrap-break-word transition-[transform,background-color] duration-150 active:scale-[0.98]",
-                team === x.id ? "bg-chalk text-night" : "bg-lift-2 hover:bg-white/18",
+                team === x.id ? "bg-chalk text-night" : "bg-lift-2 hover:bg-chalk/18",
               )}
             >
               <span aria-hidden className="h-1.5 w-12 rounded-full" style={{ background: x.colour }} />

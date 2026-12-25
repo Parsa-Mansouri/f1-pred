@@ -20,7 +20,7 @@ export interface ButtonProps extends Omit<ComponentProps<typeof BaseButton>, "cl
 
 const LOOK: Record<ButtonVariant, string> = {
   primary: "bg-chalk text-night hover:bg-chalk-soft",
-  quiet: "bg-white/10 text-chalk hover:bg-white/18",
+  quiet: "bg-chalk/10 text-chalk hover:bg-chalk/18",
   danger: "bg-flop text-night hover:brightness-90",
 };
 const PLAYER: Record<Slot, string> = {

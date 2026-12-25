@@ -22,7 +22,7 @@ export function StintBar({ stints }: { stints: EvidenceRow["stints"] }) {
               <span className="block h-7 truncate text-center text-sm font-medium leading-7">
                 {share > 0.28 ? tyre(s.compound).name : share > 0.07 ? tyre(s.compound).name.charAt(0) : ""}
               </span>
-              <span className="block h-2 border-t border-chalk/40" style={{ background: tyre(s.compound).colour }} />
+              <span className="block h-2 shadow-[inset_0_0_0_1px_var(--color-rule)]" style={{ background: tyre(s.compound).colour }} />
             </span>
           );
         })}

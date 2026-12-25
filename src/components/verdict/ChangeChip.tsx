@@ -18,7 +18,7 @@ export function ChangeChip({ change }: { change: Change }) {
         "tabular inline-flex min-h-7 max-w-full items-center justify-center rounded-full px-2.5 text-center text-sm font-medium leading-tight whitespace-nowrap",
         change.kind === "moved" && change.places < 0 && "bg-flop/15 text-flop",
         change.kind === "moved" && change.places > 0 && "bg-surprise/15 text-surprise",
-        change.kind === "moved" && change.places === 0 && "bg-white/10 text-chalk",
+        change.kind === "moved" && change.places === 0 && "bg-chalk/10 text-chalk",
         change.kind === "out" && "bg-chalk text-night",
         change.kind === "missing" && "px-0 whitespace-normal text-chalk-soft",
       )}

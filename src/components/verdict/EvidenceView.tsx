@@ -1,5 +1,6 @@
 "use client";
 
+import { HelmetPic } from "@/components/ui/HelmetPic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLayoutEffect, useState, type MouseEvent, type ReactNode } from "react";
@@ -11,6 +12,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
 import { SESSION_LABEL } from "@/lib/labels";
 import type { Driver, EvidenceRow, SessionKind } from "@/lib/types";
+import { CarPic, tint } from "./CarPic";
 import { DetailPanel } from "./DetailPanel";
 import { DriverDetail } from "./DriverDetail";
 import { byFinish, positionWords, teamCars, teamTotals, type Car, type MainSession, type TeamTotals } from "./facts";
@@ -53,9 +55,9 @@ const OFF: Record<MainSession, string> = { race: "The race was cancelled.", spri
 
 const modified = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0;
 
-const ROW = "grid min-h-11 items-center gap-x-2 rounded-lg transition-colors duration-150 hover:bg-white/5 active:bg-white/10 lg:gap-x-4";
-const MOVING = "grid-cols-[1.75rem_0.25rem_6.5rem_minmax(0,1fr)_2.25rem] sm:grid-cols-[2rem_0.3rem_9rem_minmax(0,1fr)_3rem]";
-const STILL = "grid-cols-[1.75rem_0.25rem_minmax(0,1fr)] sm:grid-cols-[2rem_0.3rem_minmax(0,1fr)]";
+const ROW = "grid min-h-12 items-center gap-x-2 rounded-lg transition-colors duration-150 hover:bg-chalk/5 active:bg-chalk/10 lg:min-h-[max(3.5rem,5.4svh)] lg:gap-x-4";
+const MOVING = "grid-cols-[1.5rem_2.75rem_5.25rem_minmax(0,1fr)_1.75rem] sm:grid-cols-[2rem_7.5rem_9rem_minmax(0,1fr)_3rem]";
+const STILL = "grid-cols-[1.5rem_2.75rem_minmax(0,1fr)] sm:grid-cols-[2rem_7.5rem_minmax(0,1fr)]";
 
 /** The scale above a column of tracks: front of the field on the left. */
 function Axis({ field, className }: { field: number; className?: string }) {
@@ -170,16 +172,16 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
           className={cx(ROW, off ? STILL : MOVING)}
         >
           <span className="big tabular text-right text-xl lg:text-2xl">{(off ? c.quali?.position : finish) ?? <span className="text-chalk-soft">-</span>}</span>
-          <span aria-hidden className="h-7 rounded-full" style={{ background: c.team.colour }} />
+          <span aria-hidden className="flex items-center gap-2"><span className="grid h-9 min-w-0 flex-1 place-items-center rounded-md px-0.5 lg:h-[max(2.75rem,4.4svh)]" style={{ background: tint(c.team.colour) }}><CarPic car={c} /></span><HelmetPic driverId={c.driver.id} className="size-8 max-sm:hidden" /></span>
           <span className="min-w-0 leading-tight">
             <span className="block truncate font-medium lg:text-lg">{c.driver.lastName}</span>
-            <span className="block truncate text-sm text-chalk-soft">{c.driver.code}</span>
+            <span className="block truncate text-sm text-chalk-soft">{c.team.shortName}</span>
           </span>
           {!off && (
             <>
               <Movement car={c} field={field} />
-              <span className={cx("tabular text-right text-sm font-medium", moved === null || moved === 0 ? "text-chalk-soft" : moved < 0 ? "text-flop" : "text-surprise")}>
-                {c.change.kind === "out" ? "Out" : moved === null ? "n/a" : moved === 0 ? "0" : moved > 0 ? `+${moved}` : moved}
+              <span className={cx("tabular text-right text-sm font-medium lg:text-lg", moved === null || moved === 0 ? "text-chalk-soft" : moved < 0 ? "text-flop" : "text-surprise")}>
+                {c.change.kind === "out" ? "Out" : moved === null ? "n/a" : moved === 0 ? "0" : moved > 0 ? `+${moved}` : `\u2212${-moved}`}
               </span>
             </>
           )}
@@ -230,29 +232,69 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
     .sort((a, b) => weight(a.totals) - weight(b.totals) || a.pair[0].team.name.localeCompare(b.pair[0].team.name, "en"));
 
   const teamGrid = (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4 2xl:grid-cols-4">
+    <ul className="grid gap-3 md:grid-cols-2 lg:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
       {teams.map(({ pair, totals }) => (
         <li key={pair[0].team.id} className="min-w-0">
           <a
             id={`row-team-${pair[0].team.id}`}
             href={teamHref(pair[0].team.id)}
             onClick={show(teamHref(pair[0].team.id))}
-            className="block h-full rounded-2xl bg-lift p-4 transition-[transform,filter] duration-150 hover:brightness-115 active:scale-[0.99] lg:p-5"
+            className="block h-full rounded-2xl p-4 transition-[transform,filter] duration-150 hover:brightness-95 active:scale-[0.99] lg:p-5"
+            style={{ background: tint(pair[0].team.colour) }}
           >
-            <span aria-hidden className="block h-1.5 w-12 rounded-full" style={{ background: pair[0].team.colour }} />
-            <span className="mt-3 flex items-baseline justify-between gap-3">
-              <span className="big min-w-0 truncate text-xl">{pair[0].team.shortName}</span>
+            <span className="flex items-baseline justify-between gap-3">
+              <span className="big min-w-0 truncate text-2xl">{pair[0].team.shortName}</span>
               <span className="tabular shrink-0 text-chalk-soft">
                 {totals.points === null ? "Not published" : `${totals.points} ${totals.points === 1 ? "point" : "points"}`}
               </span>
             </span>
-            {pair.map((c) => (
-              <span key={c.driver.id} className="mt-3 block">
-                <span className="block text-sm">{c.driver.lastName}</span>
-                <Movement car={c} field={field} />
-                <span className="block text-sm text-chalk-soft">{movementWords(c)}</span>
+            <span className="mt-3 grid grid-cols-2 gap-3">
+              {pair.map((c) => (
+                <span key={c.driver.id} className="block min-w-0">
+                  <CarPic car={c} />
+                  <span className="mt-1 block truncate font-medium">{c.driver.lastName}</span>
+                  <Movement car={c} field={field} />
+                  <span className="block text-sm text-chalk-soft">{movementWords(c)}</span>
+                </span>
+              ))}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+
+  /* ---------- The three cars that matter, on the road ---------- */
+
+  const headliners = [
+    winner && { car: winner, label: "Won the " + (session === "race" ? "race" : "sprint"), value: "1st", tone: "" },
+    worst && places(worst)! < 0 && { car: worst, label: "Lost the most places", value: `\u2212${-places(worst)!}`, tone: "text-flop" },
+    best && places(best)! > 0 && { car: best, label: "Won the most places", value: `+${places(best)}`, tone: "text-surprise" },
+  ].flatMap((h) => h || []);
+
+  const stage = !nothing && !off && !unpublished && headliners.length > 0 && (
+    <ul
+      aria-label={answer}
+      className={cx(
+        "grid grid-cols-2 items-end gap-x-3 gap-y-6 px-5 pb-8 lg:min-h-[calc(100svh-23rem)] lg:content-center lg:items-end lg:gap-x-[3vw] lg:px-8 lg:pb-8",
+        headliners.length === 3 ? "lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]",
+      )}
+    >
+      {headliners.map((h, i) => (
+        <li key={h.label} className={cx("min-w-0", i === 0 && "max-lg:col-span-2")}>
+          <a href={driverHref(h.car.driver.id)} onClick={show(driverHref(h.car.driver.id))} className="group block rounded-lg">
+            <span className={cx("block border-b-4 border-chalk/55 pb-1 lg:pb-3", i === 0 && "max-lg:mx-auto max-lg:max-w-md")}>
+              <span className={cx("mx-auto block", i === 0 && "lg:max-w-[min(56rem,66svh)]")}>
+              <span className="ease-out-strong block transition-transform duration-300 lg:group-hover:scale-[1.04] motion-reduce:transition-none">
+                <CarPic car={h.car} eager />
               </span>
-            ))}
+              </span>
+            </span>
+            <span className={cx("mt-3 flex flex-wrap items-baseline gap-x-3 lg:gap-x-5", i === 0 && "max-lg:justify-center")}>
+              <span className={cx("big tabular text-4xl", h.tone, i === 0 ? "lg:text-[clamp(3rem,5.5vw,8rem)]" : "lg:text-[clamp(2.5rem,3.6vw,5.5rem)]")}>{h.value}</span>
+              <span className={cx("big min-w-0 wrap-break-word", i === 0 ? "text-3xl lg:text-[clamp(3rem,5.5vw,8rem)]" : "text-xl lg:text-[clamp(1.5rem,2.2vw,3.5rem)]")}>{h.car.driver.lastName}</span>
+            </span>
+            <span className={cx("block text-sm text-chalk-soft lg:text-lg", i === 0 && "max-lg:text-center")}>{h.label}</span>
           </a>
         </li>
       ))}
@@ -260,52 +302,63 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
   );
 
   return (
-    <>
-      <PageHeader title="Evidence" detail={weekendName} backHref={base} backLabel={`Back to ${weekendName}`} aside={badge} />
+    <div className={cx("flex flex-1 flex-col", !nothing && "lg:min-h-[200svh]")}>
+      <PageHeader title="Evidence" detail={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">{weekendName}{badge}</span>} backHref={base} backLabel={`Back to ${weekendName}`}>
+        {!nothing && (stage || sessionSwitch) ? (
+          <>
+            {sessionSwitch && <div className="max-w-xs px-5 pb-6 lg:px-8 lg:pb-2">{sessionSwitch}</div>}
+            {stage}
+          </>
+        ) : null}
+      </PageHeader>
       {nothing ? (
         <EmptyState title={allOff ? "This weekend was cancelled" : "Results aren't in yet"}>
           {allOff ? "There's no evidence to go through." : "Qualifying and race numbers show up here after each session."}
         </EmptyState>
       ) : (
-        <div className="px-5 pb-8 lg:px-8 lg:pb-16">
-          <div className={cx("grid gap-2 empty:hidden lg:flex lg:items-center lg:gap-4 [&>*]:lg:w-64", cars.sprint && !off && "grid-cols-2")}>
-            {sessionSwitch}
+        <div className="px-5 py-8 lg:px-8 lg:py-16">
+          <div className="lg:flex lg:flex-wrap lg:items-end lg:justify-between lg:gap-6">
+            <div>
+              <h2 className="big text-2xl lg:text-4xl">
+                {off ? "How qualifying went" : tab === "teams" ? "Team by team" : sort === "finish" ? "Finishing order" : sort === "lost" ? "Who lost most" : "Who gained most"}
+              </h2>
+              <p className="mt-2 max-w-[60ch] text-chalk-soft empty:hidden lg:text-lg">
+                {off
+                  ? OFF[session]
+                  : unpublished
+                    ? `${SESSION_LABEL[session]} results: not published yet.`
+                    : tab === "teams"
+                      ? "Worst first: both cars out, then most places lost."
+                      : ""}
+              </p>
+            </div>
             {!off && (
-              <Segmented
-                label="Evidence by"
-                options={[{ value: "drivers", label: "Drivers" }, { value: "teams", label: "Teams" }]}
-                value={tab}
-                onValueChange={(value) => replace({ tab: value === "drivers" ? null : value })}
-              />
-            )}
-            {!off && tab === "drivers" && (
-              <div className="col-span-full lg:ml-auto lg:w-[26rem]!">
-                <Segmented
-                  label="Sort by"
-                  options={[
-                    { value: "finish", label: "Finish" },
-                    { value: "lost", label: "Biggest loss" },
-                    { value: "won", label: "Biggest gain" },
-                  ]}
-                  value={sort}
-                  onValueChange={(value) => replace({ sort: value === "finish" ? null : value })}
-                />
+              <div className="mt-4 flex flex-col gap-2 lg:mt-0 lg:flex-row lg:gap-4">
+                <div className="lg:w-64">
+                  <Segmented
+                    label="Evidence by"
+                    options={[{ value: "drivers", label: "Drivers" }, { value: "teams", label: "Teams" }]}
+                    value={tab}
+                    onValueChange={(value) => replace({ tab: value === "drivers" ? null : value })}
+                  />
+                </div>
+                {tab === "drivers" && (
+                  <div className="lg:w-[26rem]">
+                    <Segmented
+                      label="Sort by"
+                      options={[
+                        { value: "finish", label: "Finish" },
+                        { value: "lost", label: "Biggest loss" },
+                        { value: "won", label: "Biggest gain" },
+                      ]}
+                      value={sort}
+                      onValueChange={(value) => replace({ sort: value === "finish" ? null : value })}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
-
-          <h2 className="big mt-8 text-2xl lg:mt-12 lg:text-4xl">
-            {off ? "How qualifying went" : tab === "teams" ? "Team by team" : sort === "finish" ? "Finishing order" : sort === "lost" ? "Who lost most" : "Who gained most"}
-          </h2>
-          <p className="mt-2 max-w-[60ch] text-chalk-soft lg:text-lg">
-            {off
-              ? OFF[session]
-              : unpublished
-                ? `${SESSION_LABEL[session]} results: not published yet.`
-                : tab === "teams"
-                  ? "Worst first: both cars out, then most places lost."
-                  : answer}
-          </p>
 
           {off ? (
             quali && published.includes("qualifying") && <ul className="mt-6 lg:columns-2 lg:gap-16">{order}</ul>
@@ -317,6 +370,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
                 <span className="flex items-center gap-2"><span aria-hidden className="size-3 rounded-full border-2 border-chalk-soft" />Started</span>
                 <span className="flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-flop" />Finished, lost places</span>
                 <span className="flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-surprise" />Finished, won places</span>
+                <span className="flex items-center gap-2"><span aria-hidden className="size-3 rounded-full bg-chalk" />Finished, no change</span>
               </p>
               <div className="mt-3 xl:grid xl:grid-cols-2 xl:gap-16">
                 <Axis field={field} className="grid" />
@@ -361,6 +415,6 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
           </div>
         ) : null}
       </DetailPanel>
-    </>
+    </div>
   );
 }

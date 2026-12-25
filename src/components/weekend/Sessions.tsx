@@ -1,14 +1,20 @@
+import type { Route } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx } from "@/components/ui/cx";
 import { LockIcon } from "@/components/ui/icons";
+import { carPhoto } from "@/lib/cars/photos";
 import { CATEGORY_LABEL } from "@/lib/labels";
+import { TOP_LIST_SIZE } from "@/lib/scoring/score";
 import type { Category, Player } from "@/lib/types";
 
 export interface Named {
   name: string;
   /** Team colour. */
   colour?: string;
+  /** The car or, for a team, both of them. */
+  cars?: { team: string; number: number }[];
 }
 
 export interface Mark {
@@ -23,37 +29,32 @@ export interface Mark {
 
 export interface Pick {
   category: Category;
-  href: string;
+  href: Route;
   voided: boolean;
   marks: Mark[];
-  /** What the link does, in a few words. */
-  cta: string;
+  /** The pick to make now: the one dark tile. */
+  now: boolean;
+  /** When it locks, or what the picture shows. */
+  caption: ReactNode;
+  /** The result once there is one, otherwise this player's own pick. */
+  cars: Named[];
+  /** For the bold prediction, and a flop or surprise that is no driver or team. */
+  words?: string;
+  /** This player's P-What positions, roll by roll. Null for a roll not made. */
+  positions?: (string | null)[];
 }
 
-/** Where each player stands on one pick: a dot, a name, and locked, missed or the points. */
-function Marks({ pick, className }: { pick: Pick; className?: string }) {
-  if (pick.voided) return <span className={cx("block text-chalk-soft", className)}>Cancelled, nobody scores</span>;
+/** Where each player stands: locked, missed or the points. */
+function Marks({ pick }: { pick: Pick }) {
+  if (pick.voided) return <span className="relative block text-sm">Cancelled, nobody scores</span>;
   return (
-    <span className={cx("flex flex-col gap-1", className)}>
+    <span className="relative flex flex-col gap-0.5 text-sm min-[100rem]:text-base">
       {pick.marks.map(({ player, locked, points, closed, ran }) => (
-        <span key={player.id} className="flex items-center gap-2">
-          <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", player.slot === 1 ? "bg-parsa" : "bg-amir")} />
+        <span key={player.id} className={cx("flex items-center gap-1.5", points === null && !locked && "opacity-75")}>
+          <span aria-hidden className={cx("size-2 shrink-0 rounded-full", player.slot === 1 ? "bg-parsa" : "bg-amir")} />
           <span className="min-w-0 truncate">{player.name}</span>
-          <span className={cx("tabular ml-auto flex shrink-0 items-center gap-1.5 pl-3", points === null && !locked && "text-chalk-soft")}>
-            {points !== null ? (
-              `${points} ${points === 1 ? "point" : "points"}`
-            ) : locked && ran ? (
-              "Pending"
-            ) : locked ? (
-              <>
-                <LockIcon />
-                Locked
-              </>
-            ) : closed ? (
-              "Missed"
-            ) : (
-              "Not yet"
-            )}
+          <span className="tabular ml-auto flex shrink-0 items-center gap-1 pl-1 font-medium">
+            {points !== null ? `${points} pts` : locked ? (ran ? "Pending" : <><LockIcon />Locked</>) : closed ? "Missed" : "Not yet"}
           </span>
         </span>
       ))}
@@ -61,151 +62,85 @@ function Marks({ pick, className }: { pick: Pick; className?: string }) {
   );
 }
 
-const PRESS = "group ease-out-strong transition-[transform,filter] duration-150 active:scale-[0.99]";
-const CTA = "font-medium underline decoration-current/30 underline-offset-4 group-hover:decoration-current";
+/** The front line and two short sides of a box painted on the grid. */
+const box = (now: boolean) => cx("border-3 border-b-0", now ? "border-chalk/80" : "border-chalk/35");
 
-/** A top list: its own picture on the left, both players and the way in on the right. */
-function ListLink({ pick, caption, children }: { pick: Pick; caption: string; children: ReactNode }) {
+/** Three P-What positions, each in its own painted box. */
+function Positions({ positions, now }: { positions: (string | null)[]; now: boolean }) {
   return (
-    <Link href={pick.href} className={cx(PRESS, "grid gap-6 rounded-2xl lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] lg:items-end lg:gap-16")}>
-      <span className="block min-w-0">
-        <span className="mb-4 block text-sm text-chalk-soft">{caption}</span>
-        {children}
-      </span>
-      <span className="block">
-        <span className={cx("big block text-2xl", pick.voided && "text-chalk-soft line-through")}>{CATEGORY_LABEL[pick.category]}</span>
-        <Marks pick={pick} className="mt-3" />
-        <span className={cx(CTA, "mt-2 flex min-h-11 items-center")}>{pick.cta}</span>
-      </span>
-    </Link>
+    <span className="my-auto grid grid-cols-3 gap-[6%]">
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={cx("big tabular grid h-10 min-w-0 place-items-center rounded-t-sm text-lg lg:h-[6.5svh] lg:text-[clamp(1.05rem,1.4vw,2.4rem)]", box(now))}>{positions[i]}</span>
+      ))}
+    </span>
   );
 }
 
-const Stripe = ({ colour }: { colour?: string }) => (
-  <span aria-hidden className="block h-1 w-8 rounded-full" style={{ background: colour ?? "var(--color-rule)" }} />
-);
-
-/** The sprint is a short race for three: a podium. */
-export function Podium({ pick, caption, slots }: { pick: Pick; caption: string; slots: (Named | null)[] }) {
-  return (
-    <ListLink pick={pick} caption={caption}>
-      <span className="grid max-w-2xl grid-cols-3 items-end gap-1.5 min-[120rem]:max-w-5xl">
-        {[1, 0, 2].map((i) => (
-          <span key={i} className="flex min-w-0 flex-col items-center gap-2">
-            <Stripe colour={slots[i]?.colour} />
-            <span className={cx("max-w-full truncate text-center text-sm font-medium sm:text-base", !slots[i] && "text-chalk-soft")}>
-              <span className="sr-only">Place {i + 1}: </span>
-              {slots[i]?.name ?? "Empty"}
-            </span>
-            <span
-              aria-hidden
-              className={cx(
-                "big tabular flex w-full justify-center rounded-t-2xl bg-lift-2 pt-2 text-4xl lg:text-5xl",
-                ["h-28 lg:h-36 min-[120rem]:h-48", "h-20 lg:h-28 min-[120rem]:h-36", "h-14 lg:h-20 min-[120rem]:h-28"][i],
-              )}
-            >
-              {i + 1}
-            </span>
-          </span>
+/** What an unfilled tile shows: the places painted on the road, waiting for this kind of pick. */
+function Blank({ category, now }: { category: Category; now: boolean }) {
+  const places = (TOP_LIST_SIZE as Partial<Record<Category, number>>)[category];
+  if (places) {
+    return (
+      <span aria-hidden className="my-auto flex justify-center gap-[5%]">
+        {Array.from({ length: places }, (_, i) => (
+          <span key={i} style={{ marginTop: `${i * 0.55}rem` }} className={cx("h-5 w-[15%] rounded-t-sm lg:h-[4.5svh]", box(now))} />
         ))}
       </span>
-    </ListLink>
-  );
+    );
+  }
+  if (category === "pwhat") return <span aria-hidden className="my-auto block"><Positions positions={[]} now={now} /></span>;
+  if (category === "bold") return <span aria-hidden className={cx("mx-[6%] my-auto block border-b-3", now ? "border-chalk/80" : "border-chalk/35")} />;
+  return <span aria-hidden className={cx("mx-auto my-auto block h-6 w-4/5 rounded-t-sm lg:h-[5.5svh]", box(now))} />;
 }
 
-/** Qualifying sets the grid, so it is drawn as one: five boxes, staggered. */
-export function StartingGrid({ pick, caption, slots }: { pick: Pick; caption: string; slots: (Named | null)[] }) {
+/** One pick as a tile in its team's colour, the same as the tiles it was chosen from. */
+function Tile({ pick }: { pick: Pick }) {
+  const [first, ...rest] = pick.cars, car = first?.cars?.[0];
+  const src = car ? carPhoto("tile", car.team, car.number) : null;
   return (
-    <ListLink pick={pick} caption={caption}>
-      <span className="grid max-w-4xl min-[120rem]:max-w-none grid-cols-2 gap-x-6 gap-y-3 pb-5 lg:grid-cols-5 lg:gap-x-3 lg:pb-10">
-        {slots.map((slot, i) => (
-          <span
-            key={i}
-            className={cx(
-              "flex h-24 min-[120rem]:h-36 min-w-0 flex-col items-center gap-1.5 rounded-t-lg border-x-2 border-t-2 border-white/45 px-1 pt-2",
-              i % 2 === 1 && "translate-y-5 lg:translate-y-10",
+    <Link
+      href={pick.href}
+      style={first?.colour && !pick.now ? { background: `color-mix(in oklab, ${first.colour} 26%, white)` } : undefined}
+      className={cx(
+        "group ease-out-strong relative flex min-h-44 min-w-0 min-[380px]:min-h-56 flex-col overflow-hidden rounded-xl p-3 transition-transform duration-150 active:scale-[0.98] lg:min-h-0 lg:rounded-2xl lg:p-[0.9vw]",
+        pick.now ? "asphalt" : "bg-lift",
+      )}
+    >
+      <span className={cx("title block text-base lg:text-[clamp(1.05rem,1.25vw,2rem)]", pick.voided && "line-through")}>{CATEGORY_LABEL[pick.category]}</span>
+      <span className={cx("mt-1 block text-sm min-[100rem]:text-base", !pick.now && "text-chalk-soft")}>{pick.caption}</span>
+
+      <span className="relative my-2 flex min-h-0 flex-1 flex-col justify-end">
+        {pick.positions ? (
+          <Positions positions={pick.positions} now={pick.now} />
+        ) : pick.words ? (
+          <span className="big my-auto line-clamp-4 text-xl wrap-break-word lg:text-[clamp(1.2rem,1.6vw,2.6rem)]">{pick.words}</span>
+        ) : first ? (
+          <>
+            <span aria-hidden className="relative -mx-2 block min-h-16 flex-1">
+              {src && <Image src={src} alt="" fill unoptimized className="ease-out-strong scale-106 object-contain transition-transform duration-300 lg:group-hover:scale-112 motion-reduce:transition-none" />}
+            </span>
+            <span className="big block truncate text-lg lg:text-[clamp(1.2rem,1.5vw,2.4rem)]">{rest.length > 0 && <span className="tabular mr-1.5">1</span>}{first.name}</span>
+            {rest.length > 0 && (
+              <span className="mt-0.5 grid grid-cols-2 gap-x-2 text-sm [font-stretch:85%] min-[100rem]:text-base">
+                {rest.map((who, i) => <span key={who.name} className="truncate"><span className="tabular mr-1">{i + 2}</span>{who.name}</span>)}
+              </span>
             )}
-          >
-            <span className="big tabular text-2xl" aria-hidden>{i + 1}</span>
-            <span className={cx("max-w-full truncate font-medium", !slot && "text-chalk-soft")}>
-              <span className="sr-only">Place {i + 1}: </span>
-              {slot?.name ?? "Empty"}
-            </span>
-            <Stripe colour={slot?.colour} />
-          </span>
-        ))}
+          </>
+        ) : (
+          <Blank category={pick.category} now={pick.now} />
+        )}
       </span>
-    </ListLink>
-  );
-}
 
-const TILE = cx(PRESS, "flex min-w-0 flex-col rounded-2xl bg-lift p-5 hover:brightness-115 lg:p-6");
-
-function Tile({ pick, className, title, children }: { pick: Pick; className?: string; title?: string; children: ReactNode }) {
-  return (
-    <Link href={pick.href} className={cx(TILE, className)}>
-      <span className={cx("big text-xl lg:text-2xl", title, pick.voided && "text-chalk-soft line-through")}>{CATEGORY_LABEL[pick.category]}</span>
-      {children}
-      <Marks pick={pick} className="mt-auto w-full max-w-sm pt-5" />
-      <span className={cx(CTA, "mt-2 flex min-h-6 items-end")}>{pick.cta}</span>
+      <Marks pick={pick} />
     </Link>
   );
 }
 
-export interface RaceTiles {
-  top: { pick: Pick; caption: string; slots: (Named | null)[] };
-  pwhat: { pick: Pick; positions: (number | null)[] };
-  flop: { pick: Pick; caption: string; who: Named | null };
-  surprise: { pick: Pick; caption: string; who: Named | null };
-  bold: { pick: Pick; caption: string; text: string | null };
-}
-
-const Who = ({ caption, who }: { caption: string; who: Named | null }) => (
-  <span className="mt-4 block min-w-0">
-    <span className="block text-sm text-chalk-soft">{caption}</span>
-    <span className={cx("big mt-1 block text-3xl wrap-break-word", !who && "text-chalk-soft")}>{who?.name ?? "Nobody yet"}</span>
-    <span className="mt-2 block"><Stripe colour={who?.colour} /></span>
-  </span>
-);
-
-/** Six calls hang on the race, so each has its own shape: a tower, three numbers, two names and a sentence. */
-export function RaceBoard({ top, pwhat, flop, surprise, bold }: RaceTiles) {
+/** Every pick of the weekend, side by side. */
+export function PickTiles({ picks }: { picks: Pick[] }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-      <Tile pick={top.pick} className="sm:col-span-2 lg:col-span-1 lg:row-span-2">
-        <span className="mt-4 block text-sm text-chalk-soft">{top.caption}</span>
-        <span className="mt-2 flex flex-col gap-1 lg:flex-1 lg:justify-evenly">
-          {top.slots.map((slot, i) => (
-            <span key={i} className="flex min-w-0 items-center gap-3">
-              <span className="big tabular w-7 shrink-0 text-3xl lg:text-4xl">{i + 1}</span>
-              <span aria-hidden className="h-7 w-1 shrink-0 rounded-full" style={{ background: slot?.colour ?? "var(--color-rule)" }} />
-              <span className={cx("truncate text-lg", !slot && "text-chalk-soft")}>{slot?.name ?? "Empty"}</span>
-            </span>
-          ))}
-        </span>
-      </Tile>
-      <Tile pick={pwhat.pick}>
-        <span className="mt-4 flex gap-2">
-          {pwhat.positions.map((position, i) => (
-            <span key={i} className="big tabular grid size-16 place-items-center rounded-full bg-lift-2 text-2xl">
-              {position ? `P${position}` : "?"}
-            </span>
-          ))}
-        </span>
-      </Tile>
-      <Tile pick={flop.pick} title="text-flop">
-        <Who caption={flop.caption} who={flop.who} />
-      </Tile>
-      <Tile pick={surprise.pick} title="text-surprise">
-        <Who caption={surprise.caption} who={surprise.who} />
-      </Tile>
-      <Tile pick={bold.pick} className="sm:col-span-2 lg:col-span-3">
-        <span className="mt-4 block text-sm text-chalk-soft">{bold.caption}</span>
-        <span className={cx("big mt-1 block max-w-[34ch] text-2xl wrap-break-word lg:text-4xl", !bold.text && "text-chalk-soft")}>
-          {bold.text ?? "Nothing written"}
-        </span>
-      </Tile>
-    </div>
+    <ul style={{ "--picks": picks.length } as React.CSSProperties} className="grid grid-cols-1 gap-1.5 px-2.5 min-[380px]:grid-cols-2 py-3 lg:h-[43svh] lg:min-h-72 lg:shrink-0 lg:grid-cols-[repeat(var(--picks),minmax(0,1fr))] lg:gap-[0.5vw] lg:px-6 lg:py-[2.2svh]">
+      {picks.map((pick) => <li key={pick.category} className="grid min-w-0"><Tile pick={pick} /></li>)}
+    </ul>
   );
 }
-

@@ -49,7 +49,7 @@ export function PointsTable({ players, scores, hasSprint }: {
               style={{ width: `calc((100% - 3rem) * ${main / most})` }}
             />
           )}
-          <span className={left ? "text-right" : "text-left"}>
+          <span className={left ? "pl-1 text-right" : "pr-1 text-left"}>
             {typeof main === "number" ? (
               <span className="tabular text-lg font-medium lg:text-xl">{main}</span>
             ) : (

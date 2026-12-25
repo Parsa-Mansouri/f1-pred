@@ -45,7 +45,7 @@ export function RadioClip({ url, label }: { url: string; label: string }) {
         type="button"
         onClick={toggle}
         aria-label={`${action} ${label}`}
-        className="ease-out-strong min-h-11 w-20 shrink-0 rounded-full bg-white/10 text-sm font-medium text-chalk transition-transform duration-100 active:scale-[0.97]"
+        className="ease-out-strong min-h-11 w-20 shrink-0 rounded-full bg-chalk/10 text-sm font-medium text-chalk transition-transform duration-100 active:scale-[0.97]"
       >
         {action}
       </button>

@@ -44,7 +44,7 @@ export default async function PWhatPage({ params }: PageProps<"/weekend/[round]/
       backHref={back}
       game={game}
       open={open}
-      header={<PageHeader title="P-What" backHref={back} backLabel="Back to the weekend" />}
+      weekendName={weekend.name}
       otherName={them.name}
       constructors={season.constructors.filter((c) => weekend.entries.some((e) => e.constructorId === c.id))}
       drivers={season.drivers.filter((d) => weekend.entries.some((e) => e.driverId === d.id))}
@@ -55,7 +55,7 @@ export default async function PWhatPage({ params }: PageProps<"/weekend/[round]/
           target={state.deadlineAt}
           serverNow={season.serverNow}
           label="P-What locks"
-          className="text-xl text-chalk"
+          className="big text-lg text-chalk lg:text-[clamp(1.6rem,2.2vw,3.5rem)]"
         />
       }
       comparison={scores ? <Compare season={season} weekend={weekend} scores={scores.players} /> : null}

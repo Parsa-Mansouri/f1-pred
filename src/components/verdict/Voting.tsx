@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { DriverGrid } from "@/components/pick/DriverGrid";
@@ -10,9 +11,11 @@ import { cx } from "@/components/ui/cx";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
+import { carPhoto } from "@/lib/cars/photos";
 import { castVote } from "@/lib/data/actions";
 import { CATEGORY_LABEL } from "@/lib/labels";
 import type { Constructor, Driver, Entry, RuledCategory, VerdictCategory, VoteTarget } from "@/lib/types";
+import { tint } from "./CarPic";
 import { teamCars, type Car } from "./facts";
 import { CarsTable, TeamSummary } from "./TeamDetail";
 
@@ -208,49 +211,59 @@ export function Voting({ weekendId, drivers, teams, entries, cars, pending, owed
           </div>
         }
       >
-        {/* As tall as the driver grid, so switching doesn't move the switch from under the finger. */}
-        <div className="flex min-h-[22.75rem] flex-col gap-2">
-          <Segmented
-            label="Vote for"
-            options={[{ value: "driver", label: "Driver" }, { value: "team", label: "Team" }, { value: "nobody", label: "Nobody" }]}
-            value={type}
-            onValueChange={(next) => {
-              setType(next);
-              setError("");
-            }}
-          />
-          {type === "driver" && (
-            <DriverGrid
-              raised
-              label={`Who ${verb(category)}`}
-              constructors={teams}
-              drivers={drivers}
-              entries={entries}
-              selectedIds={driverId ? [driverId] : []}
-              onSelect={setDriverId}
+        {/* The same height on every tab, so switching doesn't move the switch from under the finger. */}
+        <div className="flex min-h-[calc(94svh-9.5rem)] flex-col gap-3">
+          <div className="sticky -top-1 z-10 bg-lift py-1">
+            <Segmented
+              label="Vote for"
+              options={[{ value: "driver", label: "Driver" }, { value: "team", label: "Team" }, { value: "nobody", label: "Nobody" }]}
+              value={type}
+              onValueChange={(next) => {
+                setType(next);
+                setError("");
+              }}
             />
+          </div>
+          {type === "driver" && (
+            // The grid is laid out for a whole screen; in the sheet it keeps three teams to a row.
+            <div className="lg:[&_[role=group]]:grid-cols-3 lg:[&_[role=group]>div]:grid-cols-2 lg:[&_[role=group]>div>button]:h-[6.5rem]">
+              <DriverGrid
+                cars
+                label={`Who ${verb(category)}`}
+                constructors={teams}
+                drivers={drivers}
+                entries={entries}
+                selectedIds={driverId ? [driverId] : []}
+                onSelect={setDriverId}
+              />
+            </div>
           )}
           {type === "team" && (
             <>
-              <div role="group" aria-label="Team" className="grid grid-cols-3 gap-1">
-                {chosen.map((team) => (
-                  <button
-                    key={team.id}
-                    type="button"
-                    aria-pressed={team.id === teamId}
-                    onClick={() => {
-                      setTeamId(team.id);
-                      setBothSides(false);
-                    }}
-                    className={cx(
-                      "rounded-plate relative min-h-12 min-w-0 overflow-hidden px-1 pb-1 text-sm font-medium leading-tight transition-transform duration-100 active:scale-95",
-                      team.id === teamId ? "bg-chalk text-night" : "bg-lift-2 hover:bg-rule",
-                    )}
-                  >
-                    {team.shortName}
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1" style={{ background: team.colour }} />
-                  </button>
-                ))}
+              <div role="group" aria-label="Team" className="grid grid-cols-3 gap-1.5">
+                {chosen.map((team) => {
+                  const selected = team.id === teamId;
+                  const src = carPhoto("tile", team.id, entries.find((e) => e.constructorId === team.id)?.carNumber ?? 0);
+                  return (
+                    <button
+                      key={team.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setTeamId(team.id);
+                        setBothSides(false);
+                      }}
+                      style={selected ? undefined : { background: tint(team.colour) }}
+                      className={cx(
+                        "flex min-h-20 min-w-0 flex-col items-center justify-end rounded-lg px-1 pb-1.5 text-sm font-semibold leading-tight transition-transform duration-150 active:scale-96",
+                        selected && "bg-chalk text-night",
+                      )}
+                    >
+                      {src && <Image src={src} alt="" width={540} height={240} unoptimized className="h-auto w-full" />}
+                      <span className="max-w-full truncate">{team.shortName}</span>
+                    </button>
+                  );
+                })}
               </div>
               {pair.length > 0 && (
                 <>

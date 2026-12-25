@@ -49,11 +49,11 @@ export function Dialog({
           <AlertDialog.Portal keepMounted>
             <AlertDialog.Backdrop
               render={<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={FADE} />}
-              className="fixed inset-0 z-40 bg-black/60"
+              className="fixed inset-0 z-40 bg-black/50"
             />
             <AlertDialog.Popup
               render={<motion.div initial={hidden} animate={shown} exit={hidden} transition={reduced ? FADE : SPRING} />}
-              className="rounded-3xl fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100svh-2rem)] w-[min(24rem,calc(100%-2rem))] flex-col gap-4 overflow-y-auto overscroll-contain bg-lift p-6 wrap-break-word"
+              className="rounded-3xl fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100svh-2rem)] w-[min(24rem,calc(100%-2rem))] flex-col gap-4 overflow-y-auto overscroll-contain bg-night p-6 wrap-break-word"
             >
               <AlertDialog.Title className="big text-2xl">{title}</AlertDialog.Title>
               {description && <AlertDialog.Description className="text-chalk-soft">{description}</AlertDialog.Description>}

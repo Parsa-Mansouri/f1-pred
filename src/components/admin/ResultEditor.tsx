@@ -347,7 +347,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
                       className={cx(
                         "rounded-plate tabular h-11 text-lg font-medium",
                         n === null && "col-span-2 text-base",
-                        draft.position === n ? "bg-chalk text-night" : "bg-lift-2 hover:bg-white/18",
+                        draft.position === n ? "bg-chalk text-night" : "bg-lift-2 hover:bg-chalk/18",
                       )}
                     >
                       {n ?? "None"}

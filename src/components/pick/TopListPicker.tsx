@@ -1,5 +1,6 @@
 "use client";
 
+import { HelmetPic } from "@/components/ui/HelmetPic";
 import type { Route } from "next";
 import { motion, MotionConfig } from "motion/react";
 import Image from "next/image";
@@ -185,7 +186,7 @@ export function TopListPicker({ weekendId, category, size, player, draft, constr
         aria-label={`Move ${nameOf(slots[index])} ${by === -1 ? "up" : "down"} a place`}
         aria-disabled={stuck || undefined}
         onClick={() => move(index, by)}
-        className={cx("grid size-11 place-items-center rounded-full", stuck ? "cursor-default! opacity-40" : "hover:bg-white/12 active:bg-white/20")}
+        className={cx("grid size-11 place-items-center rounded-full", stuck ? "cursor-default! opacity-40" : "hover:bg-chalk/12 active:bg-chalk/20")}
       >
         <svg aria-hidden viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d={by === -1 ? "m12 5-5 5 5 5" : "m8 5 5 5-5 5"} />
@@ -196,12 +197,12 @@ export function TopListPicker({ weekendId, category, size, player, draft, constr
 
   return (
     <MotionConfig reducedMotion="user">
-      <div data-fits className="flex flex-1 flex-col bg-paper text-ink lg:h-svh lg:min-h-[40rem] lg:flex-none lg:overflow-hidden">
-        <header className="pt-[env(safe-area-inset-top)] lg:py-2.5"><TopBar light backHref={backHref} backLabel={`Back to the ${weekendName}`} /></header>
+      <div data-fits className="flex flex-1 flex-col bg-night text-chalk lg:h-svh lg:min-h-[40rem] lg:flex-none lg:overflow-hidden">
+        <header className="pt-[env(safe-area-inset-top)] "><TopBar backHref={backHref} backLabel={`Back to the ${weekendName}`} /></header>
 
-        <section aria-label={`Your ${noun}`} className="bg-asphalt text-chalk max-lg:sticky max-lg:top-0 max-lg:z-20 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[21vw_minmax(0,1fr)_16vw] lg:gap-x-[2vw] lg:px-8">
+        <section aria-label={`Your ${noun}`} className="asphalt max-lg:sticky max-lg:top-0 max-lg:z-20 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[21vw_minmax(0,1fr)_16vw] lg:gap-x-[2vw] lg:px-8">
           <div className="flex items-baseline justify-between gap-3 px-3 pt-2 lg:block lg:px-0 lg:pt-[4svh]">
-            <h1 className="big text-lg [font-stretch:110%] lg:text-[clamp(2.25rem,3.3vw,5.25rem)] lg:font-[650]">{title}</h1>
+            <h1 className="title text-lg lg:text-[clamp(2.25rem,3.3vw,5.25rem)]">{title}</h1>
             <p className="mt-3 text-lg max-lg:hidden min-[100rem]:text-2xl">{weekendName}</p>
             <div className="lg:hidden">{countdown}</div>
           </div>
@@ -238,8 +239,8 @@ export function TopListPicker({ weekendId, category, size, player, draft, constr
                       className={cx("block w-full select-none rounded-lg text-center", driver && "cursor-grab touch-none active:cursor-grabbing")}
                     >
                       {/* A painted grid box: the front line and two short sides. */}
-                      <span className={cx("relative grid h-[8.25rem] place-items-center rounded-t-sm max-lg:[@media(height<42rem)]:h-[6.25rem] lg:h-[66cqh]", on && "bg-linear-to-b from-white/16 to-transparent")}>
-                        <span aria-hidden className={cx("absolute inset-x-[5%] top-0 h-6 border-3 border-b-0 transition-colors duration-150 lg:h-[11cqh] lg:border-[max(3px,0.9cqh)] lg:border-b-0", on ? "border-white" : "border-white/55")} />
+                      <span className={cx("relative grid h-[8.25rem] place-items-center rounded-t-sm max-lg:[@media(height<42rem)]:h-[6.25rem] lg:h-[66cqh]", on && "bg-linear-to-b from-chalk/16 to-transparent")}>
+                        <span aria-hidden className={cx("absolute inset-x-[5%] top-0 h-6 border-3 border-b-0 transition-colors duration-150 lg:h-[11cqh] lg:border-[max(3px,0.9cqh)] lg:border-b-0", on ? "border-chalk" : "border-chalk/55")} />
                         {driver ? (
                           src ? (
                             <Image key={src} src={src} alt="" width={320} height={813} unoptimized draggable={false} className="roll-in pointer-events-none absolute top-1.5 h-[7.9rem] w-auto max-w-none max-lg:[@media(height<42rem)]:h-[6rem] lg:top-[2.6cqh] lg:h-[63cqh]" />
@@ -247,10 +248,10 @@ export function TopListPicker({ weekendId, category, size, player, draft, constr
                             <span aria-hidden className="h-3/4 w-1/3 rounded-full" style={{ background: team?.colour }} />
                           )
                         ) : (
-                          <span aria-hidden className={cx("big text-6xl font-[800] [font-stretch:80%] lg:text-[34cqh]", on ? "text-white" : "text-white/40")}>{i + 1}</span>
+                          <span aria-hidden className={cx("big text-6xl font-[800] [font-stretch:80%] lg:text-[34cqh]", on ? "text-chalk" : "text-chalk/40")}>{i + 1}</span>
                         )}
                       </span>
-                      <span aria-hidden className="block truncate pt-0.5 text-sm font-semibold [font-stretch:75%] lg:pt-[1.6cqh] lg:text-[clamp(1.05rem,1.45vw,2.25rem)] lg:leading-tight lg:[font-stretch:100%]">{driver?.lastName ?? (on ? "Next" : "Empty")}</span>
+                      <span aria-hidden className="flex max-w-full items-center justify-center gap-[0.5vw] pt-0.5 text-sm font-semibold [font-stretch:75%] lg:pt-[1.6cqh] lg:text-[clamp(1.05rem,1.45vw,2.25rem)] lg:leading-tight lg:[font-stretch:100%]"><HelmetPic driverId={driver?.id} className="size-[1.35em] max-lg:hidden" /><span className="truncate">{driver?.lastName ?? (on ? "Next" : "Empty")}</span></span>
                       <span aria-hidden className="block text-base leading-tight text-chalk-soft max-lg:hidden min-[100rem]:text-xl">{PLACE[i]}</span>
                     </motion.button>
                   </motion.li>
@@ -262,7 +263,7 @@ export function TopListPicker({ weekendId, category, size, player, draft, constr
               {picked ? (
                 <>
                   {shift(at, -1)}
-                  <button type="button" aria-label={`Remove ${nameOf(slots[at])}`} onClick={() => remove(at)} className="flex h-11 items-center gap-1.5 rounded-full px-4 font-medium hover:bg-white/12 active:bg-white/20"><CloseIcon />Remove</button>
+                  <button type="button" aria-label={`Remove ${nameOf(slots[at])}`} onClick={() => remove(at)} className="flex h-11 items-center gap-1.5 rounded-full px-4 font-medium hover:bg-chalk/12 active:bg-chalk/20"><CloseIcon />Remove</button>
                   {shift(at, 1)}
                 </>
               ) : (

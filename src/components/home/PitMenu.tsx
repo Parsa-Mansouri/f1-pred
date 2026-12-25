@@ -11,7 +11,6 @@ import { AccountMenu } from "@/components/shell/AccountMenu";
 import { cx } from "@/components/ui/cx";
 import { Mark } from "@/components/ui/Mark";
 import type { CarDesign } from "@/lib/cars/design";
-import { Panel } from "./hud";
 
 /** What a view shows: its title, the two lower corners, and one line for the phone menu. */
 export interface Pieces { location?: string; title: string; detail: ReactNode; left: ReactNode; right: ReactNode; note: string }
@@ -44,8 +43,8 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
   // The address holds the view, so back, reload and links all land on the right one.
   const asked = useSearchParams().get("view"), inGarage = asked === "garage";
   const world = useRef<World | null>(null);
-  const onWorld = useCallback((made: World | null) => { world.current = made; }, []);
-  const garage = useGarage(cars.mine, world, inGarage);
+  const garage = useGarage(cars.mine, world, inGarage), { setScene } = garage;
+  const onWorld = useCallback((made: World | null) => { world.current = made; setScene(made); }, [setScene]);
   const [menu, setMenu] = useState(false);
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -54,10 +53,11 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
   const dots = useRef<(SVGCircleElement | null)[]>([]);
 
   useEffect(() => {
-    // The lower corners cover this much of the picture. The garage panel is bigger: beside the car, or under it on a phone.
+    // The lower corners cover this much of the picture. The garage panel is bigger: beside the car, or under it on a phone,
+    // where the car sits between the title and the panel.
     const measure = () => {
-      const wide = innerWidth >= 1024;
-      setInset(inGarage ? { left: wide ? -400 : 0, bottom: wide ? 0 : innerHeight * 0.52 } : { left: 0, bottom: innerHeight * (wide ? 0.1 : 0.4) });
+      const wide = innerWidth >= 1024, rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      setInset(inGarage ? { left: wide ? -30 * rem : 0, bottom: wide ? 0 : Math.max(9.5 * rem, innerHeight * 0.27) + 0.75 * rem } : { left: 0, bottom: innerHeight * (wide ? 0.1 : 0.4) });
     };
     measure();
     addEventListener("resize", measure);
@@ -98,7 +98,7 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
       <span role="group" aria-label="Whose car" className="-ml-1 flex gap-1">
         {[["Yours", false], [cars.theirName, true]].map(([name, theirs]) => (
           <button key={String(theirs)} type="button" aria-pressed={garage.theirs === theirs} onClick={() => garage.setTheirs(theirs as boolean)}
-            className="h-11 rounded-full px-4 text-sm font-medium text-white/85 transition-colors duration-150 hover:text-white aria-pressed:bg-night/72 aria-pressed:text-white">
+            className="h-11 rounded-full px-4 text-sm font-medium text-chalk/85 transition-colors duration-150 hover:text-chalk aria-pressed:bg-chalk aria-pressed:text-night">
             {name}
           </button>
         ))}
@@ -106,7 +106,7 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
     ),
     left: null,
     right: garage.theirs
-      ? <Panel><p className="text-sm">Number {cars.theirs.number}. Only {cars.theirName} can change this car.</p></Panel>
+      ? <p className="bg-night p-6 max-lg:rounded-t-3xl lg:h-full lg:p-8"><span className="big block text-6xl tabular lg:text-8xl">{cars.theirs.number}</span><span className="mt-3 block text-chalk-soft">Only {cars.theirName} can change this car.</span></p>
       : <GaragePanel garage={garage} canSave={cars.canSave} />,
   };
 
@@ -140,14 +140,15 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
   return (
     <div data-fits className="relative flex min-h-svh flex-col bg-night lg:h-svh lg:overflow-hidden">
       <div className={cx(full && "invisible")}>
+        <div aria-hidden className="asphalt fixed inset-0" />
         {stage && <Scene location={location} view={stage} design={view === "garage" ? shown : garage.design} rival={cars.theirs} selected={view === "garage" ? garage.selected : null} onWorld={onWorld} touch={view === "garage" ? { ...garage.touch, style: { touchAction: "none", cursor: "grab" } } : undefined} onMove={onMove} onStart={onStart} inset={inset} paused={paused || menu || full} label={view === "garage" ? `${garage.theirs ? cars.theirName : "Your"} car in the garage` : `Your car lapping the ${placeFor(location).name} circuit`} />}
         {/* Just enough shade behind the title to read it against the sky. */}
-        <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-linear-to-b from-[#10151b]/65 to-transparent" />
+        <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-linear-to-b from-black/60 to-transparent" />
       </div>
 
-      <nav aria-label="Main" className={cx("relative z-30 max-lg:sticky max-lg:top-0 max-lg:px-3 max-lg:pt-2 lg:px-8 lg:pt-4", full && "bg-night")}>
-        <div className="relative z-10 flex h-14 items-center justify-between pl-3 lg:h-11 lg:pl-0">
-          <div className="lg:w-60"><Mark className="h-5 text-white lg:h-5.5" /></div>
+      <nav aria-label="Main" className="relative z-30 bg-night max-lg:sticky max-lg:top-0 max-lg:px-3 lg:px-8">
+        <div className={cx("relative z-10 flex h-14 items-center justify-between pl-2 lg:h-16 lg:pl-0", menu && "asphalt bg-transparent!")}>
+          <div className="lg:w-60"><Mark className="h-5 text-chalk lg:h-5.5" /></div>
           <div onKeyDown={onKeyDown} className="flex gap-1 max-lg:hidden">
             {items.map((item) => (
               <button
@@ -156,7 +157,7 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
                 data-item
                 aria-current={item.view === view ? "true" : undefined}
                 onClick={() => choose(item.view)}
-                className="h-11 rounded-full px-4 font-medium text-white/80 transition-colors duration-150 hover:text-white aria-[current]:bg-white/16 aria-[current]:text-white"
+                className="h-11 rounded-full px-4 font-medium text-chalk-soft transition-colors duration-150 hover:bg-chalk/8 hover:text-chalk aria-[current]:bg-chalk/10 aria-[current]:text-chalk"
               >
                 {item.label}
               </button>
@@ -170,7 +171,7 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
             aria-expanded={menu}
             aria-controls="main-menu"
             onClick={() => setMenu(!menu)}
-            className="group grid size-11 place-items-center rounded-full bg-night/60 transition-transform duration-100 active:scale-94 lg:hidden"
+            className="group grid size-11 place-items-center rounded-full transition-transform duration-100 active:scale-94 lg:hidden"
           >
             <span aria-hidden className="relative block h-2 w-4.5 *:absolute *:left-0 *:h-0.5 *:w-4.5 *:rounded-full *:bg-chalk *:transition-transform *:duration-300">
               <span className="top-0 group-aria-expanded:translate-y-[3px] group-aria-expanded:rotate-45" />
@@ -179,8 +180,8 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
           </button>
         </div>
 
-        <div id="main-menu" inert={!menu} data-open={menu} className="full-menu fixed inset-0 flex flex-col justify-end bg-night px-6 pt-20 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:hidden">
-          <Circuit track={track} dot={(el) => { dots.current[0] = el; }} className="full-menu-map pointer-events-none absolute top-19 right-5 h-20 w-17 text-white/60" />
+        <div id="main-menu" inert={!menu} data-open={menu} className="full-menu asphalt fixed inset-0 flex flex-col justify-end px-6 pt-20 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:hidden">
+          <Circuit track={track} dot={(el) => { dots.current[0] = el; }} className="full-menu-map pointer-events-none absolute top-19 right-5 h-20 w-17 text-chalk/60" />
           <ul onKeyDown={onKeyDown} className="relative">
             {items.map((item, i) => (
               <li key={item.view} className="full-menu-item" style={{ "--i": i } as CSSProperties}>
@@ -206,15 +207,15 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
 
       {!current.body ? (
         // On desktop only this part scrolls, so the menu stays put.
-        <div key={view} inert={menu} className="panels relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-color:rgb(255_255_255/0.25)_transparent] lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]">{season.page}</div>
+        <div key={view} inert={menu} className="panels relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-color:rgb(21_25_29/0.3)_transparent] lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]">{season.page}</div>
       ) : (
       <div inert={menu} className="contents">
-        <header className={cx("relative px-6 pt-1 text-white lg:px-8 lg:pt-5", view === "garage" ? "max-lg:flex max-lg:items-center max-lg:justify-between max-lg:pr-3" : "pr-28")}>
-          <h1 className="big text-[1.6rem] text-balance lg:text-[clamp(1.75rem,1.75vw,2.6rem)]">{current.body.title}</h1>
-          <div className="mt-1 text-[0.95rem] text-white/85 lg:mt-1.5 lg:text-base">{current.body.detail}</div>
+        <header className={cx("asphalt relative bg-transparent! px-5 pt-4 lg:px-8 lg:pt-7", view === "garage" ? "max-lg:flex max-lg:items-center max-lg:justify-between max-lg:pr-3" : "pr-28")}>
+          <h1 className="title text-[1.75rem] text-balance lg:text-[clamp(2rem,2.5vw,3.4rem)]">{current.body.title}</h1>
+          <div className="mt-1 text-[0.95rem] text-chalk/85 lg:mt-1.5 lg:text-base">{current.body.detail}</div>
         </header>
 
-        <div className={cx("absolute top-19 right-5 z-10 flex flex-col items-end gap-3 text-white lg:top-21 lg:right-9 lg:gap-4", view === "garage" && "hidden")}>
+        <div className={cx("asphalt absolute top-19 right-5 z-10 flex flex-col items-end gap-3 bg-transparent! lg:top-23 lg:right-9 lg:gap-4", view === "garage" && "hidden")}>
           {/* The dot is the car, right now. */}
           <Circuit track={track} dot={(el) => { dots.current[1] = el; }} className="h-20 w-17 lg:h-28 lg:w-22" />
           {started && (
@@ -222,7 +223,7 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
               type="button"
               onClick={() => setPaused(!paused)}
               aria-label={paused ? "Play the lap" : "Pause the lap"}
-              className="grid size-11 place-items-center rounded-full bg-night/60 text-white transition-transform duration-100 active:scale-94"
+              className="grid size-11 place-items-center rounded-full bg-night/60 text-chalk transition-transform duration-100 active:scale-94"
             >
               <svg aria-hidden viewBox="0 0 16 16" className="size-4 fill-current">
                 {paused ? <path d="M5 3v10l8-5z" /> : <path d="M4.5 3h2.2v10H4.5zM9.3 3h2.2v10H9.3z" />}
@@ -235,10 +236,10 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
           key={view}
           role="region"
           aria-label={current.label}
-          className="panels pointer-events-none relative mt-auto flex flex-col gap-3 px-3 pt-[15svh] pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pt-0 lg:pb-8"
+          className={cx("panels pointer-events-none relative mt-auto", view === "garage" ? "max-lg:pt-[15svh] lg:absolute lg:top-16 lg:right-0 lg:bottom-0 lg:w-120" : "asphalt flex flex-col gap-3 bg-transparent! px-3 pt-[15svh] pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pt-0 lg:pb-8")}
         >
           <div className="pointer-events-auto min-w-0 empty:hidden">{current.body.left}</div>
-          <div className={cx("pointer-events-auto min-w-0 lg:ml-auto", view === "garage" ? "lg:w-92" : "lg:w-80")}>{current.body.right}</div>
+          <div className={cx("pointer-events-auto min-w-0", view === "garage" ? "lg:h-full" : "lg:ml-auto lg:w-84")}>{current.body.right}</div>
         </div>
       </div>
       )}

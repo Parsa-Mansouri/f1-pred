@@ -1,23 +1,25 @@
-import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import type { Metadata, Route } from "next";
 import { LocalDate } from "@/components/home/LocalDate";
-import { lowerFirst, raceStart } from "@/components/home/model";
+import { lowerFirst, nextTodo, raceStart } from "@/components/home/model";
 import { placeFor } from "@/components/scene/places";
-import { Band } from "@/components/ui/Band";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { LockCountdown } from "@/components/shell/LockCountdown";
 import { Badge } from "@/components/ui/Badge";
 import { BottomBar } from "@/components/ui/BottomBar";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { TopBar } from "@/components/ui/PageHeader";
 import { DoubleToggle } from "@/components/weekend/DoubleToggle";
-import { Actions, LockMeters, Score, type WeekendAction } from "@/components/weekend/Hero";
-import { Podium, RaceBoard, StartingGrid, type Named, type Pick } from "@/components/weekend/Sessions";
+import { Actions, Score, type WeekendAction } from "@/components/weekend/Hero";
+import { PickTiles, type Named, type Pick } from "@/components/weekend/Sessions";
 import { owedVerdict } from "@/components/weekend/owed";
 import { Track } from "@/components/weekend/Track";
 import { getScores, getWeekend } from "@/lib/data/season";
+import { TOP_LIST_SIZE } from "@/lib/scoring/score";
 import { CATEGORY_LABEL, SESSION_LABEL, weekendCategories } from "@/lib/labels";
-import { CATEGORY_SESSION, type Category, type CategoryState, type SessionKind } from "@/lib/types";
+import { CATEGORY_SESSION, type Category, type CategoryState } from "@/lib/types";
 import { driverMap, isOpen, isWaiting, sides, teamOf, weekendDone } from "@/lib/view";
+
+/** How many drivers a top list holds. */
+const TOP_LIST_SIZE_OF: Partial<Record<Category, number>> = TOP_LIST_SIZE;
 
 export const metadata: Metadata = { title: "Weekend" };
 
@@ -38,7 +40,9 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
   const live = states.filter((s) => !s.voided);
   const open = live.filter((s) => isOpen(s, season.serverNow));
   const next = open.toSorted((a, b) => Date.parse(a.deadlineAt) - Date.parse(b.deadlineAt))[0];
-  const todo = open.find((s) => !s.lockedBy.includes(me.id));
+  const todo = nextTodo(season, weekend);
+  // Count down to what this player has still to do, and only then to whatever locks next.
+  const counting = todo ?? next;
   const firstDeadline = Math.min(...live.map((s) => Date.parse(s.deadlineAt)));
   const doubled = weekend.doubledBy.includes(me.id);
   const otherDouble = season.weekends.find((w) => w.id !== weekend.id && !w.cancelled && w.doubledBy.includes(me.id));
@@ -48,7 +52,7 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
   const spent = Boolean(otherDouble?.categories.some((s) => !s.voided && (played(s) || !isOpen(s, season.serverNow))));
   const canDouble = !weekend.cancelled && untouched && Date.parse(season.serverNow) < firstDeadline;
 
-  const href = (category: Category) => (category === "pwhat" ? `${base}/p-what` : `${base}/pick/${category}`);
+  const href = (category: Category): Route => (category === "pwhat" ? `${base}/p-what` : `${base}/pick/${category}`) as Route;
 
   /* ---------- What is waiting on this player ---------- */
 
@@ -78,7 +82,6 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
     const lines = linesFor(playerId, category);
     return lines.length > 0 && lines.every((l) => l.outcome !== "pending") ? lines.reduce((sum, l) => sum + l.points, 0) : null;
   };
-  const anyScored = players.some((p) => (score?.players[p.id]?.total ?? 0) > 0);
   const [a, b] = players.map((p) => score?.players[p.id]?.total ?? 0);
   const ahead = a === b ? "Level on points." : `${(a > b ? left : right).name} by ${Math.abs(a - b)}.`;
 
@@ -87,160 +90,131 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
   const drivers = driverMap(season);
   const named = (driverId: string | null | undefined): Named | null => {
     const driver = driverId ? drivers.get(driverId) : undefined;
-    return driver ? { name: driver.lastName, colour: teamOf(season, weekend, driver.id)?.colour } : null;
+    return driver ? { name: driver.lastName, colour: teamOf(season, weekend, driver.id)?.colour, cars: carsWhere("driverId", driver.id) } : null;
   };
-  const stateOf = (category: Category) => states.find((s) => s.category === category);
-
-  const toPick = (s: CategoryState): Pick => ({
-    category: s.category,
-    href: href(s.category),
-    voided: s.voided,
-    marks: players.map((player) => ({
-      player,
-      locked: s.lockedBy.includes(player.id),
-      points: scoredPoints(player.id, s.category),
-      closed: Boolean(s.closedAt),
-      ran: Boolean(weekend.results[CATEGORY_SESSION[s.category]]?.length),
-    })),
-    cta: s.voided ? "Open" : s.revealed ? "See both picks" : !isOpen(s, season.serverNow) ? "Open" : s.lockedBy.includes(me.id) ? "See your pick" : s.category === "pwhat" ? "Play it" : "Make your pick",
-  });
-
+  const carsWhere = (key: "driverId" | "constructorId", id: string) =>
+    weekend.entries.filter((e) => e[key] === id).map((e) => ({ team: e.constructorId, number: e.carNumber }));
+  const namedTeam = (constructorId: string): Named | null => {
+    const team = season.constructors.find((c) => c.id === constructorId);
+    return team ? { name: team.name, colour: team.colour, cars: carsWhere("constructorId", team.id) } : null;
+  };
   // The result once there is one, otherwise only what this player picked. Never the other player's.
-  const list = (s: CategoryState, kind: SessionKind, size: number) => {
+  const show = (s: CategoryState): Partial<Pick> & { mine?: boolean } => {
+    const kind = CATEGORY_SESSION[s.category], mine = s.picks[me.id], some = (list: (Named | null)[]) => list.filter((x): x is Named => Boolean(x));
+    if (s.category === "pwhat") {
+      const rolls = mine?.category === "pwhat" ? mine.rolls.map((r) => (r ? `P${r.position}` : null)) : [];
+      return rolls.some(Boolean) ? { positions: rolls, mine: true } : {};
+    }
+    if (s.category === "bold") return mine?.category === "bold" ? { words: mine.text, mine: true } : {};
+    if (s.category === "flop" || s.category === "surprise") {
+      const agreed = weekend.verdicts.find((v) => v.category === s.category)?.agreed, target = agreed ?? (mine && "target" in mine ? mine.target : null);
+      if (!target) return {};
+      if (target.type === "driver") return { cars: some([named(target.driverId)]), mine: !agreed };
+      if (target.type === "team") return { cars: some([namedTeam(target.constructorId)]), mine: !agreed };
+      return { words: target.type === "other" ? target.text : "Nobody", mine: !agreed };
+    }
     const result = weekend.results[kind];
-    const mine = s.picks[me.id];
     const ids = result?.length
       ? result.filter((r) => r.position !== null).toSorted((x, y) => x.position! - y.position!).map((r) => r.driverId)
       : mine && "driverIds" in mine ? mine.driverIds : [];
+    return { cars: some(ids.slice(0, TOP_LIST_SIZE_OF[s.category]).map(named)), mine: !result?.length };
+  };
+  const tiles = states.map((s): Pick => {
+    const { mine, cars = [], words, positions } = show(s), filled = cars.length > 0 || Boolean(words) || Boolean(positions);
     return {
-      pick: toPick(s),
-      caption: result?.length ? "How it finished" : ids.length ? "Your pick" : "Your pick goes here",
-      slots: Array.from({ length: size }, (_, i) => named(ids[i])),
+      category: s.category,
+      href: href(s.category),
+      voided: s.voided,
+      now: s === todo,
+      cars,
+      words,
+      positions,
+      caption: isOpen(s, season.serverNow) ? <>Locks <LocalDate date={s.deadlineAt} format="time" /></> : filled ? (mine ? "Your pick" : s.category === "flop" || s.category === "surprise" ? "You both agreed" : "How it finished") : s.voided ? "Off" : "Closed",
+      marks: players.map((player) => ({
+        player,
+        locked: s.lockedBy.includes(player.id),
+        points: scoredPoints(player.id, s.category),
+        closed: Boolean(s.closedAt),
+        ran: Boolean(weekend.results[CATEGORY_SESSION[s.category]]?.length),
+      })),
     };
-  };
-
-  const call = (s: CategoryState, category: "flop" | "surprise") => {
-    const agreed = weekend.verdicts.find((v) => v.category === category)?.agreed;
-    const mine = s.picks[me.id];
-    const target = agreed ?? (mine && "target" in mine ? mine.target : null);
-    const who: Named | null = !target
-      ? null
-      : target.type === "driver"
-        ? named(target.driverId)
-        : target.type === "team"
-          ? (season.constructors.find((c) => c.id === target.constructorId) ?? null)
-          : { name: target.type === "other" ? target.text : "Nobody" };
-    return { pick: toPick(s), caption: agreed ? "You both agreed on" : "Your pick", who };
-  };
-
-  const race = () => {
-    const [top, pwhat, flop, surprise, bold] = (["race_top5", "pwhat", "flop", "surprise", "bold"] as Category[]).map(stateOf);
-    if (!top || !pwhat || !flop || !surprise || !bold) return null;
-    const rolls = pwhat.picks[me.id];
-    const words = bold.picks[me.id];
-    return (
-      <RaceBoard
-        top={list(top, "race", 5)}
-        pwhat={{ pick: toPick(pwhat), positions: [0, 1, 2].map((i) => (rolls?.category === "pwhat" ? (rolls.rolls[i]?.position ?? null) : null)) }}
-        flop={call(flop, "flop")}
-        surprise={call(surprise, "surprise")}
-        bold={{ pick: toPick(bold), caption: "Your call", text: words?.category === "bold" ? words.text : null }}
-      />
-    );
-  };
-
-  const bands = (["sprint", "qualifying", "race"] as SessionKind[]).flatMap((kind) => {
-    const group = states.filter((s) => CATEGORY_SESSION[s.category] === kind);
-    if (!group.length) return [];
-    const session = weekend.sessions.find((s) => s.kind === kind);
-    const sums = players.map((p) => group.reduce((sum, s) => sum + (scoredPoints(p.id, s.category) ?? 0), 0));
-    const scored = group.some((s) => players.some((p) => scoredPoints(p.id, s.category) !== null));
-    let answer: ReactNode;
-    if (group.every((s) => s.voided)) answer = "Cancelled. Its picks score nothing.";
-    else if (scored) answer = `${left.name} ${sums[0]}, ${right.name} ${sums[1]}${weekend.doubledBy.length ? ", before double points" : ""}.`;
-    else if (group.some((s) => isOpen(s, season.serverNow))) answer = <>Locks <LocalDate date={group[0].deadlineAt} format="time" />.</>;
-    else answer = session?.resultsState === "needs_attention" ? "Locked. The results need a check." : "Locked. Waiting for results.";
-
-    const only = group[0];
-    const body = kind === "race" ? race() : kind === "sprint" ? <Podium {...list(only, "sprint", 3)} /> : <StartingGrid {...list(only, "qualifying", 5)} />;
-    return [{ kind, answer, body }];
   });
+  const double = canDouble || (doubled && untouched && open.length === live.length);
 
+  const needsCheck = weekend.sessions.some((s) => !s.cancelled && s.resultsState === "needs_attention");
   const start = raceStart(weekend);
-  const nextLabel = next && SESSION_LABEL[CATEGORY_SESSION[next.category]];
+  const nextLabel = counting && SESSION_LABEL[CATEGORY_SESSION[counting.category]];
+
+  const todoLine = (
+    <>
+      {owed && <p className="text-lg font-medium">{owed}</p>}
+      {calledOff.map((s) => (
+        <p key={s.kind} className="font-medium">{SESSION_LABEL[s.kind]} cancelled. Its picks score nothing.</p>
+      ))}
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        {actions.length > 0 && <Actions actions={actions} className="flex-wrap max-lg:hidden" />}
+        {double && <DoubleToggle weekendId={weekend.id} active={doubled} elsewhere={otherDouble?.name ?? null} spent={spent} />}
+        {doubled && !double && <p className="font-medium">Your points count twice here.</p>}
+        {weekend.doubledBy.includes(them.id) && !(done || raceIn) && <p className="font-medium">{them.name}&apos;s points count twice here.</p>}
+        {weekend.doubledBy.length > 0 && score && <p className="text-sm text-chalk-soft">The tiles show points before doubling.</p>}
+      </div>
+    </>
+  );
 
   return (
     <>
       <LiveRefresh waiting={isWaiting(season, weekend)} />
-      <PageHeader
-        title={weekend.name}
-        detail={
-          <>
-            Round {weekend.round}, <span className="whitespace-nowrap">{placeFor(weekend.location).name}</span>
-            {start && <>. <span className="whitespace-nowrap">Race <LocalDate date={start} /></span></>}
-            {(weekend.cancelled || (score?.provisional && done)) && (
-              <span className="ml-2 inline-block align-middle"><Badge kind={weekend.cancelled ? "cancelled" : "provisional"} /></span>
-            )}
-          </>
-        }
-        backHref="/"
-        backLabel="Back to the season"
-      />
+      <div data-fits className="flex flex-1 flex-col lg:h-svh lg:min-h-[42rem] lg:flex-none lg:overflow-hidden">
+        <header className="pt-[env(safe-area-inset-top)]">
+          <TopBar backHref="/" backLabel="Back to the season" />
+        </header>
 
-      <div className="grid gap-6 px-5 pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16 lg:px-8 lg:pb-16">
-        <Track location={weekend.location} className="h-28 w-full text-chalk max-lg:[@media(min-height:700px)]:h-40 lg:order-2 lg:h-[min(56svh,44rem)]" />
-
-        <div className="flex min-w-0 flex-col gap-6 lg:gap-9">
-          {weekend.cancelled ? (
-            <p className="big text-3xl lg:text-5xl">This weekend was cancelled. Nobody scores.</p>
-          ) : done || raceIn ? (
-            <Score players={players} scores={score?.players} doubledBy={weekend.doubledBy} verdict={ahead} />
-          ) : next ? (
-            <div>
-              <p className="text-chalk-soft lg:text-xl">{nextLabel} locks in</p>
-              <LockCountdown
-                key={next.deadlineAt}
-                target={next.deadlineAt}
-                serverNow={season.serverNow}
-                label={`${nextLabel} locks`}
-                className="tabular mt-1 text-[2.5rem] sm:text-6xl lg:text-7xl min-[100rem]:text-8xl"
-              />
-              {allSet && <p className="mt-1 font-medium">You&apos;re all set.</p>}
+        {/* The road: the circuit and what runs out next. */}
+        <div className="asphalt flex flex-col px-5 pt-5 pb-6 lg:min-h-0 lg:flex-1 lg:px-8 lg:pt-[4svh] lg:pb-[3svh]">
+          <div className="grid gap-x-16 gap-y-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-y-[3svh]">
+            <div className="min-w-0">
+              <h1 className="title text-[1.75rem] wrap-break-word lg:text-[clamp(2.25rem,3.3vw,5.25rem)]">{weekend.name}</h1>
+              <p className="mt-1.5 text-chalk-soft lg:mt-3 lg:text-xl">
+                Round {weekend.round}, <span className="whitespace-nowrap">{placeFor(weekend.location).name}</span>
+                {start && <>. <span className="whitespace-nowrap">Race <LocalDate date={start} /></span></>}
+                {(weekend.cancelled || (score?.provisional && done)) && (
+                  <span className="ml-2 inline-block align-middle"><Badge kind={weekend.cancelled ? "cancelled" : "provisional"} /></span>
+                )}
+              </p>
             </div>
-          ) : (
-            <p className="big text-3xl lg:text-5xl">{states.length === 0 ? "Not open yet." : "Everything is locked. Waiting for results."}</p>
-          )}
 
-          {owed && <p className="text-lg font-medium">{owed}</p>}
-          {calledOff.map((s) => (
-            <p key={s.kind} className="font-medium">{SESSION_LABEL[s.kind]} cancelled. Its picks score nothing.</p>
-          ))}
+            <div className="relative min-w-0 px-2 py-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:px-6 lg:py-4">
+              <Track road location={weekend.location} className="h-36 w-full max-lg:[@media(min-height:700px)]:h-56 lg:absolute lg:inset-x-6 lg:inset-y-4 lg:h-[calc(100%-2rem)] lg:w-[calc(100%-3rem)]" />
+            </div>
 
-          {!done && !raceIn && (
-            <LockMeters
-              players={players}
-              locks={live.map((s) => s.lockedBy)}
-              doubledBy={weekend.doubledBy}
-              points={anyScored ? { [left.id]: a, [right.id]: b } : undefined}
-            />
-          )}
+            <div className="flex min-w-0 flex-col gap-4 lg:justify-center lg:gap-[3svh]">
+              {weekend.cancelled ? (
+                <p className="big text-3xl lg:text-5xl">This weekend was cancelled. Nobody scores.</p>
+              ) : done || raceIn ? (
+                <Score players={players} scores={score?.players} doubledBy={weekend.doubledBy} verdict={ahead}>{todoLine}</Score>
+              ) : counting ? (
+                <div>
+                  <p className="text-chalk-soft lg:text-2xl">{nextLabel} locks in</p>
+                  <LockCountdown
+                    key={counting.deadlineAt}
+                    target={counting.deadlineAt}
+                    serverNow={season.serverNow}
+                    label={`${nextLabel} locks`}
+                    className="big tabular mt-1 text-[2.75rem] sm:text-6xl lg:text-[clamp(3rem,min(5vw,10svh),8rem)]"
+                  />
+                  {allSet && <p className="mt-1 font-medium lg:text-xl">You&apos;re all set.</p>}
+                </div>
+              ) : (
+                <p className="big text-3xl lg:text-5xl">{states.length === 0 ? "Not open yet." : needsCheck ? "Locked. The results need a check." : "Everything is locked. Waiting for results."}</p>
+              )}
 
-          {actions.length > 0 && <Actions actions={actions} className="flex-wrap max-lg:hidden" />}
+              {!(done || raceIn) && todoLine}
+            </div>
+          </div>
         </div>
+        {!weekend.cancelled && tiles.length > 0 && <PickTiles picks={tiles} />}
       </div>
-
-      {bands.map(({ kind, answer, body }, i) => (
-        // The race tiles are panels, so their band stays on the page colour.
-        <Band key={kind} title={SESSION_LABEL[kind]} answer={answer} raised={kind !== "race" && i % 2 === 0}>
-          {body}
-        </Band>
-      ))}
-
-      {(canDouble || (doubled && untouched && open.length === live.length)) && (
-        <div className="bg-lift">
-          <DoubleToggle weekendId={weekend.id} active={doubled} elsewhere={otherDouble?.name ?? null} spent={spent} />
-        </div>
-      )}
 
       {actions.length > 0 && (
         <div className="contents lg:hidden">

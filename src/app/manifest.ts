@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Two cousins, one season of race predictions.",
     start_url: "/",
     display: "standalone",
-    background_color: "#10151b",
-    theme_color: "#10151b",
+    background_color: "#f7f9fa",
+    theme_color: "#f7f9fa",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },

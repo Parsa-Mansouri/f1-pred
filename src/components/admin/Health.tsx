@@ -69,10 +69,10 @@ export function Health({ runs, weekends, serverNow }: { runs: Run[]; weekends: W
     : "Data is coming in and no session needs you.";
 
   return (
-    <section aria-labelledby="health" className="px-5 pt-1 pb-10 lg:px-8 lg:pb-16">
+    <section aria-labelledby="health" className="px-5 pb-8 lg:px-8">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-end lg:gap-16">
         <div>
-          <h2 id="health" className={cx("big max-w-[18ch] text-4xl lg:text-6xl", bad && "text-flop")}>{verdict}</h2>
+          <h2 id="health" className={cx("big text-4xl lg:text-5xl", bad && "text-flop")}>{verdict}</h2>
           <p className="mt-3 max-w-[60ch] text-chalk-soft lg:text-lg">{answer}</p>
         </div>
         <dl className="grid grid-cols-2 gap-4">
@@ -89,14 +89,14 @@ export function Health({ runs, weekends, serverNow }: { runs: Run[]; weekends: W
       </div>
 
       {calendarFailed && (
-        <p className="mt-6 max-w-[60ch] wrap-break-word">
+        <p className="mt-4 max-w-[60ch] wrap-break-word">
           <span className="font-medium text-flop">Calendar: </span>
           {plain(calendarFailed.message!.replace("Calendar sync failed: ", ""))}
         </p>
       )}
 
       {sessions.length > 0 && (
-        <ul className="mt-8 grid gap-3 md:grid-cols-2 min-[100rem]:grid-cols-3">
+        <ul className="mt-6 grid gap-3 md:grid-cols-2 lg:max-h-[26svh] lg:overflow-y-auto min-[100rem]:grid-cols-3">
           {sessions.map(({ key, list, weekend, session, stuck }, i) => {
             const what = `${weekend.name} ${SESSION_LABEL[session.kind].toLowerCase()}`;
             return (
@@ -117,7 +117,7 @@ export function Health({ runs, weekends, serverNow }: { runs: Run[]; weekends: W
                   ))}
                 </div>
                 <div className="mt-auto grid grid-cols-2 gap-2">
-                  <Link href={`/admin/weekend/${weekend.round}/results/${session.kind}`} className={cx(ACTION, i === 0 ? PRIMARY : "bg-white/10 hover:bg-white/18")}>
+                  <Link href={`/admin/weekend/${weekend.round}/results/${session.kind}`} className={cx(ACTION, i === 0 ? PRIMARY : "bg-chalk/10 hover:bg-chalk/18")}>
                     Fix result
                   </Link>
                   <FetchAgain weekendId={weekend.id} kind={session.kind} what={what} />

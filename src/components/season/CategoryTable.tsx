@@ -2,13 +2,12 @@ import type { CSSProperties } from "react";
 import { cx } from "@/components/ui/cx";
 import { CATEGORY_LABEL } from "@/lib/labels";
 import type { Player } from "@/lib/types";
-import { Band } from "./Band";
 import { hitRate, strongest, type CategoryStat, type Tally } from "./stats";
 
 const lower = (text: string) => text.replace(/^[A-Z](?!-)/, (c) => c.toLowerCase());
 const fill = (player: Player) => (player.slot === 1 ? "bg-parsa" : "bg-amir");
 
-/** Points per category as pairs of columns, all on one scale. On a phone the columns lie down. */
+/** Points per category, one player's bar each way from the middle, all on one scale. */
 export function CategoryTable({ rows, overall, left, right }: {
   rows: CategoryStat[];
   overall: Record<string, Tally>;
@@ -23,41 +22,23 @@ export function CategoryTable({ rows, overall, left, right }: {
   });
 
   return (
-    <Band title="Where points come from" answer={best.join(" ")}>
-      <div className="flex flex-col gap-12 lg:flex-row lg:gap-16 2xl:gap-28">
-        <ul className="flex flex-1 flex-col gap-5 lg:flex-row lg:gap-4">
-          {rows.map(({ category, players }) => (
-            <li key={category} className="flex flex-1 flex-col gap-1.5 lg:flex-col-reverse lg:gap-4">
-              <h3 className="lg:min-h-12 lg:text-center lg:leading-snug">{CATEGORY_LABEL[category]}</h3>
-              <div className="flex flex-col gap-1.5 lg:h-72 lg:flex-row lg:items-end lg:justify-center lg:gap-2">
-                {both.map((player) => {
-                  const { points } = players[player.id];
-                  return (
-                    <div key={player.id} style={{ "--size": `${(Math.max(0, points) / most) * 88}%` } as CSSProperties} className="flex items-center gap-3 lg:h-full lg:w-12 lg:flex-col lg:justify-end lg:gap-2 2xl:w-16">
-                      <span className="sr-only">{player.name}:</span>
-                      <span aria-hidden className={cx("order-1 h-5 w-(--size) rounded-sm lg:order-2 lg:h-(--size) lg:w-full", fill(player))} />
-                      <span className="tabular order-2 font-semibold lg:order-1 lg:text-lg">{points}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        <dl className="grid shrink-0 grid-cols-2 gap-8 lg:w-72 lg:grid-cols-1 lg:content-start 2xl:w-96">
+    <section className="bg-lift px-5 py-10 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-x-[5vw] lg:px-8 lg:py-16">
+      <div>
+        <h2 className="big text-2xl lg:text-4xl">Where points come from</h2>
+        {best.length > 0 && <p className="mt-2 max-w-[60ch] text-chalk-soft lg:mt-3 lg:text-lg">{best.join(" ")}</p>}
+        <dl className="mt-8 grid grid-cols-2 gap-5 lg:mt-12 lg:grid-cols-1 lg:gap-10">
           {[
-            { label: "Picks that scored", value: (t: Tally) => (hitRate(t) === null ? "0%" : `${hitRate(t)}%`) },
+            { label: "Picks that scored", value: (t: Tally) => `${hitRate(t) ?? 0}%` },
             { label: "Picks exactly right", value: (t: Tally) => String(t.exact) },
           ].map(({ label, value }) => (
             <div key={label}>
               <dt className="text-chalk-soft">{label}</dt>
-              <dd className="mt-2 flex flex-col gap-1.5 lg:grid lg:grid-cols-2 lg:gap-6">
+              <dd className="mt-2 flex gap-5 lg:gap-12">
                 {both.map((player) => (
-                  <span key={player.id}>
-                    <span className="big tabular block text-3xl lg:text-5xl">{value(overall[player.id])}</span>
-                    <span className="mt-0.5 flex items-center gap-2 text-sm text-chalk-soft">
-                      <span aria-hidden className={cx("size-2 rounded-full", fill(player))} />{player.name}
+                  <span key={player.id} className="min-w-0">
+                    <span className="big tabular block text-3xl lg:text-6xl">{value(overall[player.id])}</span>
+                    <span className="mt-1 flex items-center gap-1.5 text-sm text-chalk-soft">
+                      <span aria-hidden className={cx("size-2 shrink-0 rounded-full", fill(player))} /><span className="truncate">{player.name}</span>
                     </span>
                   </span>
                 ))}
@@ -66,6 +47,33 @@ export function CategoryTable({ rows, overall, left, right }: {
           ))}
         </dl>
       </div>
-    </Band>
+
+      <div className="mt-10 lg:mt-0 lg:self-center">
+        <p aria-hidden className="flex justify-between pb-4">
+          {both.map((player) => (
+            <span key={player.id} className="flex min-w-0 items-center gap-2 font-medium">
+              <span className={cx("size-2.5 shrink-0 rounded-full", fill(player))} /><span className="truncate">{player.name}</span>
+            </span>
+          ))}
+        </p>
+        <ul className="flex flex-col gap-5 lg:gap-9">
+          {rows.map(({ category, players }) => (
+            <li key={category} className="grid grid-cols-2 gap-x-1 gap-y-1.5 lg:grid-cols-[minmax(0,1fr)_13rem_minmax(0,1fr)] lg:items-center lg:gap-x-4">
+              <h3 className="col-span-2 text-center lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:text-lg lg:leading-snug">{CATEGORY_LABEL[category]}</h3>
+              {both.map((player, side) => {
+                const { points } = players[player.id];
+                return (
+                  <div key={player.id} style={{ "--size": `${Math.max(0, points) / most}` } as CSSProperties} className={cx("flex items-center gap-2.5 lg:row-start-1", side === 0 ? "flex-row-reverse lg:col-start-1" : "lg:col-start-3")}>
+                    <span className="sr-only">{player.name}:</span>
+                    <span aria-hidden className={cx("h-3 w-[calc(var(--size)*(100%-3rem))] lg:h-5", side === 0 ? "rounded-l-full" : "rounded-r-full", fill(player))} />
+                    <span className="big tabular w-9 shrink-0 text-xl lg:text-3xl" style={{ textAlign: side === 0 ? "right" : "left" }}>{points}</span>
+                  </div>
+                );
+              })}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }

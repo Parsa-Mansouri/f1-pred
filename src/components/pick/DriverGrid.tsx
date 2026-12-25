@@ -1,5 +1,6 @@
 "use client";
 
+import { HelmetPic } from "@/components/ui/HelmetPic";
 import Image from "next/image";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type Ref } from "react";
 import type { Constructor, Driver, Entry } from "@/lib/types";
@@ -115,7 +116,7 @@ export function DriverGrid({
         {pairs.map(({ team, members }) => (
           <div key={`${team.id}-${members[0].id}`} className={cx("relative grid min-w-0 grid-cols-2", cars ? "content-start gap-1 lg:grid-cols-1" : "gap-px pl-[3px]")}>
             {cars
-              ? <span aria-hidden className="col-span-full truncate px-0.5 text-sm text-ink-soft [font-stretch:88%] min-[100rem]:text-base">{team.name}</span>
+              ? <span aria-hidden className="col-span-full truncate px-0.5 text-sm text-chalk-soft [font-stretch:88%] min-[100rem]:text-base">{team.name}</span>
               : <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] rounded-full" style={{ background: team.colour }} />}
             {roomy && (
               <span aria-hidden className="col-span-2 hidden truncate pb-1.5 pl-2.5 text-sm text-chalk-soft @xl:block @7xl:text-lg">
@@ -147,9 +148,9 @@ export function DriverGrid({
                   style={cars && !selected ? { background: `color-mix(in oklab, ${team.colour} 26%, white)` } : undefined}
                   className={cars ? cx(
                     "group relative flex h-[5.5rem] min-w-0 scroll-mt-72 select-none flex-col justify-end overflow-hidden rounded-lg px-1.5 pb-1 text-left leading-tight lg:h-[clamp(6.5rem,14.5svh,14rem)] lg:scroll-mt-0 lg:rounded-xl lg:px-[0.55vw] lg:pb-[0.9svh]",
-                    "ease-out-strong transition-[transform,opacity] duration-150 [-webkit-touch-callout:none] focus-visible:outline-ink",
-                    selected ? "bg-ink text-chalk" : "text-ink",
-                    disabled ? "cursor-default! opacity-45" : "active:scale-96",
+                    "ease-out-strong transition-[transform,opacity] duration-150 [-webkit-touch-callout:none] focus-visible:outline-chalk",
+                    selected ? "bg-chalk text-night" : "text-chalk",
+                    disabled ? "cursor-default!" : "active:scale-96",
                   ) : cx(
                     "flex h-12 min-w-0 scroll-mt-36 select-none flex-col justify-center overflow-hidden px-1.5 text-left leading-[1.15] lg:scroll-mt-4",
                     "ease-out-strong transition-transform duration-100 [-webkit-touch-callout:none]",
@@ -165,7 +166,8 @@ export function DriverGrid({
                     disabled ? "cursor-default!" : "active:scale-95",
                   )}
                 >
-                  {cars && <CarTile src={carPhoto("tile", team.id, entries.find((e) => e.driverId === driver.id)?.carNumber ?? 0)} />}
+                  {cars && <CarTile faded={disabled} src={carPhoto("tile", team.id, entries.find((e) => e.driverId === driver.id)?.carNumber ?? 0)} />}
+                  {cars && <HelmetPic driverId={driver.id} className={cx("absolute top-1 left-1 size-6 lg:top-[0.8svh] lg:left-[0.45vw] lg:size-[clamp(1.5rem,2vw,3.25rem)]", disabled && "opacity-45")} />}
                   <span className={cars ? "relative w-full truncate text-sm font-semibold [font-stretch:80%] lg:text-[clamp(0.875rem,1.1vw,1.625rem)] lg:[font-stretch:92%]" : cx("w-full truncate text-sm font-medium [font-stretch:86%]", roomy && "@xl:text-lg @xl:[font-stretch:100%] @7xl:text-2xl")}>
                     {driver.lastName}
                   </span>
@@ -182,10 +184,10 @@ export function DriverGrid({
   );
 }
 
-/** The car fills the tile above the name, nose to the right. */
-function CarTile({ src }: { src: string | null }) {
+/** The car fills the tile above the name, nose to the right. Only the car fades when it can't be chosen. */
+function CarTile({ src, faded }: { src: string | null; faded: boolean }) {
   return src && (
-    <span aria-hidden className="absolute inset-x-0 top-0 bottom-[1.55rem] lg:bottom-[clamp(1.75rem,4.2svh,3.5rem)]">
+    <span aria-hidden className={cx("absolute inset-x-0 top-0 bottom-[1.55rem] lg:bottom-[clamp(1.75rem,4.2svh,3.5rem)]", faded && "opacity-45")}>
       <Image src={src} alt="" fill unoptimized draggable={false} className="ease-out-strong scale-108 object-contain object-bottom transition-transform duration-300 lg:group-hover:scale-116 motion-reduce:transition-none" />
     </span>
   );

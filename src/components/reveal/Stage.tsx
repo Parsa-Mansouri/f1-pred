@@ -47,7 +47,7 @@ export function useStage(
   };
 }
 
-/** A dark full screen for the head-to-head. A tap, Esc or the button ends it. */
+/** The road, full screen, for the head-to-head. A tap, Esc or the button ends it. */
 export function Stage({ open, onSkip, title, announce, finalFocus, children }: {
   open: boolean;
   onSkip: () => void;
@@ -63,12 +63,12 @@ export function Stage({ open, onSkip, title, announce, finalFocus, children }: {
         <Dialog.Popup
           finalFocus={finalFocus}
           onClick={onSkip}
-          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-night transition-[opacity,scale] duration-400 ease-out-strong select-none data-ending-style:scale-105 data-ending-style:opacity-0 data-starting-style:opacity-0"
+          className="fixed inset-0 z-50 flex flex-col overflow-hidden asphalt transition-[opacity,scale] duration-400 ease-out-strong select-none data-ending-style:scale-105 data-ending-style:opacity-0 data-starting-style:opacity-0"
         >
-          <Dialog.Title className="gutter big pt-[max(1rem,env(safe-area-inset-top))] text-center text-lg text-chalk-soft lg:pt-8 lg:text-2xl">
+          <Dialog.Title className="gutter title pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 text-center text-lg lg:pt-6 lg:text-3xl">
             {title}
           </Dialog.Title>
-          <div className="relative min-h-0 flex-1">{children}</div>
+          <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
           <p role="status" className="sr-only">
             {announce}
           </p>

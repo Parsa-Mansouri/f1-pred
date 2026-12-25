@@ -5,4 +5,4 @@ export const ROW =
 export const ACTION =
   "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-center font-medium leading-tight transition-[transform,background-color] duration-150 active:scale-[0.97]";
 export const PRIMARY = "bg-chalk text-night hover:bg-chalk-soft";
-export const QUIET = "bg-white/10 text-chalk hover:bg-white/18";
+export const QUIET = "bg-chalk/10 text-chalk hover:bg-chalk/18";

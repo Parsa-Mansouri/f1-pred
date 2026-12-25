@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Category, CategoryState, SeasonBundle, WeekendBundle } from "@/lib/types";
-import { currentWeekend, mainAction } from "./model";
+import { countdownTo, currentWeekend, mainAction } from "./model";
 
 const NOW = "2027-03-20T12:00:00Z";
 const inHours = (hours: number) => new Date(Date.parse(NOW) + hours * 3_600_000).toISOString();
@@ -21,6 +21,7 @@ const weekend = (round: number, extra: Partial<WeekendBundle> = {}) =>
     id: round,
     round,
     name: `GP ${round}`,
+    location: "Monte Carlo",
     cancelled: false,
     hasSprint: false,
     sessions: [
@@ -80,7 +81,7 @@ describe("mainAction", () => {
   });
 
   it("puts votes and rulings ahead of later picks", () => {
-    expect(mainAction(season([voting, next(25)]))?.label).toBe("Vote on the big flop");
+    expect(mainAction(season([voting, next(25)]))?.label).toBe("Vote on Monaco's big flop");
     expect(mainAction(season([ruling, next(25)]))?.label).toBe("Judge Bo's bold prediction");
   });
 
@@ -90,7 +91,32 @@ describe("mainAction", () => {
 
   it("ignores a soon pick that is already locked", () => {
     const locked = weekend(2, { categories: [state("quali_top5", 2, { lockedBy: ["a"] }), state("race_top5", 30)] });
-    expect(mainAction(season([voting, locked]))?.label).toBe("Vote on the big flop");
+    expect(mainAction(season([voting, locked]))?.label).toBe("Vote on Monaco's big flop");
+  });
+
+  it("names the weekend a vote comes from", () => {
+    expect(mainAction(season([{ ...voting, location: "Silverstone" }, next(25)]))?.label).toBe("Vote on Silverstone's big flop");
+    expect(mainAction(season([{ ...voting, location: "Imola" }, next(25)]))?.label).toBe("Vote on Imola's big flop");
+  });
+});
+
+describe("countdownTo", () => {
+  const picks = (...locked: Category[]) =>
+    weekend(2, {
+      categories: [["quali_top5", 2], ["race_top5", 30]].map(([c, hours]) =>
+        state(c as Category, hours as number, { lockedBy: locked.includes(c as Category) ? ["a"] : ["b"] })),
+    });
+
+  it("counts down to this player's next open pick, past what they have locked", () => {
+    expect(countdownTo(season([picks("quali_top5")]))).toMatchObject({ state: { category: "race_top5" }, allSet: false });
+  });
+
+  it("falls back to the next deadline when nothing is left to do", () => {
+    expect(countdownTo(season([picks("quali_top5", "race_top5")]))).toMatchObject({ state: { category: "quali_top5" }, allSet: true });
+  });
+
+  it("has nothing to count once everything is closed", () => {
+    expect(countdownTo(season([weekend(1, { categories: [state("quali_top5", -1)] })]))).toBeNull();
   });
 });
 

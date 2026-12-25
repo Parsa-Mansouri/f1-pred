@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRef, useState, type ReactNode } from "react";
 import { DriverGrid } from "@/components/pick/DriverGrid";
 import { Badge, type BadgeKind } from "@/components/ui/Badge";
@@ -8,13 +9,13 @@ import { BottomBar } from "@/components/ui/BottomBar";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Countdown } from "@/components/ui/Countdown";
+import { cx } from "@/components/ui/cx";
 import { Dialog } from "@/components/ui/Dialog";
 import { Digits } from "@/components/ui/Digits";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Mark } from "@/components/ui/Mark";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Plate, type PlateProps } from "@/components/ui/Plate";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -22,21 +23,46 @@ import { Tabs } from "@/components/ui/Tabs";
 import { TextArea } from "@/components/ui/TextArea";
 import { PasswordField, TextField } from "@/components/ui/TextField";
 import { ToastProvider, useToast } from "@/components/ui/Toast";
+import { CarPic, tint } from "@/components/verdict/CarPic";
+import type { Car } from "@/components/verdict/facts";
+import { carPhoto } from "@/lib/cars/photos";
 import { constructors, drivers, entries } from "./data";
 
-/** A driver's plate fields, by id. */
-function car(id: string): Pick<PlateProps, "driver" | "team"> {
-  const entry = entries.find((e) => e.driverId === id);
+/** A driver with their team and this season's number. */
+function car(id: string): Car {
+  const entry = entries.find((e) => e.driverId === id)!;
   return {
-    driver: drivers.find((d) => d.id === id),
-    team: constructors.find((c) => c.id === entry?.constructorId),
+    driver: drivers.find((d) => d.id === id)!,
+    team: constructors.find((c) => c.id === entry.constructorId)!,
+    number: entry.carNumber,
+    quali: null,
+    result: null,
+    change: { kind: "missing" },
   };
+}
+
+/** Cars on their team's colour: the way a driver is shown everywhere. */
+function Tiles({ ids, chosen }: { ids: string[]; chosen?: string }) {
+  return (
+    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      {ids.map((id) => {
+        const c = car(id);
+        return (
+          <li key={id} className={cx("min-w-0 rounded-2xl p-3", id === chosen && "bg-chalk text-night")} style={id === chosen ? undefined : { background: tint(c.team.colour) }}>
+            <CarPic car={c} />
+            <p className="big mt-2 truncate text-xl">{c.driver.lastName}</p>
+            <p className="truncate text-sm">{c.team.shortName}</p>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 function Section({ title, raised, children }: { title: string; raised?: boolean; children: ReactNode }) {
   return (
     <Band title={title} raised={raised}>
-      <div className="flex max-w-2xl flex-col gap-3">{children}</div>
+      <div className="flex flex-col gap-3">{children}</div>
     </Band>
   );
 }
@@ -51,10 +77,10 @@ function Basics() {
         Parsa <Digits value={209} />
       </p>
       <p className="text-chalk-soft">Body text is Archivo at 1rem, and small text is never under 0.875rem.</p>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-10">
         {COLOURS.map((name) => (
           <li key={name} className="text-sm">
-            <span className={`rounded-plate mb-1 block h-12 shadow-[inset_0_0_0_1px_var(--color-rule)] ${name}`} />
+            <span className={`mb-1 block h-12 rounded-full ${name}`} />
             {name.slice(3)}
           </li>
         ))}
@@ -78,19 +104,31 @@ function Board() {
   const [shown, setShown] = useState(0);
 
   return (
-    <Section title="Plates to pick from">
-      <div className="flex flex-col gap-1">
-        {picks.map((id, i) => (
-          <Plate
-            key={i}
-            position={i + 1}
-            {...(id ? car(id) : {})}
-            onPress={() => {
-              setShown(i);
-              setSlot(i);
-            }}
-          />
-        ))}
+    <Section title="Cars to pick from">
+      <div role="group" aria-label="Race top 5" className="grid grid-cols-5 gap-2">
+        {picks.map((id, i) => {
+          const c = id ? car(id) : null;
+          const src = c && carPhoto("grid", c.team.id, c.number);
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Position ${i + 1}, ${c ? c.driver.lastName : "empty"}`}
+              onClick={() => {
+                setShown(i);
+                setSlot(i);
+              }}
+              className={cx("flex min-w-0 flex-col items-center gap-2 rounded-2xl px-1 py-3 transition-transform duration-150 active:scale-[0.98]", !c && "bg-lift-2")}
+              style={c ? { background: tint(c.team.colour) } : undefined}
+            >
+              <span className="big tabular text-2xl">{i + 1}</span>
+              <span className="grid h-40 place-items-center lg:h-64">
+                {src && <Image src={src} alt="" width={320} height={813} unoptimized className="h-full w-auto" />}
+              </span>
+              <span className="max-w-full truncate text-sm font-medium">{c ? c.driver.lastName : "Choose"}</span>
+            </button>
+          );
+        })}
       </div>
       <Button player={1} fullWidth disabled={taken.length < 5} onClick={() => setConfirm(true)}>
         {taken.length < 5 ? `Lock race top 5 (${taken.length} of 5)` : "Lock race top 5"}
@@ -106,6 +144,7 @@ function Board() {
         initialFocus={focusRef}
       >
         <DriverGrid
+          cars
           label={`Driver for position ${shown + 1}`}
           constructors={constructors}
           drivers={drivers}
@@ -138,35 +177,16 @@ function Board() {
           }, 900);
         }}
       >
-        <div className="flex flex-col gap-1">
+        <ol className="flex flex-col gap-1">
           {taken.map((id, i) => (
-            <Plate key={id} position={i + 1} size="sm" {...car(id)} />
+            <li key={id} className="flex min-w-0 items-center gap-3 rounded-lg px-3 py-1" style={{ background: tint(car(id).team.colour) }}>
+              <span className="big tabular w-5">{i + 1}</span>
+              <span className="w-20 shrink-0"><CarPic car={car(id)} /></span>
+              <span className="min-w-0 truncate font-medium">{car(id).driver.lastName}</span>
+            </li>
           ))}
-        </div>
+        </ol>
       </Dialog>
-    </Section>
-  );
-}
-
-function Plates() {
-  const long = {
-    driver: { code: "WWW", firstName: "Maximiliano-Bartholomew", lastName: "Featherstonehaugh-Vandenberghe" },
-    team: { name: "Visa Cash App Racing Bulls Formula One Team", shortName: "Racing Bulls Formula", colour: "#6C98FF" },
-  };
-  return (
-    <Section title="Plates">
-      <div className="grid gap-1">
-        <Plate position={1} state="hit" points={3} {...car("max_verstappen")} />
-        <Plate position={2} state="near" points={1} {...car("hulkenberg")} />
-        <Plate position={3} state="miss" points={0} {...car("rafael_camara")} />
-        <Plate position={4} />
-        <Plate position={5} state="sealed" />
-        <Plate position={6} state="disabled" {...car("perez")} />
-        <Plate team={car("russell").team} />
-        <Plate position={7} size="sm" {...long} />
-        <Plate team={long.team} size="lg" />
-        <Plate position={20} size="lg" state="hit" points={3} {...car("antonelli")} />
-      </div>
     </Section>
   );
 }
@@ -231,13 +251,7 @@ function Controls() {
             </Button>
           }
         >
-          <ul className="flex flex-col gap-1">
-            {drivers.map((driver) => (
-              <li key={driver.id}>
-                <Plate size="sm" {...car(driver.id)} />
-              </li>
-            ))}
-          </ul>
+          <Tiles ids={entries.map((e) => e.driverId)} />
         </Sheet>
         <div className="grid grid-cols-2 gap-2">
           <Button variant="quiet" onClick={() => toast({ title: "Vote saved" })}>
@@ -268,9 +282,9 @@ function Controls() {
         <Tabs
           label="Evidence for"
           tabs={[
-            { value: "quali", label: "Qualifying", content: <Plate position={1} {...car("leclerc")} /> },
-            { value: "sprint", label: "Sprint", content: <Plate position={1} {...car("piastri")} /> },
-            { value: "race", label: "Race", content: <Plate position={1} {...car("hamilton")} /> },
+            { value: "quali", label: "Qualifying", content: <Tiles ids={["leclerc", "norris"]} chosen="leclerc" /> },
+            { value: "sprint", label: "Sprint", content: <Tiles ids={["piastri", "antonelli"]} /> },
+            { value: "race", label: "Race", content: <Tiles ids={["hamilton", "russell"]} /> },
           ]}
         />
         <Checkbox label="Both sides of the garage flopped" description="Needed to vote for a whole team." checked={both} onCheckedChange={setBoth} />
@@ -328,11 +342,13 @@ export function Kit() {
       <main className="flex min-h-svh w-full flex-col">
         <PageHeader title="Bahrain Grand Prix" backHref="/" backLabel="Back to home" aside={<Badge kind="provisional" />} />
         <Basics />
+        <Section title="Car tiles" raised>
+          <Tiles ids={TOP5} chosen={TOP5[0]} />
+        </Section>
         <Board />
-        <Section title="Driver pad inline">
+        <Section title="Driver grid" raised>
           <InlineGrid />
         </Section>
-        <Plates />
         <Controls />
         <BottomBar note="Qualifying locks in 3 days">
           <Button variant="quiet">Evidence</Button>
@@ -366,6 +382,7 @@ function InlineGrid() {
         ]}
       />
       <DriverGrid
+        cars
         label="Flop driver"
         constructors={constructors}
         drivers={drivers}

@@ -1,31 +1,23 @@
 @import "tailwindcss";
 
-/* P22: one dark surface in three steps, white text, and two player colours that only ever mean a player. */
+/* P22: a light page, and asphalt for the picture that leads it. Inside `asphalt` the same names turn dark, so
+   every component works on both. The two player colours only ever mean a player. */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
   --color-black: #000000;
-  --color-night: #10151b;      /* the page */
-  --color-lift: #1b232c;       /* a band or panel on it */
-  --color-lift-2: #28333f;     /* a control on a panel */
-  --color-rule: #3c4956;       /* outlines, only where something needs one */
-  --color-chalk: #ffffff;
-  --color-chalk-soft: #c3ccd4;
-  --color-parsa: #5fc29f;
-  --color-parsa-deep: #48a784;
-  --color-amir: #f08a5d;
-  --color-amir-deep: #d97346;
-  --color-flop: #ff8b94;
-  --color-surprise: #f2cf63;
-
-  /* The starting grid page: asphalt, with a light ground for the cars to stand on. */
-  --color-asphalt: #434b53;
-  --color-asphalt-deep: #353c43;
-  --color-paper: #f7f9fa;
-  --color-ink: #15191d;
-  --color-ink-soft: #59636c;
-  --color-parsa-ink: #0f8a62;
-  --color-amir-ink: #d2561f;
+  --color-night: #f7f9fa;      /* the page */
+  --color-lift: #e8ecef;       /* a band or panel on it */
+  --color-lift-2: #d9dfe4;     /* a control on a panel */
+  --color-rule: #a3adb5;       /* outlines, only where something needs one */
+  --color-chalk: #15191d;      /* text */
+  --color-chalk-soft: #535e67;
+  --color-parsa: #0a7a56;
+  --color-parsa-deep: #086245;
+  --color-amir: #bd4714;
+  --color-amir-deep: #9c390f;
+  --color-flop: #b8202f;
+  --color-surprise: #7d5a00;
 
   --font-sans: var(--font-archivo), "Arial", sans-serif;
   --font-display: var(--font-archivo), "Arial", sans-serif;
@@ -36,13 +28,13 @@
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     background: var(--color-night);
     color: var(--color-chalk);
     scrollbar-gutter: stable;
     scroll-padding-bottom: 7rem; /* keeps focused fields clear of the bottom bar */
     scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+    scrollbar-color: rgb(21 25 29 / 0.3) transparent;
     -webkit-text-size-adjust: 100%;
     @media (width >= 120rem) { font-size: 112.5%; } /* everything grows a step on a big monitor */
     -webkit-tap-highlight-color: transparent;
@@ -74,6 +66,24 @@
   }
 }
 
+/* The road surface. Its text, controls and player colours are the light versions. */
+@utility asphalt {
+  --color-night: #434b53;
+  --color-lift: #353c43;
+  --color-lift-2: #59636c;
+  --color-rule: #8b959e;
+  --color-chalk: #ffffff;
+  --color-chalk-soft: #dfe4e8;
+  --color-parsa: #6fd0ad;
+  --color-parsa-deep: #58bb97;
+  --color-amir: #f59a70;
+  --color-amir-deep: #e58358;
+  --color-flop: #ffa3aa;
+  --color-surprise: #f5d778;
+  background-color: var(--color-night);
+  color: var(--color-chalk);
+}
+
 /* The space between content and the edge of the screen. */
 @utility gutter {
   padding-inline: 1.25rem;
@@ -82,7 +92,15 @@
 
 @utility tabular { font-variant-numeric: tabular-nums; }
 
-/* Titles and big numbers. Size and space carry the weight, not boldness. */
+/* Page and section titles, a little wide. */
+@utility title {
+  font-stretch: 110%;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+/* Big numbers and names. Size and space carry the weight, not boldness. */
 @utility big {
   font-stretch: 104%;
   font-weight: 560;

@@ -92,7 +92,7 @@ export function Plate({
             {driver ? driver.code : team?.shortName}
           </span>
           {showName && (
-            <span className={cx("min-w-0 truncate text-sm", !driver && "shrink-[999]", state === "hit" ? "text-white" : "text-chalk-soft")}>
+            <span className={cx("min-w-0 truncate text-sm", !driver && "shrink-[999]", state === "hit" ? "text-chalk" : "text-chalk-soft")}>
               {driver ? driver.lastName : "Both cars"}
             </span>
           )}

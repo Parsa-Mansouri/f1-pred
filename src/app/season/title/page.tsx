@@ -24,46 +24,38 @@ export default async function TitlePage() {
   const ready = title.deadlineAt !== null && entries.length > 0;
   const picking = !locked && !closed && ready;
 
+  const countdown = !closed && !title.revealed && title.deadlineAt ? (
+    <p className="flex items-baseline gap-2 text-sm text-chalk-soft">Locks in <LockCountdown
+      key={title.deadlineAt}
+      target={title.deadlineAt}
+      serverNow={season.serverNow}
+      label="Title picks lock"
+      className="text-lg text-chalk lg:text-2xl"
+    /></p>
+  ) : null;
+
   return (
     <Screen>
       <LiveRefresh waiting={!title.revealed && (locked || closed)} />
-      <PageHeader
-        title="Title picks"
-        backHref="/?view=season"
-        backLabel="Back to the season"
-        detail={picking ? "Your champions for the year." : undefined}
-        aside={
-          !closed && !title.revealed && title.deadlineAt ? (
-            <p className="flex items-baseline gap-2 text-sm text-chalk-soft">Locks in <LockCountdown
-              key={title.deadlineAt}
-              target={title.deadlineAt}
-              serverNow={season.serverNow}
-              label="Title picks lock"
-              className="text-lg text-chalk"
-            /></p>
-          ) : undefined
-        }
-      />
-
       {picking ? (
-        <TitlePicker constructors={season.constructors} drivers={season.drivers} entries={entries} player={me.slot} />
+        <TitlePicker constructors={season.constructors} drivers={season.drivers} entries={entries} player={me.slot} countdown={countdown} />
       ) : !locked && !closed ? (
-        <EmptyState title="Not open yet">Title picks open once the calendar and drivers for the season are in.</EmptyState>
-      ) : (
         <>
-          {(!locked || !title.revealed) && (
-            <div className="gutter pb-3">
-              {!locked ? (
-                <Notice title="You missed the deadline">Title picks are closed, so there are no title points for you this season.</Notice>
-              ) : (
-                <Notice title="Your picks are locked">
-                  {them.name}&apos;s stay hidden until they lock too, or the deadline passes.
-                </Notice>
-              )}
-            </div>
-          )}
-          <TitleBoard season={season} />
+          <PageHeader title="Title picks" backHref="/?view=season" backLabel="Back to the season" aside={countdown} />
+          <EmptyState title="Not open yet">Title picks open once the calendar and drivers for the season are in.</EmptyState>
         </>
+      ) : (
+        <TitleBoard
+          season={season}
+          countdown={countdown}
+          notice={
+            !locked ? (
+              <Notice title="You missed the deadline">Title picks are closed, so there are no title points for you this season.</Notice>
+            ) : !title.revealed ? (
+              <Notice title="Your picks are locked">{them.name}&apos;s stay hidden until they lock too, or the deadline passes.</Notice>
+            ) : null
+          }
+        />
       )}
     </Screen>
   );

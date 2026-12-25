@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx } from "@/components/ui/cx";
 import type { Player, PickTarget, VoteTarget } from "@/lib/types";
+import { CarPic, tint } from "./CarPic";
 import { teamCars, type Car } from "./facts";
 import { Movement, movementWords } from "./Movement";
 
@@ -26,7 +27,7 @@ export interface ClaimData {
   nameOf: (target: PickTarget | VoteTarget) => string;
 }
 
-const EVIDENCE = "inline-flex min-h-11 items-center self-start text-sm underline decoration-current/40 underline-offset-4 hover:decoration-current";
+const EVIDENCE = "inline-flex min-h-11 items-center text-sm underline decoration-current/40 underline-offset-4 hover:decoration-current lg:text-base";
 
 export function evidenceHref(base: string, target: PickTarget | VoteTarget | null) {
   if (target?.type === "driver") return `${base}/evidence?driver=${target.driverId}`;
@@ -34,52 +35,70 @@ export function evidenceHref(base: string, target: PickTarget | VoteTarget | nul
   return null;
 }
 
-/** Who someone named, with what happened to them in the race. */
-export function Claim({ target, data, empty, lead }: {
+/**
+ * Who someone named, with their car and what happened to it in the race. On the road it stands in a
+ * painted grid box; on paper it is a tile in the team's colour, or bare where the surface already has one.
+ */
+export function Claim({ target, data, empty, look }: {
   target: PickTarget | VoteTarget | null;
   data: ClaimData;
   /** Said when there is nobody to show: "No pick", or "Hidden". */
   empty?: string;
-  /** The one agreed answer, drawn bigger. */
-  lead?: boolean;
+  look: "road" | "tile" | "bare";
 }) {
+  const road = look === "road";
   const car = target?.type === "driver" ? data.cars.find((c) => c.driver.id === target.driverId) : undefined;
   const pair = target?.type === "team" ? teamCars(data.cars, target.constructorId) : [];
+  const shown = car ? [car] : pair;
   const href = evidenceHref(data.base, target);
   const incident = car && data.incidentOf(car.driver.id);
-  const title = cx("big wrap-break-word", lead ? "text-4xl lg:text-6xl" : "text-[1.6rem] sm:text-3xl lg:text-4xl");
+  const size = road ? "text-[1.6rem] sm:text-4xl lg:text-[clamp(2.5rem,min(4.6vw,7svh),7rem)]" : "text-2xl lg:text-5xl";
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      {car ? (
-        <>
-          <p className="truncate text-sm text-chalk-soft">{car.driver.firstName}</p>
-          <p className={title}>{car.driver.lastName}</p>
-          <p className="mt-2 flex items-center gap-2 text-sm text-chalk-soft">
-            <span aria-hidden className="h-1.5 w-6 shrink-0 rounded-full" style={{ background: car.team.colour }} />
-            <span className="min-w-0 truncate">{car.team.shortName}</span>
-          </p>
-          <Movement car={car} field={data.field} className="mt-4" />
-          <p className={cx("mt-1", lead && "lg:text-lg")}>{movementWords(car)}</p>
-          {incident && <p className="mt-1 text-sm wrap-break-word text-chalk-soft">{incident}</p>}
-        </>
-      ) : target ? (
-        <>
-          <p className="text-sm text-chalk-soft">{target.type === "team" ? "Both cars" : " "}</p>
-          <p className={target.type === "other" ? "big text-xl wrap-break-word lg:text-2xl" : title}>{data.nameOf(target)}</p>
-          {pair.map((c) => (
-            <div key={c.driver.id} className="mt-3">
-              <p className="text-sm">{c.driver.lastName}</p>
-              <Movement car={c} field={data.field} className="mt-1" />
-              <p className="text-sm text-chalk-soft">{movementWords(c)}</p>
-            </div>
-          ))}
-          {target.type === "other" && <p className="mt-2 text-sm text-chalk-soft">Judged with the bold calls.</p>}
-        </>
+    <div
+      className={cx("flex min-w-0 flex-1 flex-col", road ? "items-center text-center" : look === "tile" && "rounded-2xl p-3 lg:p-6", look === "tile" && !shown.length && "bg-lift-2")}
+      style={look === "tile" && shown[0] ? { background: tint(shown[0].team.colour) } : undefined}
+    >
+      <div className={cx("relative w-full", road && "max-w-[46rem] px-[4%] pt-3 lg:max-w-[min(56rem,62svh)] lg:pt-2")}>
+        {/* The front of a painted grid box. */}
+        {road && <span aria-hidden className="absolute inset-x-0 top-0 h-5 border-3 border-b-0 border-chalk/55 lg:h-10 lg:border-4 lg:border-b-0" />}
+        {shown.length ? (
+          <div className={cx("grid", pair.length > 1 && "grid-cols-2")}>
+            {shown.map((c) => <CarPic key={c.driver.id} car={c} eager={road} />)}
+          </div>
+        ) : (
+          <span aria-hidden className={cx("big grid aspect-[9/4] w-full place-items-center text-5xl lg:text-8xl", road ? "text-chalk/45" : "text-chalk/30")}>
+            {target ? "" : "?"}
+          </span>
+        )}
+      </div>
+      {car && <p className="mt-1 max-w-full truncate text-sm text-chalk-soft lg:text-base">{car.driver.firstName}, {car.team.shortName}</p>}
+      {target ? (
+        <p className={cx("big max-w-full wrap-break-word", target.type === "other" ? "mt-2 text-xl lg:text-3xl" : size, !car && "mt-2")}>
+          {car ? car.driver.lastName : data.nameOf(target)}
+        </p>
       ) : (
-        <p className="big pt-5 text-2xl text-chalk-soft">{empty}</p>
+        <p className="big mt-2 max-w-full text-xl text-chalk-soft lg:text-3xl">{empty}</p>
       )}
-      {href && <Link href={href} className={cx(EVIDENCE, "mt-auto")}>See the evidence</Link>}
+      {car && (
+        <>
+          <p className="mt-1 text-sm lg:text-lg">{movementWords(car)}</p>
+          <Movement car={car} field={data.field} className="mt-2 w-full max-w-md" />
+          {incident && <p className="mt-1 max-w-[40ch] text-sm wrap-break-word text-chalk-soft max-sm:hidden lg:[@media(height<60rem)]:hidden">{incident}</p>}
+        </>
+      )}
+      {pair.length > 0 && (
+        <ul className="mt-2 grid w-full gap-2 text-sm sm:grid-cols-2">
+          {pair.map((c) => (
+            <li key={c.driver.id} className="min-w-0">
+              <span className="font-medium">{c.driver.lastName}</span>
+              <span className="block text-chalk-soft">{movementWords(c)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {target?.type === "other" && <p className="mt-2 text-sm text-chalk-soft">Judged with the bold calls.</p>}
+      {href && <Link href={href} className={cx(EVIDENCE, "mt-auto", road ? "self-center" : "self-start")}>See the evidence</Link>}
     </div>
   );
 }

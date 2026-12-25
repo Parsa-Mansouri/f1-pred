@@ -8,7 +8,7 @@ import type { Player, Slot } from "@/lib/types";
 export const FILL: Record<Slot, string> = { 1: "bg-parsa", 2: "bg-amir" };
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-2xl bg-night/72 p-4 lg:p-5", className)}>{children}</div>;
+  return <div className={cx("rounded-2xl bg-night/88 p-4 lg:p-5", className)}>{children}</div>;
 }
 
 /** The one main button of a view. */
@@ -16,7 +16,7 @@ export function Go({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className="flex min-h-11 items-center justify-center rounded-full bg-white px-4 text-center text-[0.95rem] font-medium text-night transition-[transform,background-color] duration-150 hover:bg-pit-deep active:scale-[0.98]"
+      className="flex min-h-11 items-center justify-center rounded-full bg-chalk px-4 py-1.5 text-center leading-tight text-[0.95rem] font-medium text-night transition-[transform,background-color] duration-150 hover:bg-chalk-soft active:scale-[0.98]"
     >
       {children}
     </Link>
@@ -57,7 +57,7 @@ export function PickList({ rows, players }: { rows: PickRow[]; players: Player[]
               <th scope="row" className="text-left font-normal">{row.label}</th>
               {row.locked.map((locked, i) => (
                 <td key={players[i].id}>
-                  <span className={cx("mx-auto grid size-4.5 place-items-center rounded-full", locked ? FILL[players[i].slot] : "shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.4)]")}>
+                  <span className={cx("mx-auto grid size-4.5 place-items-center rounded-full", locked ? FILL[players[i].slot] : "shadow-[inset_0_0_0_1.5px_var(--color-rule)]")}>
                     {locked && <svg aria-hidden viewBox="0 0 16 16" className="size-3 fill-none stroke-night stroke-[2.6] [stroke-linecap:round] [stroke-linejoin:round]"><path d="m4 8.4 2.7 2.7L12 5.4" /></svg>}
                     <span className="sr-only">{locked ? "Locked" : "Still open"}</span>
                   </span>

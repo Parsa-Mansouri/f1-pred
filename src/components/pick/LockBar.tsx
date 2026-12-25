@@ -85,17 +85,17 @@ export function LockBar({ player, label, ready, note, locker, confirmTitle, summ
   return (
     <>
       {/* In thumb reach on a phone; on a wide screen it sits under the picks it locks. */}
-      <div className={cx("sticky bottom-0 z-30 mt-auto px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:mt-0 lg:px-0", onGrid ? "bg-asphalt lg:p-0" : "bg-night lg:pt-4 lg:pb-8")}>
+      <div className={cx("sticky bottom-0 z-30 mt-auto px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:mt-0 lg:px-0", onGrid ? "asphalt lg:p-0" : "bg-night lg:pt-4 lg:pb-8")}>
         <p className={cx("min-h-5 pb-1 text-center text-sm", onGrid ? "text-chalk lg:pb-2 lg:text-base" : "text-chalk-soft")}>
           {online ? (
             // A long name gives way, never the words around it.
-            <span className="flex justify-center gap-1">
+            <span className={cx("flex justify-center gap-1", onGrid && "lg:flex-wrap")}>
               <span className="min-w-0 truncate">{note}</span>
               {locker && (
-                <>
+                <span className="flex min-w-0 gap-1">
                   <span className="min-w-0 truncate">{locker}</span>
                   <span className="shrink-0">has locked.</span>
-                </>
+                </span>
               )}
             </span>
           ) : (
@@ -106,7 +106,7 @@ export function LockBar({ player, label, ready, note, locker, confirmTitle, summ
           player={player}
           size="lg"
           fullWidth
-          className={cx(onGrid && "lg:min-h-14", onGrid && (!ready || !online) && "bg-asphalt-deep text-chalk")}
+          className={cx(onGrid && "lg:min-h-14", onGrid && (!ready || !online) && "bg-lift text-chalk")}
           disabled={!ready || !online}
           onClick={() => {
             setError(null);
