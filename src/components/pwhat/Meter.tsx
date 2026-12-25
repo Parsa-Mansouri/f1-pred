@@ -31,8 +31,8 @@ export function Meter({ clock, stepped }: { clock: RollClock | null; stepped: bo
       <span aria-hidden className="display text-right text-6xl leading-none" data-testid="seconds">
         <Digits value={shown} />
       </span>
-      <span aria-hidden className="col-span-2 block h-2.5 overflow-hidden rounded-full bg-slot">
-        <span ref={bar} className="block size-full origin-left bg-ink" style={clock ? undefined : { transform: "scaleX(1)" }} />
+      <span aria-hidden className="col-span-2 block h-2.5 overflow-hidden rounded-full bg-lift-2">
+        <span ref={bar} className="block size-full origin-left bg-chalk" style={clock ? undefined : { transform: "scaleX(1)" }} />
       </span>
     </>
   );

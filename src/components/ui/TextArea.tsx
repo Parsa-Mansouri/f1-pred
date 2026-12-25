@@ -39,10 +39,10 @@ export function TextArea({ label, value, onValueChange, maxLength, error, hint, 
               {error}
             </Field.Error>
           ) : (
-            hint && <Field.Description className="text-ink-soft">{hint}</Field.Description>
+            hint && <Field.Description className="text-chalk-soft">{hint}</Field.Description>
           )}
         </span>
-        <span id={counter} className="tabular shrink-0 text-ink-soft">
+        <span id={counter} className="tabular shrink-0 text-chalk-soft">
           {value.length}/{maxLength}
           <span className="sr-only"> characters</span>
         </span>

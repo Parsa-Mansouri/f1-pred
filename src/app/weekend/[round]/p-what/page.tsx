@@ -25,7 +25,7 @@ export default async function PWhatPage({ params }: PageProps<"/weekend/[round]/
           {state ? "This race was cancelled, so nobody scores for it." : "P-What opens once this weekend has a race time."}
         </EmptyState>
         <BottomBar>
-          <Link href={back} className="rounded-plate inline-flex min-h-14 items-center justify-center bg-ink px-5 font-bold text-white">
+          <Link href={back} className="rounded-plate inline-flex min-h-14 items-center justify-center bg-chalk px-5 font-bold text-night">
             Back to the weekend
           </Link>
         </BottomBar>
@@ -61,7 +61,7 @@ export default async function PWhatPage({ params }: PageProps<"/weekend/[round]/
             target={state.deadlineAt}
             serverNow={season.serverNow}
             label="P-What locks"
-            className="text-xl text-ink"
+            className="text-xl text-chalk"
           />
         }
         comparison={scores ? <Compare season={season} weekend={weekend} scores={scores.players} /> : null}

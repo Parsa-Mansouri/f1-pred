@@ -19,13 +19,13 @@ export interface ButtonProps extends Omit<ComponentProps<typeof BaseButton>, "cl
 }
 
 const LOOK: Record<ButtonVariant, string> = {
-  primary: "bg-ink text-white hover:bg-ink-soft",
-  quiet: "bg-white text-ink shadow-[inset_0_0_0_1px_var(--color-edge)] hover:bg-slot",
-  danger: "bg-flop text-white hover:brightness-90",
+  primary: "bg-chalk text-night hover:bg-chalk-soft",
+  quiet: "bg-white/10 text-chalk hover:bg-white/18",
+  danger: "bg-flop text-night hover:brightness-90",
 };
 const PLAYER: Record<Slot, string> = {
-  1: "bg-cobalt text-white hover:bg-cobalt-deep",
-  2: "bg-marigold text-ink hover:bg-marigold-deep",
+  1: "bg-parsa text-night hover:bg-parsa-deep",
+  2: "bg-amir text-night hover:bg-amir-deep",
 };
 
 export function Button({
@@ -48,12 +48,12 @@ export function Button({
       focusableWhenDisabled={loading}
       aria-busy={loading || undefined}
       className={cx(
-        "rounded-plate relative inline-flex min-w-0 select-none items-center justify-center px-5 text-center font-bold leading-tight",
-        "ease-out-strong transition-transform duration-100 active:scale-[0.97] data-disabled:active:scale-100",
-        size === "lg" ? "min-h-14 text-lg" : "min-h-12 text-base",
+        "rounded-full relative inline-flex min-w-0 select-none items-center justify-center px-5 text-center font-medium leading-tight",
+        "ease-out-strong transition-[transform,background-color] duration-150 active:scale-[0.97] data-disabled:active:scale-100",
+        size === "lg" ? "min-h-12 text-[1.05rem]" : "min-h-11 text-base",
         fullWidth && "w-full",
         disabled && !loading
-          ? "cursor-default! bg-slot text-ink-soft"
+          ? "cursor-default! bg-lift-2 text-chalk-soft"
           : player && variant === "primary"
             ? PLAYER[player]
             : LOOK[variant],

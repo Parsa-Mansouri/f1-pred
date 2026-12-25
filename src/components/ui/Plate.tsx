@@ -26,14 +26,14 @@ const HEIGHT: Record<PlateSize, string> = { sm: "h-11", md: "h-12", lg: "h-16" }
 const CODE: Record<PlateSize, string> = { sm: "text-xl", md: "text-2xl", lg: "text-4xl" };
 
 const SURFACE: Record<PlateState, string> = {
-  filled: "bg-white text-ink shadow-[inset_0_0_0_1px_var(--color-edge)]",
-  empty: "bg-slot text-ink-soft shadow-[inset_0_2px_3px_rgb(20_22_31/0.14)]",
+  filled: "bg-lift text-chalk shadow-[inset_0_0_0_1px_var(--color-rule)]",
+  empty: "bg-lift-2 text-chalk-soft shadow-[inset_0_2px_3px_rgb(20_22_31/0.14)]",
   sealed:
-    "bg-[repeating-linear-gradient(135deg,var(--color-slot)_0_6px,var(--color-board)_6px_12px)] text-ink shadow-[inset_0_0_0_1px_var(--color-edge)]",
-  disabled: "bg-slot text-ink-soft",
-  hit: "bg-ink text-white",
-  near: "bg-white text-ink shadow-[inset_0_0_0_3px_var(--color-ink)]",
-  miss: "bg-board text-ink-soft shadow-[inset_0_0_0_1px_var(--color-edge)]",
+    "bg-[repeating-linear-gradient(135deg,var(--color-lift-2)_0_6px,var(--color-night)_6px_12px)] text-chalk shadow-[inset_0_0_0_1px_var(--color-rule)]",
+  disabled: "bg-lift-2 text-chalk-soft",
+  hit: "bg-chalk text-night",
+  near: "bg-lift text-chalk shadow-[inset_0_0_0_3px_var(--color-chalk)]",
+  miss: "bg-night text-chalk-soft shadow-[inset_0_0_0_1px_var(--color-rule)]",
 };
 
 const OUTCOME: Partial<Record<PlateState, string>> = { hit: "exact", near: "close", miss: "missed" };
@@ -86,13 +86,13 @@ export function Plate({
         <>
           <span
             className="h-[62%] w-1.5 shrink-0 rounded-full"
-            style={{ background: team?.colour ?? "var(--color-edge)" }}
+            style={{ background: team?.colour ?? "var(--color-rule)" }}
           />
           <span className={cx("display shrink-0", CODE[size], !driver && "min-w-0 shrink! truncate")}>
             {driver ? driver.code : team?.shortName}
           </span>
           {showName && (
-            <span className={cx("min-w-0 truncate text-sm", !driver && "shrink-[999]", state === "hit" ? "text-white" : "text-ink-soft")}>
+            <span className={cx("min-w-0 truncate text-sm", !driver && "shrink-[999]", state === "hit" ? "text-white" : "text-chalk-soft")}>
               {driver ? driver.lastName : "Both cars"}
             </span>
           )}

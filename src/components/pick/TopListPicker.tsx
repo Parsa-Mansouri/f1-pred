@@ -139,7 +139,7 @@ export function TopListPicker({ weekendId, category, size, player, draft, constr
                 key={i}
                 className={cx(
                   "rounded-plate grid h-9 min-w-0 flex-1 place-items-center",
-                  i === at ? "bg-ink text-white" : isEmpty(id) ? "bg-slot text-ink-soft" : "bg-white text-ink shadow-[inset_0_0_0_1px_var(--color-edge)]",
+                  i === at ? "bg-chalk text-night" : isEmpty(id) ? "bg-lift-2 text-chalk-soft" : "bg-lift text-chalk shadow-[inset_0_0_0_1px_var(--color-rule)]",
                 )}
               >
                 <span aria-hidden className="display text-lg">
@@ -226,7 +226,7 @@ function SlotRow({ id, index, size, list, driver, team, onOpen, onMove }: {
         onClick={() => onMove(by)}
         className={cx(
           "rounded-plate grid h-12 w-11 shrink-0 place-items-center",
-          stuck ? "cursor-default! text-edge opacity-50" : "text-ink active:bg-slot",
+          stuck ? "cursor-default! text-chalk-soft opacity-50" : "text-chalk active:bg-lift-2",
         )}
       >
         <svg aria-hidden viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -246,7 +246,7 @@ function SlotRow({ id, index, size, list, driver, team, onOpen, onMove }: {
       dragElastic={0.12}
       transition={SPRING}
       whileDrag={{ scale: 1.03 }}
-      className="relative flex h-12 items-center gap-1 bg-board select-none"
+      className="relative flex h-12 items-center gap-1 bg-night select-none"
     >
       {driver ? (
         <>
@@ -256,7 +256,7 @@ function SlotRow({ id, index, size, list, driver, team, onOpen, onMove }: {
               event.preventDefault();
               controls.start(event);
             }}
-            className="rounded-plate -ml-3 grid h-12 w-11 shrink-0 cursor-grab pl-3 touch-none place-items-center text-ink-soft active:cursor-grabbing active:bg-slot"
+            className="rounded-plate -ml-3 grid h-12 w-11 shrink-0 cursor-grab pl-3 touch-none place-items-center text-chalk-soft active:cursor-grabbing active:bg-lift-2"
           >
             <svg viewBox="0 0 20 20" className="size-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M4 7h12M4 13h12" />
@@ -282,7 +282,7 @@ function SlotRow({ id, index, size, list, driver, team, onOpen, onMove }: {
           data-open
           onClick={onOpen}
           aria-label={`Position ${index + 1}, empty. Choose a driver`}
-          className="rounded-plate ease-out-strong flex h-12 min-w-0 flex-1 items-center bg-slot px-3 text-sm font-semibold text-ink-soft shadow-[inset_0_2px_3px_rgb(20_22_31/0.14)] transition-transform duration-100 active:scale-[0.98]"
+          className="rounded-plate ease-out-strong flex h-12 min-w-0 flex-1 items-center bg-lift-2 px-3 text-sm font-semibold text-chalk-soft shadow-[inset_0_2px_3px_rgb(20_22_31/0.14)] transition-transform duration-100 active:scale-[0.98]"
         >
           Choose a driver
         </button>

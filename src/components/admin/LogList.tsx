@@ -82,7 +82,7 @@ export function LogList({ rows, season }: { rows: AuditRow[]; season: SeasonBund
             text = `${who} made a change (${row.action.replace(/_/g, " ")}).`;
         }
         return (
-          <li key={row.id} className="rounded-plate bg-white p-3 shadow-[inset_0_0_0_1px_var(--color-edge)] wrap-break-word">
+          <li key={row.id} className="rounded-plate bg-lift p-3 shadow-[inset_0_0_0_1px_var(--color-rule)] wrap-break-word">
             <p>
               {text}
               {row.action === "set_session" && d.cancelled == null && d.startsAt && (
@@ -97,7 +97,7 @@ export function LogList({ rows, season }: { rows: AuditRow[]; season: SeasonBund
                   `${driver(r.driverId)}: ${r.position ? `P${r.position}` : "no position"}, ${STATUS[r.status]}${r.grid ? `, grid ${r.grid}` : ""}`)}
               />
             )}
-            <p className="pt-1 text-sm text-ink-soft">
+            <p className="pt-1 text-sm text-chalk-soft">
               <LocalTime iso={row.at} />
             </p>
           </li>

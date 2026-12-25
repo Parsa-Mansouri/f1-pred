@@ -303,7 +303,7 @@ export function PWhatGame({
         {announcer}
         <Slots slots={slots} plateRef={plateRef} />
         <div className="grid grid-cols-[1fr_auto] items-end gap-x-3 px-4 pt-1">
-          <p className={`col-span-2 h-5 truncate text-sm ${problem ? "font-bold text-flop" : "text-ink-soft"}`}>
+          <p className={`col-span-2 h-5 truncate text-sm ${problem ? "font-bold text-flop" : "text-chalk-soft"}`}>
             {problem ?? (picked ? `Sending ${driverById.get(picked)?.lastName}` : active ? "Who finishes here?" : "Rolling")}
           </p>
           <span>
@@ -400,7 +400,7 @@ export function PWhatGame({
                 </p>
               </>
             )}
-            {canStart && <p className="flex items-baseline gap-2 text-sm text-ink-soft">Locks in {lockTimer}</p>}
+            {canStart && <p className="flex items-baseline gap-2 text-sm text-chalk-soft">Locks in {lockTimer}</p>}
           </div>
         </>
       )}
@@ -423,7 +423,7 @@ export function PWhatGame({
           <BottomBar>
             <Link
               href={backHref}
-              className="rounded-plate inline-flex min-h-14 items-center justify-center bg-ink px-5 text-lg font-bold text-white transition-transform duration-100 active:scale-[0.97]"
+              className="rounded-plate inline-flex min-h-14 items-center justify-center bg-chalk px-5 text-lg font-bold text-night transition-transform duration-100 active:scale-[0.97]"
             >
               Back to the weekend
             </Link>

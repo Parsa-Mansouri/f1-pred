@@ -12,12 +12,12 @@ export interface BadgeProps {
 
 // Told apart by words and line style, so they read on either player's half.
 const KIND: Record<BadgeKind, { text: string; look: string }> = {
-  provisional: { text: "Provisional", look: "border-dashed border-ink bg-white text-ink" },
-  changed: { text: "Changed after penalty", look: "border-ink border-2 bg-white text-ink" },
-  overridden: { text: "Overridden", look: "border-ink bg-slot text-ink" },
-  locked: { text: "Locked", look: "border-ink bg-ink text-white" },
-  missed: { text: "Missed", look: "border-edge bg-slot text-ink-soft" },
-  cancelled: { text: "Cancelled", look: "border-edge bg-slot text-ink-soft" },
+  provisional: { text: "Provisional", look: "border-dashed border-chalk bg-lift text-chalk" },
+  changed: { text: "Changed after penalty", look: "border-chalk border-2 bg-lift text-chalk" },
+  overridden: { text: "Overridden", look: "border-chalk bg-lift-2 text-chalk" },
+  locked: { text: "Locked", look: "border-chalk bg-chalk text-night" },
+  missed: { text: "Missed", look: "border-rule bg-lift-2 text-chalk-soft" },
+  cancelled: { text: "Cancelled", look: "border-rule bg-lift-2 text-chalk-soft" },
 };
 
 export function Badge({ kind, children }: BadgeProps) {

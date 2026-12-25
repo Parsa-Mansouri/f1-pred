@@ -25,7 +25,7 @@ export function ScoreBand({ players, scores, children }: {
   return (
     <>
       <Seam left={left} right={right} scores={[totals[0], totals[1]]} />
-      <div className="gutter bg-ink py-3 text-white lg:py-5">{children}</div>
+      <div className="gutter bg-chalk py-3 text-night lg:py-5">{children}</div>
     </>
   );
 }

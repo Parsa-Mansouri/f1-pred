@@ -49,14 +49,14 @@ export function Dialog({
           <AlertDialog.Portal keepMounted>
             <AlertDialog.Backdrop
               render={<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={FADE} />}
-              className="fixed inset-0 z-40 bg-ink/60"
+              className="fixed inset-0 z-40 bg-black/60"
             />
             <AlertDialog.Popup
               render={<motion.div initial={hidden} animate={shown} exit={hidden} transition={reduced ? FADE : SPRING} />}
-              className="rounded-plate fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100svh-2rem)] w-[min(24rem,calc(100%-2rem))] flex-col gap-4 overflow-y-auto overscroll-contain bg-white p-5 wrap-break-word"
+              className="rounded-3xl fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100svh-2rem)] w-[min(24rem,calc(100%-2rem))] flex-col gap-4 overflow-y-auto overscroll-contain bg-lift p-6 wrap-break-word"
             >
-              <AlertDialog.Title className="display text-3xl">{title}</AlertDialog.Title>
-              {description && <AlertDialog.Description className="text-ink-soft">{description}</AlertDialog.Description>}
+              <AlertDialog.Title className="big text-2xl">{title}</AlertDialog.Title>
+              {description && <AlertDialog.Description className="text-chalk-soft">{description}</AlertDialog.Description>}
               {children}
               <div className="grid grid-cols-2 gap-2">
                 <AlertDialog.Close render={<Button variant="quiet" disabled={loading} />}>{cancelLabel}</AlertDialog.Close>

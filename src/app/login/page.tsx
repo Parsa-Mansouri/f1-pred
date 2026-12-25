@@ -16,11 +16,11 @@ export default function LoginPage() {
       <div className="flex flex-1 flex-col lg:grid">
         <h1 className="grid grid-cols-2 lg:[grid-area:1/1]">
           <span className="sr-only">P22 with Parsa and Amir</span>
-          <span aria-hidden className={cx(HALF, "items-end border-cobalt-deep bg-cobalt text-right text-white")}>
+          <span aria-hidden className={cx(HALF, "items-end border-parsa-deep bg-parsa text-right text-night")}>
             <span className={MARK}>P</span>
             <span className={NAMES}>with Parsa</span>
           </span>
-          <span aria-hidden className={cx(HALF, "items-start border-marigold-deep bg-marigold text-ink")}>
+          <span aria-hidden className={cx(HALF, "items-start border-amir-deep bg-amir text-night")}>
             <span className={MARK}>22</span>
             <span className={NAMES}>and Amir</span>
           </span>

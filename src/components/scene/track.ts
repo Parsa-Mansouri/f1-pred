@@ -1,6 +1,12 @@
 /** Track data from scripts/build-tracks.mjs. x is east, y is up, z is south; the right-hand side is positive. */
 export interface TrackData {
   length: number;
+  /** The point on the finish line. */
+  start: number;
+  /** Metres free on the left and on the right before another part of the track is closer. */
+  room: number[][];
+  /** Where the track passes over itself. */
+  bridge?: number;
   /** x, y, z of the centre line, one point about every four metres. */
   centre: number[];
   /** How far right of the centre the racing line runs. */
@@ -43,6 +49,16 @@ export class Track {
     const c = this.data.centre;
     return [c[k * 3] - this.dir[k * 2 + 1] * o, c[k * 3 + 1], c[k * 3 + 2] + this.dir[k * 2] * o];
   }
+
+  /** How far right the racing line runs after `s` metres. */
+  line(s: number) {
+    const f = s / this.step, i = Math.floor(f), t = f - i, u = t * t * (3 - 2 * t), l = this.data.line;
+    return l[this.wrap(i)] + (l[this.wrap(i + 1)] - l[this.wrap(i)]) * u;
+  }
+
+  /** An offset kept clear of other parts of the track. */
+  clear(i: number, offset: number) { return Math.sign(offset) * Math.min(Math.abs(offset), Math.max(ROAD, this.data.room[offset < 0 ? 0 : 1][this.wrap(i)])); }
+  free(i: number, side: number) { return this.data.room[side < 0 ? 0 : 1][this.wrap(i)]; }
 
   /** Where the car is after `s` metres, on the racing line or at a fixed offset. */
   at(s: number, offset?: number): Spot {

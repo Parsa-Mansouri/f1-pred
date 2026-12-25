@@ -24,7 +24,7 @@ export function Compare({ season, weekend, scores }: {
     <div className="flex flex-col gap-4 px-4">
       <div aria-hidden className="grid grid-cols-2 gap-1">
         {players.map((p) => (
-          <p key={p.id} className={cx("truncate px-3 py-2 font-bold", p.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink")}>
+          <p key={p.id} className={cx("truncate px-3 py-2 font-bold", p.slot === 1 ? "bg-parsa text-night" : "bg-amir text-night")}>
             {p.name}
           </p>
         ))}
@@ -41,7 +41,7 @@ export function Compare({ season, weekend, scores }: {
               <span className="display text-3xl">
                 {position ? `P${position}` : `Roll ${rollNo}`}
               </span>
-              <span className="text-sm text-ink-soft">
+              <span className="text-sm text-chalk-soft">
                 {isVoid
                   ? `Void: nobody was classified P${position}`
                   : actualDriver
@@ -69,7 +69,7 @@ export function Compare({ season, weekend, scores }: {
                         showName={!scored}
                       />
                     ) : (
-                      <span className="rounded-plate grid h-12 place-items-center bg-slot text-sm text-ink-soft">{position ? "Missed" : "Not played"}</span>
+                      <span className="rounded-plate grid h-12 place-items-center bg-lift-2 text-sm text-chalk-soft">{position ? "Missed" : "Not played"}</span>
                     )}
                   </div>
                 );

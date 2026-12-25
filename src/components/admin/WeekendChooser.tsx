@@ -13,14 +13,14 @@ export function WeekendChooser({ weekends }: { weekends: { round: number; name: 
     <BottomBar>
       <Button size="lg" onClick={() => setOpen(true)}>Choose a weekend</Button>
       <Sheet open={open} onOpenChange={setOpen} title="Choose a weekend">
-        {weekends.length === 0 && <p className="text-ink-soft">The calendar hasn&apos;t been fetched yet.</p>}
+        {weekends.length === 0 && <p className="text-chalk-soft">The calendar hasn&apos;t been fetched yet.</p>}
         <ul className="flex flex-col gap-1.5">
           {weekends.map((w) => (
             <li key={w.round}>
               <Link href={`/admin/weekend/${w.round}`} className={ROW} onClick={() => setOpen(false)}>
                 <span className="display w-8 shrink-0 text-center text-2xl">{w.round}</span>
                 <span className="min-w-0 flex-1 font-semibold wrap-break-word">{w.name}</span>
-                {w.cancelled && <span className="text-sm text-ink-soft">Cancelled</span>}
+                {w.cancelled && <span className="text-sm text-chalk-soft">Cancelled</span>}
               </Link>
             </li>
           ))}

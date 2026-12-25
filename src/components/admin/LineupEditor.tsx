@@ -17,7 +17,7 @@ const slug = (text: string) =>
 
 const choice = (on: boolean) =>
   cx("rounded-plate min-h-11 min-w-0 px-2 py-1 text-sm font-semibold leading-tight wrap-break-word",
-    on ? "bg-ink text-white" : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]");
+    on ? "bg-chalk text-night" : "bg-lift shadow-[inset_0_0_0_1px_var(--color-rule)]");
 
 export function LineupEditor({ weekendId, weekendName, entries, drivers, constructors, withResults }: {
   weekendId: number;
@@ -90,7 +90,7 @@ export function LineupEditor({ weekendId, weekendName, entries, drivers, constru
           return (
             <section key={c.id} aria-labelledby={`team-${c.id}`}>
               <h2 id={`team-${c.id}`} className="pb-1 font-bold wrap-break-word">{c.name}</h2>
-              {members.length === 0 && <p className="text-sm text-ink-soft">No drivers entered.</p>}
+              {members.length === 0 && <p className="text-sm text-chalk-soft">No drivers entered.</p>}
               <ul className="flex flex-col gap-1.5">
                 {members.map((e) => (
                   <li key={e.driverId}>
@@ -99,7 +99,7 @@ export function LineupEditor({ weekendId, weekendName, entries, drivers, constru
                       <span aria-hidden className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: c.colour }} />
                       <span className="display shrink-0 text-xl">{driverOf(e.driverId)?.code}</span>
                       <span className="min-w-0 flex-1 truncate">{nameOf(e.driverId)}</span>
-                      <span className="shrink-0 text-sm text-ink-soft">Change</span>
+                      <span className="shrink-0 text-sm text-chalk-soft">Change</span>
                     </button>
                   </li>
                 ))}
@@ -142,7 +142,7 @@ export function LineupEditor({ weekendId, weekendName, entries, drivers, constru
       >
         <div className="flex flex-col gap-4">
           {target && withResults.includes(target.driverId) && (
-            <p className="text-sm text-ink-soft">
+            <p className="text-sm text-chalk-soft">
               {nameOf(target.driverId)} already has a result this weekend, so they can&apos;t be taken off.
             </p>
           )}
@@ -159,7 +159,7 @@ export function LineupEditor({ weekendId, weekendName, entries, drivers, constru
             <>
               <div role="group" aria-label="Driver coming in">
                 <p className="pb-1 text-sm font-semibold">Driver coming in</p>
-                {free.length === 0 && <p className="text-sm text-ink-soft">Everyone in the database is already entered.</p>}
+                {free.length === 0 && <p className="text-sm text-chalk-soft">Everyone in the database is already entered.</p>}
                 <div className="grid grid-cols-2 gap-1">
                   {free.map((d) => (
                     <button key={d.id} type="button" aria-pressed={incoming === d.id} className={choice(incoming === d.id)} onClick={() => setIncoming(d.id)}>

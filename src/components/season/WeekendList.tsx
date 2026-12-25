@@ -73,7 +73,7 @@ export function WeekendList({ season, scores, left, right }: { season: SeasonBun
           <ul className="mt-2 grid grid-cols-2 gap-x-2 sm:grid-cols-4 lg:gap-x-3 min-[100rem]:grid-cols-8">
             {rest.map((weekend) => (
               <li key={weekend.id}>
-                <Link href={`/weekend/${weekend.round}`} className="tabular flex min-h-11 items-center gap-2.5 text-tarmac-soft transition-colors duration-150 hover:text-white">
+                <Link href={`/weekend/${weekend.round}`} className="tabular flex min-h-11 items-center gap-2.5 text-chalk-soft transition-colors duration-150 hover:text-white">
                   <span className="w-5 text-sm">{weekend.round}</span>
                   <span className="truncate">{short(weekend)}</span>
                   {calledOff(weekend) && <span className="text-sm">cancelled</span>}

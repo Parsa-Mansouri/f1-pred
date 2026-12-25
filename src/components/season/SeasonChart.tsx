@@ -66,24 +66,24 @@ export function SeasonChart({ title, detail, points, leftName, rightName }: {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
         <header>
           <h1 className="big text-[1.6rem] lg:text-[clamp(1.75rem,1.75vw,2.6rem)]">{title}</h1>
-          <p className="mt-1 text-[0.95rem] text-tarmac-soft lg:mt-1.5 lg:text-base">{detail}</p>
+          <p className="mt-1 text-[0.95rem] text-chalk-soft lg:mt-1.5 lg:text-base">{detail}</p>
         </header>
         {/* Fixed widths, so moving along the graph shifts nothing. */}
         <div className="flex items-start justify-between gap-6 lg:gap-12">
           <div className="min-w-0 lg:w-60 lg:text-right">
             <p className="truncate font-medium">{leadText(now.gap, leftName, rightName)}</p>
-            <p className="mt-0.5 truncate text-sm text-tarmac-soft">after {short(now.name)}{now.provisional && ", provisional"}</p>
+            <p className="mt-0.5 truncate text-sm text-chalk-soft">after {short(now.name)}{now.provisional && ", provisional"}</p>
           </div>
           <dl className="flex shrink-0 gap-6 lg:gap-10">
             {players.map((p) => (
               <div key={p.name} className="w-18 lg:w-24">
-                <dt className="flex items-center gap-2 text-sm text-tarmac-soft">
+                <dt className="flex items-center gap-2 text-sm text-chalk-soft">
                   <span aria-hidden className={cx("size-2 shrink-0 rounded-full", p.dot)} />
                   <span className="truncate">{p.name}</span>
                 </dt>
                 <dd className="tabular">
                   <span className="big text-3xl lg:text-4xl">{p.total}</span>
-                  <span className="block text-sm text-tarmac-soft">+{p.won}<span className="sr-only"> that weekend</span></span>
+                  <span className="block text-sm text-chalk-soft">+{p.won}<span className="sr-only"> that weekend</span></span>
                 </dd>
               </div>
             ))}
@@ -108,7 +108,7 @@ export function SeasonChart({ title, detail, points, leftName, rightName }: {
         >
           {ticks.map((tick) => (
             <div key={tick} aria-hidden className="absolute inset-x-0 h-px bg-white/10" style={{ top: `${y(tick)}%` }}>
-              <span className="tabular absolute right-full mr-3 -translate-y-1/2 text-xs text-tarmac-soft lg:text-sm">{tick}</span>
+              <span className="tabular absolute right-full mr-3 -translate-y-1/2 text-xs text-chalk-soft lg:text-sm">{tick}</span>
             </div>
           ))}
           <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible [&_path]:[vector-effect:non-scaling-stroke]">
@@ -138,7 +138,7 @@ export function SeasonChart({ title, detail, points, leftName, rightName }: {
           {points.map((p, i) => (
             <li
               key={p.round}
-              className={cx("absolute -translate-x-1/2 whitespace-nowrap", i === at ? "text-white" : "text-tarmac-soft", points.length > 12 && (last - i) % 2 === 1 && "max-lg:hidden")}
+              className={cx("absolute -translate-x-1/2 whitespace-nowrap", i === at ? "text-white" : "text-chalk-soft", points.length > 12 && (last - i) % 2 === 1 && "max-lg:hidden")}
               style={{ left: `${x(i)}%` }}
             >
               <span className={points.length <= 12 ? "lg:hidden" : undefined}>{p.round}</span>

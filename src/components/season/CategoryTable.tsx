@@ -51,12 +51,12 @@ export function CategoryTable({ rows, overall, left, right }: {
             { label: "Picks exactly right", value: (t: Tally) => String(t.exact) },
           ].map(({ label, value }) => (
             <div key={label}>
-              <dt className="text-tarmac-soft">{label}</dt>
+              <dt className="text-chalk-soft">{label}</dt>
               <dd className="mt-2 flex flex-col gap-1.5 lg:grid lg:grid-cols-2 lg:gap-6">
                 {both.map((player) => (
                   <span key={player.id}>
                     <span className="big tabular block text-3xl lg:text-5xl">{value(overall[player.id])}</span>
-                    <span className="mt-0.5 flex items-center gap-2 text-sm text-tarmac-soft">
+                    <span className="mt-0.5 flex items-center gap-2 text-sm text-chalk-soft">
                       <span aria-hidden className={cx("size-2 rounded-full", fill(player))} />{player.name}
                     </span>
                   </span>

@@ -113,7 +113,7 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
     return (
       <div
         key={player.id}
-        className={cx("@container flex min-w-0 flex-col p-3 lg:p-6", player.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink")}
+        className={cx("@container flex min-w-0 flex-col p-3 lg:p-6", player.slot === 1 ? "bg-parsa text-night" : "bg-amir text-night")}
       >
         <p className="flex h-8 items-center justify-between gap-2 font-bold lg:h-12 lg:text-2xl">
           <span className="min-w-0 truncate">{player.name}</span>
@@ -149,7 +149,7 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
   const votes = (byPlayer: Record<string, VoteTarget>) => (
     <dl className="grid grid-cols-2 gap-4">
       {players.map((p) => (
-        <div key={p.id} className={cx("min-w-0 border-l-8 pl-3", p.slot === 1 ? "border-cobalt" : "border-marigold")}>
+        <div key={p.id} className={cx("min-w-0 border-l-8 pl-3", p.slot === 1 ? "border-parsa" : "border-amir")}>
           <dt className="text-sm text-white/80 lg:text-base">{p.name} said</dt>
           <dd className="display text-2xl wrap-break-word lg:text-4xl">{byPlayer[p.id] ? name(byPlayer[p.id]) : "No vote"}</dd>
         </div>
@@ -195,7 +195,7 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
           })}
         </div>
 
-        <div className="flex flex-col gap-4 bg-ink p-3 text-white lg:p-6">
+        <div className="flex flex-col gap-4 bg-chalk p-3 text-night lg:p-6">
           {state.voided && <p className="lg:text-xl">The race was cancelled, so nobody scores.</p>}
 
           {agreed && (
@@ -290,12 +290,12 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
           <section aria-labelledby="rulings" className="min-w-0">
             <h2 id="rulings" className="display pb-4 text-4xl lg:pb-6 lg:text-6xl">Bold calls</h2>
             {calls.length === 0 ? (
-              <p className="text-ink-soft lg:text-lg">Nobody made a call that needs judging this weekend.</p>
+              <p className="text-chalk-soft lg:text-lg">Nobody made a call that needs judging this weekend.</p>
             ) : (
               <ul className="flex flex-col gap-3 lg:gap-4">
                 {calls.map((call) => (
-                  <li key={`${call.category}-${call.predictor.id}`} className="bg-white">
-                    <div className={cx("p-3 lg:p-6", call.predictor.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink")}>
+                  <li key={`${call.category}-${call.predictor.id}`} className="bg-lift">
+                    <div className={cx("p-3 lg:p-6", call.predictor.slot === 1 ? "bg-parsa text-night" : "bg-amir text-night")}>
                       <p className="flex items-baseline justify-between gap-3 lg:text-lg">
                         <span className="min-w-0 truncate font-bold">{call.predictor.name}</span>
                         {call.category !== "bold" && <span className="shrink-0">{CATEGORY_LABEL[call.category]}</span>}
@@ -331,7 +331,7 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
             <h2 id="points" className="display pb-4 text-4xl lg:pb-6 lg:text-6xl">Points</h2>
             <PointsTable players={players} scores={score.players} hasSprint={weekend.hasSprint} />
             {(score.provisional || changed) && (
-              <p className="pt-3 text-sm text-ink-soft lg:text-base">
+              <p className="pt-3 text-sm text-chalk-soft lg:text-base">
                 {changed ? "A result changed after a penalty, and these points include it." : "Provisional until every call is judged and results are rechecked."}
               </p>
             )}

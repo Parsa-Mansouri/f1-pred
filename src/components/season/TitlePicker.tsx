@@ -94,7 +94,7 @@ export function TitlePicker({ constructors, drivers, entries, player }: TitlePic
               <Radio.Root
                 key={c.id}
                 value={c.id}
-                className="rounded-plate ease-out-strong flex min-h-11 min-w-0 cursor-pointer select-none items-center gap-2 bg-white px-2 text-sm leading-tight font-semibold shadow-[inset_0_0_0_1px_var(--color-edge)] transition-transform duration-100 active:scale-95 data-checked:bg-ink data-checked:text-white"
+                className="rounded-plate ease-out-strong flex min-h-11 min-w-0 cursor-pointer select-none items-center gap-2 bg-lift px-2 text-sm leading-tight font-semibold shadow-[inset_0_0_0_1px_var(--color-rule)] transition-transform duration-100 active:scale-95 data-checked:bg-chalk data-checked:text-night"
               >
                 <span aria-hidden className="h-6 w-1.5 shrink-0 rounded-full" style={{ background: c.colour }} />
                 <span className="min-w-0 wrap-break-word">{c.name}</span>

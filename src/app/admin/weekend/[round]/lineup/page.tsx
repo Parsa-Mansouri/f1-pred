@@ -19,7 +19,7 @@ export default async function AdminLineupPage({ params }: PageProps<"/admin/week
     <Screen>
       <LiveRefresh waiting={false} />
       <PageHeader title="Line-up" backHref={`/admin/weekend/${weekend.round}`} backLabel={`Back to ${weekend.name}`} />
-      <p className="px-4 text-sm text-ink-soft">{weekend.name} only. Other weekends stay as they are.</p>
+      <p className="px-4 text-sm text-chalk-soft">{weekend.name} only. Other weekends stay as they are.</p>
       <LineupEditor
         weekendId={weekend.id}
         weekendName={weekend.name}

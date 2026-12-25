@@ -16,11 +16,11 @@ export function Seam({ left, right, scores, className }: {
   // Never more than 7 points of the width, so the smaller side still fits its score.
   const at = a + b === 0 ? 50 : 50 + Math.max(-7, Math.min(7, ((a - b) / (a + b)) * 40));
   return (
-    <div className={cx("relative isolate overflow-hidden bg-marigold [--slant:0.75rem] lg:[--slant:2.5rem]", className)} style={{ "--at": `${at}%` } as CSSProperties}>
-      <div aria-hidden className="seam absolute inset-0 -z-10 bg-cobalt" />
+    <div className={cx("relative isolate overflow-hidden bg-amir [--slant:0.75rem] lg:[--slant:2.5rem]", className)} style={{ "--at": `${at}%` } as CSSProperties}>
+      <div aria-hidden className="seam absolute inset-0 -z-10 bg-parsa" />
       <div className="grid grid-cols-[calc(var(--at)-var(--slant))_minmax(0,1fr)] gap-x-[calc(var(--slant)*2)]">
         <div className="min-w-0 text-right text-white">{left}</div>
-        <div className="min-w-0 text-ink">{right}</div>
+        <div className="min-w-0 text-chalk">{right}</div>
       </div>
     </div>
   );

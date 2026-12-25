@@ -35,7 +35,7 @@ function Base({ label, value, onValueChange, error, hint, disabled, name, end, .
             {error}
           </Field.Error>
         ) : (
-          hint && <Field.Description className="text-ink-soft">{hint}</Field.Description>
+          hint && <Field.Description className="text-chalk-soft">{hint}</Field.Description>
         )}
       </span>
     </Field.Root>
@@ -63,7 +63,7 @@ export function PasswordField(props: Omit<TextFieldProps, "type">) {
           aria-pressed={shown}
           disabled={props.disabled}
           onClick={() => setShown((on) => !on)}
-          className="rounded-plate absolute top-0.5 right-0.5 grid size-11 place-items-center text-ink-soft focus-visible:-outline-offset-3 active:bg-slot"
+          className="rounded-plate absolute top-0.5 right-0.5 grid size-11 place-items-center text-chalk-soft focus-visible:-outline-offset-3 active:bg-lift-2"
         >
           <EyeIcon off={shown} />
         </button>

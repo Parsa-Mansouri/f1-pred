@@ -35,8 +35,8 @@ export function CarsTable({ cars, session, cancelled = false, extra = [], headin
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.label} className="border-b border-slot">
-            <th scope="row" className="py-1.5 text-left font-semibold text-ink-soft">{row.label}</th>
+          <tr key={row.label} className="border-b border-rule">
+            <th scope="row" className="py-1.5 text-left font-semibold text-chalk-soft">{row.label}</th>
             {cars.map((car) => (
               <td key={car.driver.id} className="px-1 py-1.5 font-semibold wrap-break-word">{row.cell(car)}</td>
             ))}
@@ -50,11 +50,11 @@ export function CarsTable({ cars, session, cancelled = false, extra = [], headin
 export function TeamSummary({ cars }: { cars: Car[] }) {
   const totals = teamTotals(cars);
   return (
-    <div className="bg-white p-3 shadow-[inset_0_0_0_1px_var(--color-edge)]">
+    <div className="bg-lift p-3 shadow-[inset_0_0_0_1px_var(--color-rule)]">
       <p className="font-bold">{totals.verdict}</p>
       <dl className="tabular grid grid-cols-2 gap-2 pt-1 text-sm">
         <div>
-          <dt className="text-ink-soft">
+          <dt className="text-chalk-soft">
             {totals.counted > 0 && totals.counted < cars.length ? "Places, one car only" : "Places, both cars"}
           </dt>
           <dd className="font-bold">
@@ -66,7 +66,7 @@ export function TeamSummary({ cars }: { cars: Car[] }) {
           </dd>
         </div>
         <div>
-          <dt className="text-ink-soft">Points, both cars</dt>
+          <dt className="text-chalk-soft">Points, both cars</dt>
           <dd className="font-bold">{totals.points ?? "Not published"}</dd>
         </div>
       </dl>

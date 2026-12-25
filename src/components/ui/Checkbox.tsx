@@ -17,7 +17,7 @@ export interface CheckboxProps {
 export function Checkbox({ label, description, checked, onCheckedChange, disabled, name }: CheckboxProps) {
   const id = useId();
   return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5 has-data-disabled:cursor-default has-data-disabled:text-ink-soft">
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5 has-data-disabled:cursor-default has-data-disabled:text-chalk-soft">
       <BaseCheckbox.Root
         name={name}
         checked={checked}
@@ -25,7 +25,7 @@ export function Checkbox({ label, description, checked, onCheckedChange, disable
         disabled={disabled}
         aria-labelledby={`${id}-label`}
         aria-describedby={description ? `${id}-description` : undefined}
-        className="rounded-plate grid size-6 shrink-0 place-items-center border-2 border-edge bg-white data-checked:border-ink data-checked:bg-ink data-checked:text-white data-disabled:bg-slot data-disabled:data-checked:bg-ink-soft"
+        className="rounded-plate grid size-6 shrink-0 place-items-center border-2 border-rule bg-lift data-checked:border-chalk data-checked:bg-chalk data-checked:text-night data-disabled:bg-lift-2 data-disabled:data-checked:bg-chalk-soft"
       >
         <BaseCheckbox.Indicator>
           <CheckIcon />
@@ -36,7 +36,7 @@ export function Checkbox({ label, description, checked, onCheckedChange, disable
           {label}
         </span>
         {description && (
-          <span id={`${id}-description`} className="block text-sm text-ink-soft">
+          <span id={`${id}-description`} className="block text-sm text-chalk-soft">
             {description}
           </span>
         )}

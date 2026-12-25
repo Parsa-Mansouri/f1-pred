@@ -8,7 +8,7 @@ export default function NotFound() {
       <EmptyState
         title="Nothing here"
         action={
-          <Link href="/" className="rounded-plate inline-flex min-h-12 items-center bg-ink px-5 font-bold text-white">
+          <Link href="/" className="rounded-plate inline-flex min-h-12 items-center bg-chalk px-5 font-bold text-night">
             Go to the season
           </Link>
         }

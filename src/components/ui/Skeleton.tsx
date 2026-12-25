@@ -6,5 +6,5 @@ export interface SkeletonProps {
 }
 
 export function Skeleton({ className = "h-12 w-full" }: SkeletonProps) {
-  return <span aria-hidden className={cx("rounded-plate block bg-slot motion-safe:animate-pulse", className)} />;
+  return <span aria-hidden className={cx("rounded-plate block bg-lift-2 motion-safe:animate-pulse", className)} />;
 }

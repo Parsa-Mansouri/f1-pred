@@ -36,22 +36,22 @@ function List() {
       toast={toast}
       swipeDirection={["up", "right"]}
       className={cx(
-        "rounded-plate pointer-events-auto touch-none select-none text-white wrap-break-word",
+        "rounded-plate pointer-events-auto touch-none select-none text-night wrap-break-word",
         "translate-x-(--toast-swipe-movement-x) translate-y-(--toast-swipe-movement-y)",
         "ease-out-strong transition-[translate,opacity] duration-250 data-swiping:transition-none",
         "data-ending-style:-translate-y-3 data-ending-style:opacity-0 data-starting-style:-translate-y-3 data-starting-style:opacity-0 data-limited:hidden",
         "motion-reduce:transition-[opacity]",
-        toast.type === "error" ? "bg-flop" : "bg-ink",
+        toast.type === "error" ? "bg-flop" : "bg-chalk",
       )}
     >
       <Toast.Content className="flex items-start gap-2 py-1 pr-1 pl-4">
         <div className="min-w-0 flex-1 py-2">
-          <Toast.Title className="font-bold leading-snug" />
+          <Toast.Title className="font-medium leading-snug" />
           <Toast.Description className="text-sm leading-snug" />
         </div>
         <Toast.Close
           aria-label="Dismiss"
-          className="rounded-plate grid size-11 shrink-0 place-items-center focus-visible:outline-white! focus-visible:-outline-offset-3 focus-visible:shadow-none"
+          className="rounded-plate grid size-11 shrink-0 place-items-center focus-visible:outline-night! focus-visible:-outline-offset-3 focus-visible:shadow-none"
         >
           <CloseIcon />
         </Toast.Close>

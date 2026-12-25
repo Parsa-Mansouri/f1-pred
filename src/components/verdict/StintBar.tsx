@@ -18,11 +18,11 @@ export function StintBar({ stints }: { stints: EvidenceRow["stints"] }) {
         {stints.map((s, i) => {
           const share = (s.lapEnd - s.lapStart + 1) / total;
           return (
-            <span key={i} className="min-w-1.5 overflow-hidden bg-slot" style={{ flex: `${share} 1 0` }}>
+            <span key={i} className="min-w-1.5 overflow-hidden bg-lift-2" style={{ flex: `${share} 1 0` }}>
               <span className="block h-6 truncate text-center text-xs font-bold leading-6">
                 {share > 0.28 ? tyre(s.compound).name : share > 0.07 ? tyre(s.compound).name.charAt(0) : ""}
               </span>
-              <span className="block h-2 border-t border-ink/40" style={{ background: tyre(s.compound).colour }} />
+              <span className="block h-2 border-t border-chalk/40" style={{ background: tyre(s.compound).colour }} />
             </span>
           );
         })}
@@ -31,7 +31,7 @@ export function StintBar({ stints }: { stints: EvidenceRow["stints"] }) {
         {stints.map((s, i) => (
           <li key={i} className="flex justify-between gap-3">
             <span className="font-semibold">{tyre(s.compound).name}</span>
-            <span className="tabular text-ink-soft">
+            <span className="tabular text-chalk-soft">
               {s.lapStart === s.lapEnd ? `Lap ${s.lapStart}` : `Laps ${s.lapStart} to ${s.lapEnd}`}
               {s.ageAtStart > 0 ? `, ${s.ageAtStart} laps old` : ", new"}
             </span>

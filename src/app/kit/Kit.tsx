@@ -56,7 +56,7 @@ function Board() {
   return (
     <Section title="Two boards">
       <div className="grid grid-cols-2 gap-1">
-        <div className="bg-cobalt p-2 text-white">
+        <div className="bg-parsa p-2 text-night">
           <p className="display pb-2 text-2xl">You</p>
           <div className="flex flex-col gap-1">
             {picks.map((id, i) => (
@@ -73,7 +73,7 @@ function Board() {
             ))}
           </div>
         </div>
-        <div className="bg-marigold p-2 text-ink">
+        <div className="bg-amir p-2 text-night">
           <p className="display pb-2 text-2xl">Cousin</p>
           <div className="flex flex-col gap-1">
             {TOP5.map((id, i) => (

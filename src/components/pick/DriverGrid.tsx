@@ -114,10 +114,10 @@ export function DriverGrid({
                   "rounded-plate relative flex h-12 min-w-0 select-none flex-col items-center justify-center overflow-hidden pb-1",
                   "ease-out-strong transition-transform duration-100 [-webkit-touch-callout:none]",
                   disabled
-                    ? "cursor-default! bg-slot text-ink-soft"
+                    ? "cursor-default! bg-lift-2 text-chalk-soft"
                     : selected
-                      ? "bg-ink text-white active:scale-95"
-                      : "bg-white text-ink shadow-[inset_0_0_0_1px_var(--color-edge)] hover:bg-board active:scale-95 active:bg-slot",
+                      ? "bg-chalk text-night active:scale-95"
+                      : "bg-lift text-chalk shadow-[inset_0_0_0_1px_var(--color-rule)] hover:bg-night active:scale-95 active:bg-lift-2",
                 )}
               >
                 <span className="display text-[1.375rem] leading-none">{driver.code}</span>

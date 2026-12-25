@@ -33,7 +33,7 @@ export interface VerdictRevealProps {
 }
 
 const SLAM = { type: "spring", bounce: 0.2, visualDuration: 0.45 } as const;
-const STRIPES = "bg-[repeating-linear-gradient(135deg,var(--color-slot)_0_6px,var(--color-board)_6px_12px)]";
+const STRIPES = "bg-[repeating-linear-gradient(135deg,var(--color-lift-2)_0_6px,var(--color-night)_6px_12px)]";
 
 const key = (call: Call | null) => (call?.type === "driver" ? call.driver.id : call?.type === "team" ? call.team.id : null);
 
@@ -68,13 +68,13 @@ export function VerdictReveal({ sides, seenKey, replay = false, me, next, replay
                   <h2 className="min-w-0 flex-1 truncate">{side.name}</h2>
                   {stacked && result && <p className="display shrink-0 text-2xl leading-none">{result}</p>}
                 </div>
-                <div className={cx("rounded-b-plate relative flex-1 bg-slot", stacked ? "min-h-28" : "min-h-48")}>
+                <div className={cx("rounded-b-plate relative flex-1 bg-lift-2", stacked ? "min-h-28" : "min-h-48")}>
                   <motion.div
                     aria-hidden={!landed}
                     className={cx(
                       "rounded-b-plate flex h-full flex-col justify-center gap-1 p-3 wrap-break-word",
                       stacked ? "min-h-28" : "min-h-48 items-center text-center",
-                      side.sealed ? side.locked && STRIPES : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]",
+                      side.sealed ? side.locked && STRIPES : "bg-lift shadow-[inset_0_0_0_1px_var(--color-rule)]",
                     )}
                     initial={away}
                     animate={landed ? { opacity: 1, x: 0 } : away}
@@ -87,22 +87,22 @@ export function VerdictReveal({ sides, seenKey, replay = false, me, next, replay
                           Locked
                         </p>
                       ) : (
-                        <p className="font-semibold text-ink-soft">Not locked yet</p>
+                        <p className="font-semibold text-chalk-soft">Not locked yet</p>
                       )
                     ) : side.call === null ? (
-                      <p className="font-semibold text-ink-soft">No pick, 0 points</p>
+                      <p className="font-semibold text-chalk-soft">No pick, 0 points</p>
                     ) : side.call.type === "text" ? (
                       <p className="text-lg leading-snug font-semibold whitespace-pre-line">{side.call.text}</p>
                     ) : (
                       <>
-                        <span aria-hidden className="h-2 w-12 rounded-full" style={{ background: side.call.team?.colour ?? "var(--color-edge)" }} />
+                        <span aria-hidden className="h-2 w-12 rounded-full" style={{ background: side.call.team?.colour ?? "var(--color-rule)" }} />
                         <p className={cx("display max-w-full", side.call.type === "driver" ? "text-7xl" : "text-5xl")}>
                           {side.call.type === "driver" ? <span aria-hidden>{side.call.driver.code}</span> : side.call.team.shortName}
                         </p>
                         <p className="max-w-full font-semibold">
                           {side.call.type === "driver" ? `${side.call.driver.firstName} ${side.call.driver.lastName}` : side.call.team.name}
                         </p>
-                        <p className="max-w-full text-sm text-ink-soft">
+                        <p className="max-w-full text-sm text-chalk-soft">
                           {side.call.type === "driver" ? side.call.team?.name : "Both cars"}
                         </p>
                       </>

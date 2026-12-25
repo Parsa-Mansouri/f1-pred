@@ -20,7 +20,7 @@ export function Slots({ slots, plateRef }: {
       {slots.map((slot) => (
         <li key={slot.rollNo} className="min-w-0">
           <p className="flex h-6 items-center justify-between gap-1">
-            <span className="truncate text-sm text-ink-soft">Roll {slot.rollNo}</span>
+            <span className="truncate text-sm text-chalk-soft">Roll {slot.rollNo}</span>
             <span className="display pr-1 text-2xl leading-none">{slot.position === null ? "" : `P${slot.position}`}</span>
           </p>
           {slot.driver ? (
@@ -31,8 +31,8 @@ export function Slots({ slots, plateRef }: {
             <span
               className={
                 slot.state === "current"
-                  ? "rounded-plate grid h-11 place-items-center bg-white text-sm font-semibold shadow-[inset_0_0_0_2px_var(--color-ink)]"
-                  : "rounded-plate grid h-11 place-items-center bg-slot text-sm text-ink-soft shadow-[inset_0_2px_3px_rgb(20_22_31/0.14)]"
+                  ? "rounded-plate grid h-11 place-items-center bg-lift text-sm font-semibold shadow-[inset_0_0_0_2px_var(--color-chalk)]"
+                  : "rounded-plate grid h-11 place-items-center bg-lift-2 text-sm text-chalk-soft shadow-[inset_0_2px_3px_rgb(20_22_31/0.14)]"
               }
             >
               {slot.state === "missed" ? "Missed" : slot.state === "current" ? "Now" : "Empty"}

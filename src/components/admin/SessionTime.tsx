@@ -75,13 +75,13 @@ export function SessionTime({
         <div className="flex flex-col gap-4">
           {movable ? (
             <>
-              <p className="text-sm text-ink-soft">
+              <p className="text-sm text-chalk-soft">
                 You can only bring a session forward, and never to less than an hour from now, because you play too.
                 A postponement arrives from the calendar on its own.
               </p>
-              <p className="rounded-plate bg-white p-3 text-center shadow-[inset_0_0_0_1px_var(--color-edge)]">
+              <p className="rounded-plate bg-lift p-3 text-center shadow-[inset_0_0_0_1px_var(--color-rule)]">
                 <span className="display block text-3xl">{formatTime(time)}</span>
-                <span className="block text-sm text-ink-soft">
+                <span className="block text-sm text-chalk-soft">
                   Your phone&apos;s time. In UTC: {formatTime(time, "UTC")}
                 </span>
               </p>
@@ -91,7 +91,7 @@ export function SessionTime({
               <Button disabled={time === current} onClick={() => confirmFrom("move")}>Bring it forward</Button>
             </>
           ) : (
-            <p className="text-sm text-ink-soft">
+            <p className="text-sm text-chalk-soft">
               {cancelled
                 ? "This session is cancelled."
                 : closed || started
@@ -104,14 +104,14 @@ export function SessionTime({
           )}
           {cancelled ? (
             closed || Date.parse(calendarStartsAt) < earliest ? (
-              <p className="text-sm text-ink-soft">
+              <p className="text-sm text-chalk-soft">
                 It can&apos;t be brought back: it has locked, or it would start less than an hour from now.
               </p>
             ) : (
               <Button variant="quiet" onClick={() => confirmFrom("restore")}>Bring the session back</Button>
             )
           ) : hasResults ? (
-            <p className="text-sm text-ink-soft">It has results, so it can&apos;t be cancelled.</p>
+            <p className="text-sm text-chalk-soft">It has results, so it can&apos;t be cancelled.</p>
           ) : (
             <Button variant="danger" onClick={() => confirmFrom("cancel")}>Cancel the session</Button>
           )}

@@ -43,7 +43,7 @@ export function LoginForm() {
 
   return (
     // post, so a submit before the page is ready can never put the password in the address bar.
-    <form ref={form} method="post" noValidate onSubmit={submit} className="flex flex-1 flex-col lg:rounded-plate lg:mb-[4svh] lg:w-[28rem] lg:flex-none lg:self-end lg:justify-self-center lg:bg-board lg:[grid-area:1/1]">
+    <form ref={form} method="post" noValidate onSubmit={submit} className="flex flex-1 flex-col lg:rounded-plate lg:mb-[4svh] lg:w-[28rem] lg:flex-none lg:self-end lg:justify-self-center lg:bg-night lg:[grid-area:1/1]">
       <div className="flex flex-col gap-2 px-4 py-6 lg:px-6 lg:pb-2">
         <TextField
           label="Email"

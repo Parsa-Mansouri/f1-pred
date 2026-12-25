@@ -132,7 +132,7 @@ export function LockBar({ player, label, ready, note, locker, confirmTitle, summ
                 title={error.message}
                 action={
                   error.signIn ? (
-                    <Link href="/login" className="rounded-plate inline-flex min-h-11 items-center font-bold text-ink underline">
+                    <Link href="/login" className="rounded-plate inline-flex min-h-11 items-center font-bold text-chalk underline">
                       Sign in again
                     </Link>
                   ) : undefined

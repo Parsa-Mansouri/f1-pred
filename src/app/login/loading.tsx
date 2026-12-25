@@ -8,8 +8,8 @@ export default function Loading() {
         <Skeleton className="h-32 w-full lg:hidden" />
         <Skeleton className="h-20 w-full lg:hidden" />
         <Skeleton className="h-20 w-full lg:hidden" />
-        <div className="hidden flex-1 border-b-8 border-cobalt-deep bg-cobalt lg:block" />
-        <div className="hidden flex-1 border-b-8 border-marigold-deep bg-marigold lg:block" />
+        <div className="hidden flex-1 border-b-8 border-parsa-deep bg-parsa lg:block" />
+        <div className="hidden flex-1 border-b-8 border-amir-deep bg-amir lg:block" />
       </div>
     </Screen>
   );

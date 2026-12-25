@@ -32,13 +32,13 @@ function TitlePicks({ season }: { season: SeasonBundle }) {
           ];
           return (
             <div key={player.id} className={cx("border-l-4 pl-5 lg:pl-7", player.slot === 1 ? "border-parsa" : "border-amir")}>
-              <dt className="text-tarmac-soft">{player.name}</dt>
+              <dt className="text-chalk-soft">{player.name}</dt>
               <dd className="mt-1">
                 {parts
                   ? parts.map(({ text, hit }, i) => (
-                      <span key={text} className={cx("block", i === 0 ? "big text-3xl lg:text-5xl" : "mt-1.5 text-lg lg:text-xl")}>{text}{hit && <span className="text-tarmac-soft">, right</span>}</span>
+                      <span key={text} className={cx("block", i === 0 ? "big text-3xl lg:text-5xl" : "mt-1.5 text-lg lg:text-xl")}>{text}{hit && <span className="text-chalk-soft">, right</span>}</span>
                     ))
-                  : <span className="big block text-3xl text-tarmac-soft lg:text-5xl">{title.lockedBy.includes(player.id) ? "Locked" : title.closedAt ? "Missed the deadline" : "Not locked yet"}</span>}
+                  : <span className="big block text-3xl text-chalk-soft lg:text-5xl">{title.lockedBy.includes(player.id) ? "Locked" : title.closedAt ? "Missed the deadline" : "Not locked yet"}</span>}
               </dd>
             </div>
           );
@@ -73,12 +73,12 @@ export function SeasonOverview({ season, scores, points }: { season: SeasonBundl
           <h1 className="big text-[1.6rem] lg:text-[clamp(1.75rem,1.75vw,2.6rem)]">{title}</h1>
           <div className="my-auto max-w-md">
             <p className="text-lg font-semibold">No finished weekends yet</p>
-            <p className="mt-1 text-tarmac-soft">Your two lines start here after the first race.</p>
+            <p className="mt-1 text-chalk-soft">Your two lines start here after the first race.</p>
             {weekends[0] && <Link href={`/weekend/${weekends[0].round}`} className={LINK}>Go to the {weekends[0].name}</Link>}
           </div>
         </div>
       )}
-      {points.length > 0 && leftOut && <p className="mt-4 text-sm text-tarmac-soft">The graph leaves out {leftOut}.</p>}
+      {points.length > 0 && leftOut && <p className="mt-4 text-sm text-chalk-soft">The graph leaves out {leftOut}.</p>}
       </div>
 
       <WeekendList season={season} scores={scores} left={left} right={right} />

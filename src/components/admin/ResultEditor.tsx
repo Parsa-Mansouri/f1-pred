@@ -149,7 +149,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
     const driver = driverOf(r.driverId);
     return (
       <li key={r.driverId}>
-        <button type="button" className={cx(ROW, changed && "shadow-[inset_0_0_0_3px_var(--color-ink)]!")} onClick={() => open(r.driverId)}>
+        <button type="button" className={cx(ROW, changed && "shadow-[inset_0_0_0_3px_var(--color-chalk)]!")} onClick={() => open(r.driverId)}>
           <span className="display w-8 shrink-0 text-center text-2xl">{value.position ?? "–"}</span>
           <span aria-hidden className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: teamOf(r.driverId)?.colour }} />
           <span className="min-w-0 flex-1">
@@ -157,7 +157,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
               <span className="display mr-1.5 text-xl">{driver.code}</span>
               {driver.lastName}
             </span>
-            <span className="block truncate text-sm text-ink-soft">
+            <span className="block truncate text-sm text-chalk-soft">
               {value.status ? STATUS[value.status] : "No result"}
               {value.grid ? `, grid ${value.grid}` : ""}
               {mode === "correct" && !changed && !r.overridden && r.source ? `, from ${SOURCE[r.source]}` : ""}
@@ -202,7 +202,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
 
       {mode === "correct" && (
         <>
-          {!hasResult && <p className="px-4 pb-2 text-ink-soft">No result yet. Enter the whole result, or add drivers one by one.</p>}
+          {!hasResult && <p className="px-4 pb-2 text-chalk-soft">No result yet. Enter the whole result, or add drivers one by one.</p>}
           <ul className="flex flex-col gap-1.5 px-4 pb-4">
             {rows.map((r) => {
               const change = changes[r.driverId];
@@ -229,7 +229,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
             notes={Object.fromEntries(order.map((id, i) => [id, `P${i + 1}`]))}
             onSelect={(id) => setOrder((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))}
           />
-          <p className="pt-2 text-sm text-ink-soft">
+          <p className="pt-2 text-sm text-chalk-soft">
             Place every classified driver, then check the rest. Tap a placed driver again to take them out.
           </p>
         </div>
@@ -237,7 +237,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
 
       {mode === "whole" && step === "check" && (
         <div className="flex flex-col gap-4 px-4 pb-4">
-          <p className="text-sm text-ink-soft">Tap a driver to change their status or grid place.</p>
+          <p className="text-sm text-chalk-soft">Tap a driver to change their status or grid place.</p>
           <ul className="flex flex-col gap-1.5">
             {order.map((id) => {
               const r = rows.find((x) => x.driverId === id)!;
@@ -297,7 +297,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
           />
           {mode === "correct" &&
             (unplacedStatus(draft.status) ? (
-              <p className="text-sm text-ink-soft">{STATUS[draft.status]} means no finishing position.</p>
+              <p className="text-sm text-chalk-soft">{STATUS[draft.status]} means no finishing position.</p>
             ) : (
               <div role="group" aria-label="Finishing position">
                 <p className="pb-1 text-sm font-semibold">Finishing position</p>
@@ -311,7 +311,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
                       className={cx(
                         "rounded-plate display h-11 text-xl",
                         n === null && "col-span-2 text-base",
-                        draft.position === n ? "bg-ink text-white" : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]",
+                        draft.position === n ? "bg-chalk text-night" : "bg-lift shadow-[inset_0_0_0_1px_var(--color-rule)]",
                       )}
                     >
                       {n ?? "None"}

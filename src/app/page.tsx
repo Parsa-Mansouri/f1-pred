@@ -9,22 +9,15 @@ import { calendar, gapSeries, isFinished } from "@/components/season/stats";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { LockCountdown } from "@/components/shell/LockCountdown";
 import { cx } from "@/components/ui/cx";
-import track from "@/data/tracks/portimao.json";
+import { placeFor } from "@/components/scene/places";
+import outlines from "@/data/outlines.json";
 import { getCars } from "@/lib/data/cars";
 import { getScores, getSeason } from "@/lib/data/season";
 import { CATEGORY_LABEL, SESSION_LABEL, weekendCategories } from "@/lib/labels";
 import { CATEGORY_SESSION } from "@/lib/types";
 import { isWaiting, nextLock, sides } from "@/lib/view";
 
-/** The circuit seen from above, for the small map. */
-function outline() {
-  const points: [number, number][] = [];
-  for (let i = 0; i < track.centre.length; i += 9) points.push([Math.round(track.centre[i]), Math.round(track.centre[i + 2])]);
-  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]), pad = 40;
-  const [x, y] = [Math.min(...xs) - pad, Math.min(...ys) - pad];
-  return { points, path: `M${points.map((p) => p.join(" ")).join("L")}Z`, box: `${x} ${y} ${Math.max(...xs) + pad - x} ${Math.max(...ys) + pad - y}` };
-}
-const MAP = outline();
+const map = (location = "") => ({ [location]: outlines[placeFor(location).track as keyof typeof outlines] });
 
 const QUIET = "inline-flex min-h-11 items-center underline decoration-current/30 underline-offset-4 hover:decoration-current";
 
@@ -58,15 +51,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     <main>
       <LiveRefresh waiting={season.weekends.some((w) => isWaiting(season, w))} />
       <PitMenu
-        track={MAP}
+        maps={{ ...map(weekend?.location), ...map(finished?.location) }}
         cars={{ mine: cars[me.id], theirs: cars[them.id], theirName: them.name, canSave }}
         picks={{
+          location: weekend?.location,
           title: weekend?.name ?? `${season.season} season`,
           detail: weekend ? `Round ${weekend.round}, ${weekend.location}` : "P22 with Parsa and Amir",
           note: rows.length ? `${rows.filter((r) => r.locked[0]).length} of ${rows.length} locked in` : "Nothing open",
           left: lock && (
             <Panel>
-              <p className="text-sm text-tarmac-soft">{what} {together.length === 1 ? "locks" : "lock"} in</p>
+              <p className="text-sm text-chalk-soft">{what} {together.length === 1 ? "locks" : "lock"} in</p>
               <LockCountdown key={lock.state.deadlineAt} target={lock.state.deadlineAt} serverNow={season.serverNow} label={`${what} lock`} className="big mt-1 text-4xl lg:text-[2.75rem]" />
             </Panel>
           ),
@@ -80,12 +74,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         }}
         season={{ note: standing, page: <SeasonOverview season={season} scores={scores} points={points} /> }}
         last={finished && finishedScore ? {
+          location: finished.location,
           title: finished.name,
           detail: `Round ${finished.round}, ${finished.location}`,
           note: finished.name,
           left: (
             <Panel className="lg:min-w-60">
-              <p className="text-sm text-tarmac-soft">{finishedScore.provisional ? "Points so far" : "Points"}</p>
+              <p className="text-sm text-chalk-soft">{finishedScore.provisional ? "Points so far" : "Points"}</p>
               <div className="mt-3"><Standings rows={[left, right].map((player) => ({ player, points: finishedScore.players[player.id].total }))} /></div>
             </Panel>
           ),

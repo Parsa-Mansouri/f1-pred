@@ -36,7 +36,7 @@ function Range({ label, value, limits, step, show, onChange, onDone }: {
 }) {
   return (
     <Slider.Root value={value} min={limits[0]} max={limits[1]} step={step} onValueChange={(v) => onChange(v as number)} onValueCommitted={onDone} className="grid grid-cols-[3rem_1fr_3rem] items-center gap-2 text-sm">
-      <span className="text-tarmac-soft">{label}</span>
+      <span className="text-chalk-soft">{label}</span>
       <Slider.Control className="flex h-11 touch-none items-center select-none">
         <Slider.Track className="h-1 w-full rounded-full bg-white/25">
           <Slider.Indicator className="rounded-full bg-white" />
@@ -52,7 +52,7 @@ function Pick<T extends string>({ label, options, value, onPick }: { label: stri
   return (
     <div role="group" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-white/7 p-0.5">
       {options.map(([key, name]) => (
-        <button key={key} type="button" aria-pressed={value === key} onClick={() => onPick(key)} className="h-10 rounded-full text-sm text-tarmac-soft transition-colors duration-150 hover:text-white aria-pressed:bg-white/18 aria-pressed:text-white">{name}</button>
+        <button key={key} type="button" aria-pressed={value === key} onClick={() => onPick(key)} className="h-10 rounded-full text-sm text-chalk-soft transition-colors duration-150 hover:text-white aria-pressed:bg-white/18 aria-pressed:text-white">{name}</button>
       ))}
     </div>
   );
@@ -62,7 +62,7 @@ function Designs({ garage }: { garage: Garage }) {
   const { design, edit } = garage;
   const set = (title: string, looks: typeof TEAM_LOOKS) => (
     <section>
-      <h3 className="mb-2 text-sm text-tarmac-soft">{title}</h3>
+      <h3 className="mb-2 text-sm text-chalk-soft">{title}</h3>
       <div className="grid grid-cols-3 gap-2">
         {looks.map(({ name, ...look }) => (
           <button key={name} type="button" className={cx(CHOICE, "px-1.5 pt-2.5 pb-1.5 text-center text-xs")} onClick={() => edit((car) => ({ ...car, ...look }))}
@@ -99,7 +99,7 @@ function Colours({ garage: { design, edit, seal } }: { garage: Garage }) {
         ))}
       </div>
       <label className="flex items-center justify-between gap-3 text-sm">
-        <span className="text-tarmac-soft">Any colour, by its code</span>
+        <span className="text-chalk-soft">Any colour, by its code</span>
         <input
           value={typed ?? design[tone]} maxLength={7} spellCheck={false} autoComplete="off" aria-invalid={typed !== null && !/^#[0-9a-f]{6}$/i.test(typed)}
           onChange={(event) => { const text = event.target.value; setTyped(text); if (/^#[0-9a-f]{6}$/i.test(text)) paint(text.toLowerCase()); }}
@@ -151,7 +151,7 @@ function NumberTab({ garage: { design, edit, seal } }: { garage: Garage }) {
         {NUMBER_STYLES.map((style) => (
           <button key={style} type="button" aria-pressed={design.numberStyle === style} onClick={() => edit((car) => ({ ...car, numberStyle: style }))} className={cx(CHOICE, "pt-2 pb-1.5 text-xs")}>
             <span aria-hidden className={cx("mx-auto grid size-11 place-items-center text-2xl font-extrabold",
-              style === "slanted" && "skew-x-[-13deg]", style === "outline" && "text-transparent [-webkit-text-stroke:1.5px_white]", style === "plate" && "rounded-full bg-white text-xl text-[#141a21]")}>{design.number}</span>
+              style === "slanted" && "skew-x-[-13deg]", style === "outline" && "text-transparent [-webkit-text-stroke:1.5px_white]", style === "plate" && "rounded-full bg-white text-xl text-night")}>{design.number}</span>
             <span className="mt-1 block">{STYLE_NAMES[style]}</span>
           </button>
         ))}
@@ -237,7 +237,7 @@ function Images({ garage }: { garage: Garage }) {
           </div>
         </>
       ) : (
-        <p className="text-sm text-pretty text-tarmac-soft">
+        <p className="text-sm text-pretty text-chalk-soft">
           {design.images.length ? "Pick an image, then drag it on the car." : "PNG, JPG or WebP. A PNG with a clear background looks best. You can add six."}
         </p>
       )}
@@ -260,10 +260,10 @@ export function GaragePanel({ garage, canSave }: { garage: Garage; canSave: bool
   }
 
   return (
-    <Tabs.Root value={tab} onValueChange={(next) => setTab(next as GarageTab)} className="pointer-events-auto rounded-2xl bg-[#10151b]/82 p-3 lg:p-4">
+    <Tabs.Root value={tab} onValueChange={(next) => setTab(next as GarageTab)} className="pointer-events-auto rounded-2xl bg-night/82 p-3 lg:p-4">
       <Tabs.List aria-label="Design your car" className="relative flex justify-between">
         {TABS.map(([key, name]) => (
-          <Tabs.Tab key={key} value={key} className="h-11 rounded-lg px-1.5 text-sm text-tarmac-soft transition-colors duration-150 hover:text-white data-active:font-semibold data-active:text-white">{name}</Tabs.Tab>
+          <Tabs.Tab key={key} value={key} className="h-11 rounded-lg px-1.5 text-sm text-chalk-soft transition-colors duration-150 hover:text-white data-active:font-semibold data-active:text-white">{name}</Tabs.Tab>
         ))}
         <Tabs.Indicator className="absolute bottom-1 left-0 h-0.5 w-(--active-tab-width) translate-x-(--active-tab-left) rounded-full bg-white transition-[translate,width] duration-200 motion-reduce:transition-none" />
       </Tabs.List>
@@ -279,11 +279,11 @@ export function GaragePanel({ garage, canSave }: { garage: Garage; canSave: bool
         <button type="button" disabled={!canUndo} onClick={undo} className={cx(SOFT, "h-11 hover:bg-white/10")}>Undo</button>
         <button type="button" disabled={!changed} onClick={() => { setSelected(null); edit(() => saved); }} className={cx(SOFT, "h-11 hover:bg-white/10")}>Reset</button>
         <button type="button" disabled={!changed || !canSave || saving} aria-busy={saving} onClick={save}
-          className="ml-auto h-11 min-w-28 rounded-full bg-white px-4 text-[0.95rem] font-medium text-[#141a21] transition-[transform,opacity] duration-150 active:scale-[0.98] disabled:opacity-45 disabled:active:scale-100">
+          className="ml-auto h-11 min-w-28 rounded-full bg-white px-4 text-[0.95rem] font-medium text-night transition-[transform,opacity] duration-150 active:scale-[0.98] disabled:opacity-45 disabled:active:scale-100">
           {changed ? "Save car" : "Saved"}
         </button>
       </div>
-      {!canSave && <p role="status" className="mt-2 text-sm text-tarmac-soft">Saving isn&rsquo;t switched on yet, so this design is only for now.</p>}
+      {!canSave && <p role="status" className="mt-2 text-sm text-chalk-soft">Saving isn&rsquo;t switched on yet, so this design is only for now.</p>}
     </Tabs.Root>
   );
 }

@@ -29,7 +29,7 @@ export function TitleBoard({ season }: { season: SeasonBundle }) {
 
     return (
       <div key={player.id} className="flex min-w-0 flex-col gap-1">
-        <p className={cx("truncate px-3 py-2 font-bold", player.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink")}>
+        <p className={cx("truncate px-3 py-2 font-bold", player.slot === 1 ? "bg-parsa text-night" : "bg-amir text-night")}>
           {player.name}
         </p>
         <Plate
@@ -47,7 +47,7 @@ export function TitleBoard({ season }: { season: SeasonBundle }) {
           points={teamState === "hit" ? RULES.season.constructorsChampion : 0}
           size="md"
         />
-        <p className="min-h-10 text-sm leading-tight text-ink-soft wrap-break-word">
+        <p className="min-h-10 text-sm leading-tight text-chalk-soft wrap-break-word">
           {driver ? `${driver.firstName} ${driver.lastName}` : locked ? "Locked" : closed ? "Missed the deadline" : "Not locked yet"}
         </p>
       </div>

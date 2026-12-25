@@ -194,7 +194,7 @@ export function Voting({ weekendId, player, drivers, teams, entries, cars, pendi
         footer={
           <div className="relative">
             {error && (
-              <p role="alert" className="rounded-plate absolute inset-x-0 bottom-full mb-5 bg-white p-2 text-center text-sm text-flop shadow-[inset_0_0_0_2px_var(--color-flop)]">
+              <p role="alert" className="rounded-plate absolute inset-x-0 bottom-full mb-5 bg-lift p-2 text-center text-sm text-flop shadow-[inset_0_0_0_2px_var(--color-flop)]">
                 {error}
               </p>
             )}
@@ -244,7 +244,7 @@ export function Voting({ weekendId, player, drivers, teams, entries, cars, pendi
                     }}
                     className={cx(
                       "rounded-plate relative min-h-12 min-w-0 overflow-hidden px-1 pb-1 text-sm font-semibold leading-tight transition-transform duration-100 active:scale-95",
-                      team.id === teamId ? "bg-ink text-white" : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]",
+                      team.id === teamId ? "bg-chalk text-night" : "bg-lift shadow-[inset_0_0_0_1px_var(--color-rule)]",
                     )}
                   >
                     {team.shortName}
@@ -267,7 +267,7 @@ export function Voting({ weekendId, player, drivers, teams, entries, cars, pendi
             </>
           )}
           {type === "nobody" && (
-            <p className="py-2 text-sm text-ink-soft">
+            <p className="py-2 text-sm text-chalk-soft">
               Nobody {verb(category)}. If you both say so, nobody scores from the vote.
             </p>
           )}

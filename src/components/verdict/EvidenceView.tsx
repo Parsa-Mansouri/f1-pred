@@ -134,7 +134,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
     <BottomBar>
       <Link
         href={`${base}/verdict`}
-        className="rounded-plate inline-flex min-h-12 items-center justify-center bg-ink px-5 font-bold text-white transition-transform duration-100 active:scale-[0.97]"
+        className="rounded-plate inline-flex min-h-12 items-center justify-center bg-chalk px-5 font-bold text-night transition-transform duration-100 active:scale-[0.97]"
       >
         Give your verdict
       </Link>
@@ -225,7 +225,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
     value ? (
       <span className="display text-center text-2xl">{value}</span>
     ) : (
-      <span className="text-center text-[0.625rem] leading-tight text-ink-soft">{missing}</span>
+      <span className="text-center text-[0.625rem] leading-tight text-chalk-soft">{missing}</span>
     );
 
   const row = (c: Car) => (
@@ -235,12 +235,12 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
         href={driverHref(c.driver.id)}
         onClick={open(driverHref(c.driver.id))}
         aria-label={`${c.driver.firstName} ${c.driver.lastName}, ${c.team.name}. ${quali ? `Qualified ${positionWords(c.quali, "qualifying")}${off ? "" : ", "}` : ""}${off ? "" : `grid ${c.result?.grid ?? "not published"}, finished ${positionWords(c.result, session)}${c.change.kind === "moved" ? `, ${c.change.places === 0 ? "held position" : `${c.change.places > 0 ? "won" : "lost"} ${Math.abs(c.change.places)}`}` : ""}`}`}
-        className={`grid min-h-12 items-center gap-1 border-b border-slot bg-white pr-2 transition-transform duration-100 active:scale-[0.99] ${columns}`}
+        className={`grid min-h-12 items-center gap-1 border-b border-rule bg-lift pr-2 transition-transform duration-100 active:scale-[0.99] ${columns}`}
       >
         <span className="flex min-w-0 items-center gap-2 self-stretch">
           <span className="w-1.5 shrink-0 self-stretch" style={{ background: c.team.colour }} />
           <span className="display shrink-0 text-xl">{c.driver.code}</span>
-          <span className="truncate text-xs text-ink-soft">{c.driver.lastName}</span>
+          <span className="truncate text-xs text-chalk-soft">{c.driver.lastName}</span>
         </span>
         {quali && number(c.quali?.position, c.quali ? "No time" : "Not published")}
         {!off && (
@@ -257,7 +257,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
   );
 
   const head = (
-    <div aria-hidden className={`grid gap-1 pr-2 pb-1 text-center text-xs text-ink-soft ${columns}`}>
+    <div aria-hidden className={`grid gap-1 pr-2 pb-1 text-center text-xs text-chalk-soft ${columns}`}>
       <span className="pl-3.5 text-left">Driver</span>
       {quali && <span>Quali</span>}
       {!off && (
@@ -351,7 +351,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
                   label: "Teams",
                   content: (
                     <>
-                      <p className="pb-2 text-sm text-ink-soft">Worst first: both cars out, then most places lost.</p>
+                      <p className="pb-2 text-sm text-chalk-soft">Worst first: both cars out, then most places lost.</p>
                       <ul className="flex flex-col gap-1.5">
                         {teams.map(({ pair, totals }) => (
                           <li key={pair[0].team.id}>
@@ -359,7 +359,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
                               id={`row-team-${pair[0].team.id}`}
                               href={teamHref(pair[0].team.id)}
                               onClick={open(teamHref(pair[0].team.id))}
-                              className="flex min-h-16 items-stretch gap-2 bg-white pr-3 shadow-[inset_0_0_0_1px_var(--color-edge)] transition-transform duration-100 active:scale-[0.99]"
+                              className="flex min-h-16 items-stretch gap-2 bg-lift pr-3 shadow-[inset_0_0_0_1px_var(--color-rule)] transition-transform duration-100 active:scale-[0.99]"
                             >
                               <span aria-hidden className="w-1.5 shrink-0" style={{ background: pair[0].team.colour }} />
                               <span className="min-w-0 flex-1 py-2">
@@ -372,11 +372,11 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
                               </span>
                               <span className="shrink-0 self-center text-right">
                                 {totals.points === null ? (
-                                  <span className="text-xs text-ink-soft">Not published</span>
+                                  <span className="text-xs text-chalk-soft">Not published</span>
                                 ) : (
                                   <>
                                     <span className="display block text-3xl">{totals.points}</span>
-                                    <span className="block text-xs text-ink-soft">points</span>
+                                    <span className="block text-xs text-chalk-soft">points</span>
                                   </>
                                 )}
                               </span>

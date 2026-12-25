@@ -15,7 +15,7 @@ export function Halves({ halves }: { halves: Half[] }) {
     <section aria-label="Season score" className="grid grid-cols-2">
       {halves.map(({ player, total, won }) => {
         const left = player.slot === 1;
-        const slat = cx("border-b-2 px-3 lg:border-b-0", left ? "border-cobalt-deep" : "border-marigold-deep");
+        const slat = cx("border-b-2 px-3 lg:border-b-0", left ? "border-parsa-deep" : "border-amir-deep");
         return (
           <div
             key={player.id}
@@ -24,8 +24,8 @@ export function Halves({ halves }: { halves: Half[] }) {
               // From lg the name moves to the outer edge and the score stays on the seam.
               "lg:grid lg:grid-rows-2 lg:gap-x-4 lg:border-b-8 lg:py-4 2xl:py-6",
               left
-                ? "bg-cobalt text-right text-white lg:grid-cols-[minmax(0,1fr)_auto] lg:border-cobalt-deep lg:pr-5 lg:pl-10 2xl:pl-16"
-                : "bg-marigold text-left text-ink lg:grid-cols-[auto_minmax(0,1fr)] lg:border-marigold-deep lg:pr-10 lg:pl-5 2xl:pr-16",
+                ? "bg-parsa text-right text-night lg:grid-cols-[minmax(0,1fr)_auto] lg:border-parsa-deep lg:pr-5 lg:pl-10 2xl:pl-16"
+                : "bg-amir text-left text-night lg:grid-cols-[auto_minmax(0,1fr)] lg:border-amir-deep lg:pr-10 lg:pl-5 2xl:pr-16",
             )}
           >
             <h2 className={cx(slat, "truncate py-2 text-lg leading-7 font-bold lg:display lg:row-start-1 lg:self-end lg:px-0 lg:py-1 lg:text-[length:11cqw]", left ? "lg:col-start-1 lg:text-left" : "lg:col-start-2 lg:text-right")}>{player.name}</h2>

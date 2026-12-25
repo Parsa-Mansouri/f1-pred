@@ -18,9 +18,9 @@ export function ChangeChip({ change, prefix }: { change: Change; prefix?: string
         "rounded-plate inline-flex min-h-6 max-w-full items-center justify-center px-1.5 text-center text-xs font-bold leading-tight whitespace-nowrap tabular",
         change.kind === "moved" && change.places < 0 && "bg-flop text-white",
         change.kind === "moved" && change.places > 0 && "bg-surprise text-white",
-        change.kind === "moved" && change.places === 0 && "bg-slot text-ink",
-        change.kind === "out" && "bg-ink text-white",
-        change.kind === "missing" && "text-[0.625rem] font-semibold text-ink-soft",
+        change.kind === "moved" && change.places === 0 && "bg-lift-2 text-chalk",
+        change.kind === "out" && "bg-chalk text-night",
+        change.kind === "missing" && "text-[0.625rem] font-semibold text-chalk-soft",
       )}
     >
       <span aria-hidden>{prefix ? `${prefix} ${short}` : short}</span>

@@ -30,14 +30,14 @@ export default async function TitlePage() {
       <PageHeader title="Title picks" backHref="/?view=season" backLabel="Back to the season" />
 
       {!closed && !title.revealed && title.deadlineAt && (
-        <p className="flex min-h-9 flex-wrap items-baseline gap-x-2 px-4 text-sm text-ink-soft">
+        <p className="flex min-h-9 flex-wrap items-baseline gap-x-2 px-4 text-sm text-chalk-soft">
           Title picks lock in
           <LockCountdown
             key={title.deadlineAt}
             target={title.deadlineAt}
             serverNow={season.serverNow}
             label="Title picks lock"
-            className="text-2xl text-ink"
+            className="text-2xl text-chalk"
           />
         </p>
       )}

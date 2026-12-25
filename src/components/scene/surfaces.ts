@@ -72,11 +72,11 @@ export function asphalt(size: number) {
   return {
     map: pixels(size, (i, put) => {
       if (edge(i)) { const v = 208 + fine[i] * 40; return put(v, v, v); }
-      const v = 74 + (fine[i] - 0.5) * 46 + (broad[i] - 0.5) * 24 - rubber(i) * 30;
+      const v = 74 + (fine[i] - 0.5) * 46 + (broad[i] - 0.5) * 24 - rubber(i) * 8;
       put(v, v * 1.01, v * 1.045);
     }, true),
     normalMap: normals(fine, size, 2.6),
-    roughnessMap: pixels(size, (i, put) => { const v = 236 - rubber(i) * 74 + (fine[i] - 0.5) * 60; put(0, Math.min(255, v), 0); }, false),
+    roughnessMap: pixels(size, (i, put) => { const v = 236 - rubber(i) * 24 + (fine[i] - 0.5) * 60; put(0, Math.min(255, v), 0); }, false),
   };
 }
 

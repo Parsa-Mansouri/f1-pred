@@ -26,7 +26,7 @@ export function ChampionsForm({ entries, drivers, constructors, driverId, constr
   return (
     <>
       <div className="flex flex-col gap-5 px-4 py-2">
-        <p className="text-sm text-ink-soft">
+        <p className="text-sm text-chalk-soft">
           Set these when the season is over. They score both players&apos; title picks.
           {driverId ? " Champions are already set; saving replaces them." : ""}
         </p>
@@ -56,7 +56,7 @@ export function ChampionsForm({ entries, drivers, constructors, driverId, constr
                 onClick={() => setTeam(x.id)}
                 className={cx(
                   "rounded-plate flex min-h-11 min-w-0 items-center gap-2 px-2 text-left text-sm font-semibold leading-tight wrap-break-word",
-                  team === x.id ? "bg-ink text-white" : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]",
+                  team === x.id ? "bg-chalk text-night" : "bg-lift shadow-[inset_0_0_0_1px_var(--color-rule)]",
                 )}
               >
                 <span aria-hidden className="h-6 w-1.5 shrink-0 rounded-full" style={{ background: x.colour }} />

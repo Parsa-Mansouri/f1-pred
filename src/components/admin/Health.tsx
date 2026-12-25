@@ -59,7 +59,7 @@ export function Health({ runs, weekends, serverNow }: { runs: Run[]; weekends: W
         </Notice>
       )}
       {trouble.size === 0 ? (
-        <p className="text-sm text-ink-soft">No session needs you right now.</p>
+        <p className="text-sm text-chalk-soft">No session needs you right now.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {[...trouble].map(([key, list]) => {
@@ -70,7 +70,7 @@ export function Health({ runs, weekends, serverNow }: { runs: Run[]; weekends: W
             const stuck = session.resultsState === "needs_attention" || list.some((r) => r.status === "needs_attention");
             const what = `${weekend.name} ${SESSION_LABEL[session.kind].toLowerCase()}`;
             return (
-              <li key={key} className="rounded-plate bg-white p-3 shadow-[inset_0_0_0_1px_var(--color-edge)] wrap-break-word">
+              <li key={key} className="rounded-plate bg-lift p-3 shadow-[inset_0_0_0_1px_var(--color-rule)] wrap-break-word">
                 <p className="font-bold">{what}</p>
                 <p className={stuck ? "text-sm font-semibold text-flop" : "text-sm font-semibold"}>
                   {stuck ? "Needs you" : "Still trying"}
@@ -89,7 +89,7 @@ export function Health({ runs, weekends, serverNow }: { runs: Run[]; weekends: W
                 <div className="grid grid-cols-2 gap-2 pt-2">
                   <Link
                     href={`/admin/weekend/${weekend.round}/results/${session.kind}`}
-                    className="rounded-plate inline-flex min-h-12 items-center justify-center bg-ink px-3 font-bold text-white"
+                    className="rounded-plate inline-flex min-h-12 items-center justify-center bg-chalk px-3 font-bold text-night"
                   >
                     Fix result
                   </Link>

@@ -36,7 +36,7 @@ export default async function AdminPage() {
                     <Link href={`/admin/weekend/${w.round}`} className={ROW}>
                       <span className="display w-8 shrink-0 text-center text-2xl">{w.round}</span>
                       <span className="min-w-0 flex-1 font-semibold wrap-break-word">{w.name}</span>
-                      <span className="shrink-0 text-sm text-ink-soft">{w === last ? "Latest" : "Next"}</span>
+                      <span className="shrink-0 text-sm text-chalk-soft">{w === last ? "Latest" : "Next"}</span>
                     </Link>
                   </li>
                 ),
@@ -49,7 +49,7 @@ export default async function AdminPage() {
             <li>
               <Link href="/admin/log" className={ROW}>
                 <span className="min-w-0 flex-1 font-semibold">Change log</span>
-                <span className="text-sm text-ink-soft">Both of you can see it</span>
+                <span className="text-sm text-chalk-soft">Both of you can see it</span>
               </Link>
             </li>
           </ul>

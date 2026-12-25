@@ -20,7 +20,7 @@ export default async function LogPage() {
       <LiveRefresh waiting={false} />
       <PageHeader title="Change log" backHref={admin ? "/admin" : "/"} backLabel={admin ? "Back to admin" : "Back to the season"} />
       <LogList rows={rows} season={season} />
-      {rows.length === LOG_LIMIT && <p className="px-4 pb-4 text-sm text-ink-soft">Showing the latest {LOG_LIMIT} changes.</p>}
+      {rows.length === LOG_LIMIT && <p className="px-4 pb-4 text-sm text-chalk-soft">Showing the latest {LOG_LIMIT} changes.</p>}
     </Screen>
   );
 }

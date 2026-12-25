@@ -92,7 +92,7 @@ export function TargetPicker({ weekendId, category, player, otherName, draft, co
                   onClick={() => save({ constructorId: c.id })}
                   className={cx(
                     "rounded-plate ease-out-strong flex h-12 min-w-0 select-none items-center gap-2 px-2 text-left text-sm font-semibold leading-tight transition-transform duration-100 active:scale-95",
-                    c.id === team?.id ? "bg-ink text-white" : "bg-white text-ink shadow-[inset_0_0_0_1px_var(--color-edge)] hover:bg-slot",
+                    c.id === team?.id ? "bg-chalk text-night" : "bg-lift text-chalk shadow-[inset_0_0_0_1px_var(--color-rule)] hover:bg-lift-2",
                   )}
                 >
                   <span aria-hidden className="h-7 w-1.5 shrink-0 rounded-full" style={{ background: c.colour }} />
@@ -130,7 +130,7 @@ export function TargetPicker({ weekendId, category, player, otherName, draft, co
           ) : kind === "team" ? (
             <Plate team={team} size="lg" />
           ) : (
-            <p className="rounded-plate bg-board p-3 wrap-break-word whitespace-pre-line">{text.trim()}</p>
+            <p className="rounded-plate bg-night p-3 wrap-break-word whitespace-pre-line">{text.trim()}</p>
           )
         }
       />

@@ -43,13 +43,13 @@ export function PointsTable({ players, scores, hasSprint }: {
             {typeof main === "number" ? (
               <span className="display block w-[1.2em] text-center text-3xl lg:text-4xl">{main}</span>
             ) : (
-              <span className="px-2 text-sm text-ink-soft">{main}</span>
+              <span className="px-2 text-sm text-chalk-soft">{main}</span>
             )}
-            {note && <span className="block text-xs text-ink-soft">{note}</span>}
+            {note && <span className="block text-xs text-chalk-soft">{note}</span>}
           </span>
           {typeof main === "number" && (
             <span className="flex h-6 min-w-0 flex-1 lg:h-8" style={{ justifyContent: left ? "flex-end" : "flex-start" }} aria-hidden>
-              <span className={cx("h-full", left ? "bg-cobalt" : "bg-marigold")} style={{ width: `${(main / most) * 100}%` }} />
+              <span className={cx("h-full", left ? "bg-parsa" : "bg-amir")} style={{ width: `${(main / most) * 100}%` }} />
             </span>
           )}
         </div>
@@ -82,7 +82,7 @@ export function PointsTable({ players, scores, hasSprint }: {
         ))}
       </tbody>
       <tfoot>
-        <tr className="border-t-4 border-ink">
+        <tr className="border-t-4 border-chalk">
           <td className="display pt-2 pr-1 text-right text-5xl lg:text-7xl">{scores[players[0].id]?.total ?? 0}</td>
           <th scope="row" className="pt-2 text-center text-base font-bold lg:text-xl">Total</th>
           <td className="display pt-2 pl-1 text-5xl lg:text-7xl">{scores[players[1].id]?.total ?? 0}</td>

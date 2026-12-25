@@ -51,7 +51,7 @@ export default async function PickPage({ params }: Props) {
         <BottomBar>
           <Link
             href={base}
-            className="rounded-plate inline-flex min-h-14 items-center justify-center bg-ink px-5 text-lg font-bold text-white transition-transform duration-100 active:scale-[0.97]"
+            className="rounded-plate inline-flex min-h-14 items-center justify-center bg-chalk px-5 text-lg font-bold text-night transition-transform duration-100 active:scale-[0.97]"
           >
             Back to the weekend
           </Link>

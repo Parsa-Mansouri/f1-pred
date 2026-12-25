@@ -72,7 +72,7 @@ export function RevealBoard({ size, sides, seenKey, replay = false, me, next, re
                 {same && (
                   <motion.span
                     aria-hidden
-                    className="rounded-plate absolute inset-0 bg-ink"
+                    className="rounded-plate absolute inset-0 bg-chalk"
                     initial={{ opacity: 0, scaleX: reduced ? 1 : 0.2 }}
                     animate={on ? { opacity: 1, scaleX: 1 } : { opacity: 0, scaleX: reduced ? 1 : 0.2 }}
                     transition={quiet ? { duration: 0 } : reduced ? FADE : { ...LAND, delay: 0.25 }}
@@ -86,7 +86,7 @@ export function RevealBoard({ size, sides, seenKey, replay = false, me, next, re
                       <span
                         aria-hidden
                         className={cx(
-                          "rounded-plate absolute inset-0 bg-slot shadow-[inset_0_2px_3px_rgb(20_22_31/0.14)]",
+                          "rounded-plate absolute inset-0 bg-lift-2 shadow-[inset_0_2px_3px_rgb(20_22_31/0.14)]",
                           // Its corners would show as light specks inside a joined row.
                           same && on && "opacity-0 transition-opacity delay-500",
                         )}

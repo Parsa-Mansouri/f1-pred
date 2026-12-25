@@ -63,7 +63,7 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
 
       <div className="grid grid-cols-2 gap-1 px-4">
         {[left, right].map((player) => (
-          <div key={player.id} className={cx("p-3", player.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink")}>
+          <div key={player.id} className={cx("p-3", player.slot === 1 ? "bg-parsa text-night" : "bg-amir text-night")}>
             <p className="truncate font-bold">{player.name}</p>
             <p className="display text-6xl">
               <Digits value={score?.players[player.id]?.total ?? 0} />
@@ -85,7 +85,7 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
             <p className="font-semibold">
               {mine} of {live.length} locked
             </p>
-            {next && <p className="text-sm text-ink-soft">{SESSION_LABEL[CATEGORY_SESSION[next.category]]} locks in</p>}
+            {next && <p className="text-sm text-chalk-soft">{SESSION_LABEL[CATEGORY_SESSION[next.category]]} locks in</p>}
           </div>
           {next && (
             <LockCountdown
@@ -110,10 +110,10 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
                 <li key={s.category}>
                   <Link
                     href={href(s)}
-                    className="rounded-plate grid min-h-14 grid-cols-[1fr_auto_auto] items-center gap-2 bg-white px-3 shadow-[inset_0_0_0_1px_var(--color-edge)] transition-transform duration-100 active:scale-[0.99]"
+                    className="rounded-plate grid min-h-14 grid-cols-[1fr_auto_auto] items-center gap-2 bg-lift px-3 shadow-[inset_0_0_0_1px_var(--color-rule)] transition-transform duration-100 active:scale-[0.99]"
                   >
-                    <span className={cx("font-semibold", s.voided && "text-ink-soft line-through")}>{CATEGORY_LABEL[s.category]}</span>
-                    {s.voided && <span className="col-span-2 text-sm text-ink-soft">Cancelled</span>}
+                    <span className={cx("font-semibold", s.voided && "text-chalk-soft line-through")}>{CATEGORY_LABEL[s.category]}</span>
+                    {s.voided && <span className="col-span-2 text-sm text-chalk-soft">Cancelled</span>}
                     {!s.voided && [left, right].map((player) => {
                       const locked = s.lockedBy.includes(player.id);
                       const lines = score?.players[player.id]?.lines.filter((l) => l.category === s.category) ?? [];
@@ -125,10 +125,10 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
                           className={cx(
                             "rounded-plate grid size-9 place-items-center",
                             !locked
-                              ? "shadow-[inset_0_0_0_1px_var(--color-edge)]"
+                              ? "shadow-[inset_0_0_0_1px_var(--color-rule)]"
                               : player.slot === 1
-                                ? "bg-cobalt text-white"
-                                : "bg-marigold text-ink shadow-[inset_0_0_0_1px_var(--color-ink)]",
+                                ? "bg-parsa text-night"
+                                : "bg-amir text-night shadow-[inset_0_0_0_1px_var(--color-chalk)]",
                           )}
                         >
                           {scored ? (
@@ -158,22 +158,22 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
 
       {raceIn ? (
         <BottomBar>
-          <Link href={`${base}/evidence`} className={cx(ACTION, "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]")}>
+          <Link href={`${base}/evidence`} className={cx(ACTION, "bg-lift shadow-[inset_0_0_0_1px_var(--color-rule)]")}>
             See the evidence
           </Link>
-          <Link href={`${base}/verdict`} className={cx(ACTION, "bg-ink text-white")}>
+          <Link href={`${base}/verdict`} className={cx(ACTION, "bg-chalk text-night")}>
             Give your verdict
           </Link>
         </BottomBar>
       ) : done && !weekend.cancelled ? (
         <BottomBar>
-          <Link href={`${base}/evidence`} className={cx(ACTION, "bg-ink text-white")}>
+          <Link href={`${base}/evidence`} className={cx(ACTION, "bg-chalk text-night")}>
             See the evidence
           </Link>
         </BottomBar>
       ) : todo ? (
         <BottomBar>
-          <Link href={href(todo)} className={cx(ACTION, me.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink")}>
+          <Link href={href(todo)} className={cx(ACTION, me.slot === 1 ? "bg-parsa text-night" : "bg-amir text-night")}>
             Pick {CATEGORY_LABEL[todo.category].replace(/^[A-Z](?!-)/, (c) => c.toLowerCase())}
           </Link>
         </BottomBar>

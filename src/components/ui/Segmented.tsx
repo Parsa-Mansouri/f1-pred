@@ -23,13 +23,13 @@ export function Segmented<T extends string>({ label, options, value, onValueChan
       value={value}
       onValueChange={(next) => onValueChange(next as T)}
       disabled={disabled}
-      className="rounded-plate bg-slot p-1"
+      className="rounded-full bg-lift-2 p-1"
     >
       <span className="relative grid auto-cols-fr grid-flow-col">
         {index >= 0 && (
           <span
             aria-hidden
-            className="rounded-plate ease-out-strong absolute inset-y-0 left-0 bg-white shadow-[0_1px_3px_rgb(20_22_31/0.25)] transition-transform duration-200 motion-reduce:transition-none"
+            className="rounded-full ease-out-strong absolute inset-y-0 left-0 bg-chalk transition-transform duration-200 motion-reduce:transition-none"
             style={{ width: `${100 / options.length}%`, transform: `translateX(${index * 100}%)` }}
           />
         )}
@@ -38,8 +38,8 @@ export function Segmented<T extends string>({ label, options, value, onValueChan
             key={option.value}
             value={option.value}
             className={cx(
-              "rounded-plate relative grid min-h-11 min-w-0 cursor-pointer select-none place-items-center px-2 text-center text-sm leading-tight font-semibold wrap-break-word",
-              "text-ink-soft data-checked:text-ink data-disabled:cursor-default",
+              "rounded-plate relative grid min-h-11 min-w-0 cursor-pointer select-none place-items-center px-2 text-center text-sm leading-tight font-medium wrap-break-word",
+              "text-chalk-soft data-checked:text-night data-disabled:cursor-default",
             )}
           >
             {option.label}

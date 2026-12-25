@@ -2,7 +2,8 @@
 import * as THREE from "three";
 import type { CarDesign, Face } from "@/lib/cars/design";
 import { buildCar, loadCar, WHEEL } from "./car";
-import { AFTERNOON, buildGarage, buildScenery, buildSky } from "./scenery";
+import type { Place } from "./places";
+import { buildGarage, buildScenery, buildSky, LIGHTS } from "./scenery";
 import { thickAir } from "./surfaces";
 import { Track, type TrackData } from "./track";
 
@@ -11,6 +12,8 @@ export type View = "picks" | "garage" | "last";
 export interface World {
   setView(view: View): void;
   setDesign(design: CarDesign, selected: number | null): void;
+  /** The other player's car, racing yours. */
+  setRival(design: CarDesign): void;
   /** Garage only: walk around the car by hand, in radians, and up towards the roof. */
   turn(around: number, up: number): void;
   /** Garage only: go to where one face can be seen. */
@@ -26,7 +29,9 @@ export interface World {
 interface Options {
   canvas: HTMLCanvasElement;
   data: TrackData;
+  place: Place;
   design: CarDesign;
+  rival: CarDesign;
   view: View;
   paused: boolean;
   /** 0 to 1 around the lap, and metres per second, every frame. */
@@ -41,7 +46,7 @@ export interface Inset { left: number; bottom: number }
 
 const GARAGE_Y = -300;
 
-export async function createWorld({ canvas, data, design, view, paused, onMove, onCut, onReady }: Options): Promise<World> {
+export async function createWorld({ canvas, data, place, design, rival, view, paused, onMove, onCut, onReady }: Options): Promise<World> {
   const small = matchMedia("(pointer: coarse)").matches || innerWidth < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -56,15 +61,22 @@ export async function createWorld({ canvas, data, design, view, paused, onMove, 
   };
   const level = () => quality[now === "garage" ? "garage" : "track"];
 
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, 0.1, 9000), light = AFTERNOON;
-  thickAir(light.sun, "#fff1d8");
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, 0.1, 9000), light = LIGHTS[place.light];
+  thickAir(light.sun, light.glow);
   const haze = new THREE.Fog(light.haze, 500, 4200);
-  const track = new Track(data), [parts, scenery] = await Promise.all([loadCar(), buildScenery(track, small ? 0.4 : 1, light)]), garage = buildGarage(), sky = buildSky(light);
+  const track = new Track(data), [parts, scenery] = await Promise.all([loadCar(), buildScenery(track, small ? 0.4 : 1, light, place)]), garage = buildGarage(), sky = buildSky(light);
   garage.position.y = GARAGE_Y;
   scene.add(scenery.group, garage, sky);
 
   const prefilter = new THREE.PMREMGenerator(renderer), outside = new THREE.Scene();
   outside.add(buildSky(light));
+  // Floodlights to reflect in the paint.
+  if (light.dark) for (let k = 0; k < 10; k++) {
+    const lamp = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.9), new THREE.MeshBasicMaterial({ color: new THREE.Color(26, 27, 30), side: THREE.DoubleSide }));
+    lamp.position.set((k - 4.5) * 5, 9, k % 2 ? 11 : -11);
+    lamp.lookAt(0, 0, 0);
+    outside.add(lamp);
+  }
   const skyLight = prefilter.fromScene(outside, 0, 0.1, 5000).texture;
   const studio = new THREE.Scene();
   studio.background = new THREE.Color("#6f777e");
@@ -86,38 +98,60 @@ export async function createWorld({ canvas, data, design, view, paused, onMove, 
 
   let shown = design;
   const car = buildCar(parts, design, small ? 2048 : 3072, () => { if (still) draw(0); });
-  scene.add(car.group);
+  const other = buildCar(parts, rival, small ? 512 : 1024, () => { if (still) draw(0); });
+  scene.add(car.group, other.group);
 
   // Driving
-  let s = scenery.startAt - 60, lean = 0, dive = 0, still = paused, now: View = view;
-  const basis = new THREE.Matrix4(), forward = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), here = new THREE.Vector3();
-  let bend = 0, speed = 0;
-  function drive(dt: number) {
-    const spot = track.at(s);
-    const change = (track.at(s + 4).speed - spot.speed) * spot.speed / 4;
-    speed = spot.speed;
-    s = (s + speed * dt) % data.length;
-    const at = track.at(s);
-    bend = at.bend;
-    here.set(at.x, at.y + 0.02, at.z);
-    forward.set(at.tx, at.ty, at.tz);
-    right.crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+  let s = scenery.startAt - 60, still = paused, now: View = view;
+  const basis = new THREE.Matrix4(), forward = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), here = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const mine = { car, lean: 0, dive: 0 }, theirs = { car: other, lean: 0, dive: 0 };
+  let speed = 0, duel = 7, apart = 0, side = 1, wasNear = false;
+  const EDGE = 5.3, GAP = 3.3;
+
+  /** Where on the road: the racing line, or beside it when the two are level. Yours moves over only if there's no room. */
+  const across = (at: number, rival: boolean) => {
+    const need = GAP * apart, base = THREE.MathUtils.clamp(track.line(at), -EDGE + (side < 0 ? need : 0), EDGE - (side > 0 ? need : 0));
+    return rival ? base + side * need : base;
+  };
+
+  /** Puts one car on the road and moves its body, wheels and lamp. Leaves its directions in forward, right and up. */
+  function seat(who: typeof mine, at: number, rival: boolean, dt: number) {
+    const spot = track.at(at, across(at, rival)), next = track.at(at + 1.5, across(at + 1.5, rival));
+    const change = (track.at(at + 4).speed - spot.speed) * spot.speed / 4, ease = 1 - Math.exp(-dt * 6);
+    here.set(spot.x, spot.y + 0.02, spot.z);
+    forward.set(next.x - spot.x, next.y - spot.y, next.z - spot.z).normalize();
+    right.crossVectors(forward, UP).normalize();
     up.crossVectors(right, forward);
-    car.setBrake(change < -8 && now !== "garage");
-    const ease = 1 - Math.exp(-dt * 6);
-    lean += (THREE.MathUtils.clamp(speed * speed * bend * 0.0006, -0.02, 0.02) - lean) * ease;
-    dive += (THREE.MathUtils.clamp(change * 0.0005, -0.014, 0.01) - dive) * ease;
+    who.lean += (THREE.MathUtils.clamp(spot.speed * spot.speed * spot.bend * 0.0006, -0.02, 0.02) - who.lean) * ease;
+    who.dive += (THREE.MathUtils.clamp(change * 0.0005, -0.014, 0.01) - who.dive) * ease;
+    who.car.setBrake(change < -8);
+    who.car.group.position.copy(here);
+    who.car.group.quaternion.setFromRotationMatrix(basis.makeBasis(forward, up, right));
+    who.car.group.rotateZ(who.dive);
+    who.car.group.rotateX(-who.lean);
+    who.car.steer.forEach((w) => (w.rotation.y = -Math.atan(3.5 * spot.bend) * 1.3));
+    who.car.spin.forEach((w) => (w.rotation.y -= (spot.speed * dt) / WHEEL));
+    return spot.speed;
+  }
+
+  function drive(dt: number) {
+    speed = track.at(s).speed;
+    s = (s + speed * dt) % data.length;
+    duel += dt;
+    // The lead swings back and forth by up to half a second, so they close up in corners and pass now and then.
+    const behind = (0.3 * Math.sin(duel * 0.11) + 0.16 * Math.sin(duel * 0.27 + 1)) * speed;
+    const near = 1 - THREE.MathUtils.smoothstep(Math.abs(behind), 6.5, 17);
+    if (near > 0 && !wasNear) side = track.line(s) > 0 ? -1 : 1;
+    wasNear = near > 0;
+    apart = near;
+    other.group.visible = now !== "garage";
+    if (other.group.visible) seat(theirs, s - behind, true, dt);
+    seat(mine, s, false, dt);
     if (now === "garage") {
+      car.setBrake(false);
       car.group.position.set(0, GARAGE_Y, 0);
       car.group.quaternion.identity();
       car.steer.forEach((w) => (w.rotation.y = 0.22));
-    } else {
-      car.group.position.copy(here);
-      car.group.quaternion.setFromRotationMatrix(basis.makeBasis(forward, up, right));
-      car.group.rotateZ(dive);
-      car.group.rotateX(-lean);
-      car.steer.forEach((w) => (w.rotation.y = -Math.atan(3.5 * bend) * 1.3));
-      car.spin.forEach((w) => (w.rotation.y -= (speed * dt) / WHEEL));
     }
     onMove(s / data.length, speed);
   }
@@ -138,7 +172,7 @@ export async function createWorld({ canvas, data, design, view, paused, onMove, 
       for (let d = 110; d < 260; d += 8) { const b = Math.abs(track.at(s + d).bend); if (b > most) { most = b; best = d; } }
       if (first) best = 80;
       spotS = s + best;
-      const at = track.at(spotS), side = at.bend > 0 ? -1 : 1, q = track.at(spotS, side * 11.5);
+      const at = track.at(spotS), side = at.bend > 0 ? -1 : 1, q = track.at(spotS, track.clear(Math.round(spotS / track.step), side * (place.ground === "city" ? 9.6 : 11.5)));
       spotAt.set(q.x, q.y + (shot === 2 ? 4.2 : 1.35), q.z);
     }
     if (!first) onCut();
@@ -204,7 +238,7 @@ export async function createWorld({ canvas, data, design, view, paused, onMove, 
     scenery.group.visible = sky.visible = !inside;
     garage.visible = inside;
     scene.environment = inside ? studioLight : skyLight;
-    scene.environmentIntensity = inside ? 1.05 : 0.42;
+    scene.environmentIntensity = inside ? 1.05 : light.fill;
     scene.fog = inside ? null : haze;
     haze.near = 500;
     haze.far = 4200;
@@ -229,7 +263,9 @@ export async function createWorld({ canvas, data, design, view, paused, onMove, 
   function draw(dt: number) {
     drive(dt);
     film(dt);
-    car.setDistance(eye.distanceTo(car.group.position) * Math.min(1, fov / 35));
+    const zoom = Math.min(1, fov / 35);
+    car.setDistance(eye.distanceTo(car.group.position) * zoom);
+    other.setDistance(small ? 99 : eye.distanceTo(other.group.position) * zoom * 1.4);
     scenery.near(eye.x, eye.z);
     render();
     if (!ready) { ready = true; onReady(); }
@@ -293,6 +329,7 @@ export async function createWorld({ canvas, data, design, view, paused, onMove, 
       if (still) draw(0);
     },
     setDesign(next, selected) { shown = next; car.setDesign(next, selected); if (still) draw(0); },
+    setRival(next) { other.setDesign(next, null); if (still) draw(0); },
     turn(around, up) {
       if (!byHand) { byHand = true; wantAngle = angle; }
       wantAngle += around;
@@ -329,9 +366,10 @@ export async function createWorld({ canvas, data, design, view, paused, onMove, 
       cancelAnimationFrame(frame);
       watch.disconnect();
       car.livery.dispose();
-      const drop = (m: THREE.Material) => { const { map, normalMap, roughnessMap } = m as THREE.MeshStandardMaterial; [map, normalMap, roughnessMap].forEach((t) => t?.dispose()); m.dispose(); };
+      other.livery.dispose();
+      const drop = (m: THREE.Material) => { const { map, normalMap, roughnessMap, emissiveMap } = m as THREE.MeshStandardMaterial; [map, normalMap, roughnessMap, emissiveMap].forEach((t) => t?.dispose()); m.dispose(); };
       for (const root of [scene, outside, studio]) root.traverse((o) => {
-        if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
+        if (!(o instanceof THREE.Mesh || o instanceof THREE.Points)) return;
         o.geometry.dispose();
         (Array.isArray(o.material) ? o.material : [o.material]).forEach(drop);
       });

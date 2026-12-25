@@ -56,7 +56,7 @@ export default async function AdminWeekendPage({ params }: PageProps<"/admin/wee
               <p className="min-h-6">
                 <LocalTime iso={session.startsAt} />
               </p>
-              <p className="pb-2 text-sm text-ink-soft">{STATE[session.resultsState]}</p>
+              <p className="pb-2 text-sm text-chalk-soft">{STATE[session.resultsState]}</p>
               <div className="grid grid-cols-2 gap-2">
                 <Link
                   href={`/admin/weekend/${weekend.round}/results/${session.kind}`}
@@ -90,7 +90,7 @@ export default async function AdminWeekendPage({ params }: PageProps<"/admin/wee
         })}
         <Link href={`/admin/weekend/${weekend.round}/lineup`} className={ROW}>
           <span className="min-w-0 flex-1 font-semibold">Line-up</span>
-          <span className="text-sm text-ink-soft">{weekend.entries.length} drivers</span>
+          <span className="text-sm text-chalk-soft">{weekend.entries.length} drivers</span>
         </Link>
       </div>
     </Screen>

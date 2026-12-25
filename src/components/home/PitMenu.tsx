@@ -2,21 +2,27 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { placeFor } from "@/components/scene/places";
 import { Scene } from "@/components/scene/Scene";
 import { GaragePanel } from "@/components/garage/GaragePanel";
 import { useGarage } from "@/components/garage/useGarage";
 import type { Inset, View, World } from "@/components/scene/world";
+import { AccountMenu } from "@/components/shell/AccountMenu";
 import { cx } from "@/components/ui/cx";
+import { Mark } from "@/components/ui/Mark";
 import type { CarDesign } from "@/lib/cars/design";
 import { Panel } from "./hud";
 
 /** What a view shows: its title, the two lower corners, and one line for the phone menu. */
-export interface Pieces { title: string; detail: ReactNode; left: ReactNode; right: ReactNode; note: string }
+export interface Pieces { location?: string; title: string; detail: ReactNode; left: ReactNode; right: ReactNode; note: string }
 
 type Tab = View | "season";
 
+interface Outline { path: string; box: string; points: number[][] }
+
 export interface MenuData {
-  track: { path: string; box: string; points: [number, number][] };
+  /** Each circuit from above, by location. */
+  maps: Record<string, Outline>;
   picks: Pieces;
   /** A page of its own, without the 3D scene. */
   season: { note: string; page: ReactNode };
@@ -25,7 +31,7 @@ export interface MenuData {
   cars: { mine: CarDesign; theirs: CarDesign; theirName: string; canSave: boolean };
 }
 
-function Circuit({ track, dot, className }: { track: MenuData["track"]; dot: Ref<SVGCircleElement>; className: string }) {
+function Circuit({ track, dot, className }: { track: Outline; dot: Ref<SVGCircleElement>; className: string }) {
   return (
     <svg aria-hidden viewBox={track.box} className={cx("overflow-visible", className)}>
       <path d={track.path} fill="none" stroke="currentColor" strokeWidth="20" strokeLinejoin="round" />
@@ -34,7 +40,7 @@ function Circuit({ track, dot, className }: { track: MenuData["track"]; dot: Ref
   );
 }
 
-export function PitMenu({ track, picks, season, last, foot, cars }: MenuData) {
+export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
   // The address holds the view, so back, reload and links all land on the right one.
   const asked = useSearchParams().get("view"), inGarage = asked === "garage";
   const world = useRef<World | null>(null);
@@ -73,6 +79,12 @@ export function PitMenu({ track, picks, season, last, foot, cars }: MenuData) {
   }, [menu]);
 
   const onStart = useCallback((still: boolean) => { setStarted(true); setPaused(still); }, []);
+  // The garage and the season page keep whichever circuit was there.
+  const wanted = (asked === "last" && last ? last : picks).location ?? "";
+  const [location, setLocation] = useState(wanted);
+  if (asked !== "garage" && asked !== "season" && wanted !== location) setLocation(wanted);
+  const track = maps[location];
+
   const onMove = useCallback((lap: number) => {
     const [x, y] = track.points[Math.floor(lap * track.points.length) % track.points.length];
     for (const dot of dots.current) { dot?.setAttribute("cx", String(x)); dot?.setAttribute("cy", String(y)); }
@@ -86,7 +98,7 @@ export function PitMenu({ track, picks, season, last, foot, cars }: MenuData) {
       <span role="group" aria-label="Whose car" className="-ml-1 flex gap-1">
         {[["Yours", false], [cars.theirName, true]].map(([name, theirs]) => (
           <button key={String(theirs)} type="button" aria-pressed={garage.theirs === theirs} onClick={() => garage.setTheirs(theirs as boolean)}
-            className="h-11 rounded-full px-4 text-sm font-medium text-white/85 transition-colors duration-150 hover:text-white aria-pressed:bg-[#10151b]/72 aria-pressed:text-white">
+            className="h-11 rounded-full px-4 text-sm font-medium text-white/85 transition-colors duration-150 hover:text-white aria-pressed:bg-night/72 aria-pressed:text-white">
             {name}
           </button>
         ))}
@@ -126,16 +138,16 @@ export function PitMenu({ track, picks, season, last, foot, cars }: MenuData) {
   }
 
   return (
-    <div className="look over relative flex min-h-svh flex-col bg-[#10151b] lg:h-svh lg:overflow-hidden">
+    <div data-fits className="relative flex min-h-svh flex-col bg-night lg:h-svh lg:overflow-hidden">
       <div className={cx(full && "invisible")}>
-        {stage && <Scene view={stage} design={view === "garage" ? shown : garage.design} selected={view === "garage" ? garage.selected : null} onWorld={onWorld} touch={view === "garage" ? { ...garage.touch, style: { touchAction: "none", cursor: "grab" } } : undefined} onMove={onMove} onStart={onStart} inset={inset} paused={paused || menu || full} label={view === "garage" ? `${garage.theirs ? cars.theirName : "Your"} car in the garage` : "Your car lapping the Portimão circuit"} />}
+        {stage && <Scene location={location} view={stage} design={view === "garage" ? shown : garage.design} rival={cars.theirs} selected={view === "garage" ? garage.selected : null} onWorld={onWorld} touch={view === "garage" ? { ...garage.touch, style: { touchAction: "none", cursor: "grab" } } : undefined} onMove={onMove} onStart={onStart} inset={inset} paused={paused || menu || full} label={view === "garage" ? `${garage.theirs ? cars.theirName : "Your"} car in the garage` : `Your car lapping the ${placeFor(location).name} circuit`} />}
         {/* Just enough shade behind the title to read it against the sky. */}
         <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-linear-to-b from-[#10151b]/65 to-transparent" />
       </div>
 
-      <nav aria-label="Main" className={cx("relative z-30 max-lg:sticky max-lg:top-0 max-lg:px-3 max-lg:pt-2 lg:px-8 lg:pt-4", full && "bg-[#10151b]")}>
+      <nav aria-label="Main" className={cx("relative z-30 max-lg:sticky max-lg:top-0 max-lg:px-3 max-lg:pt-2 lg:px-8 lg:pt-4", full && "bg-night")}>
         <div className="relative z-10 flex h-14 items-center justify-between pl-3 lg:h-11 lg:pl-0">
-          <p className="text-lg font-bold tracking-tight text-white lg:w-60">P22</p>
+          <div className="lg:w-60"><Mark className="h-5 text-white lg:h-5.5" /></div>
           <div onKeyDown={onKeyDown} className="flex gap-1 max-lg:hidden">
             {items.map((item) => (
               <button
@@ -150,7 +162,7 @@ export function PitMenu({ track, picks, season, last, foot, cars }: MenuData) {
               </button>
             ))}
           </div>
-          <div className="flex w-60 justify-end gap-5 text-sm text-white/80 max-lg:hidden">{foot}</div>
+          <div className="flex w-60 justify-end max-lg:hidden"><AccountMenu /></div>
           <button
             ref={toggle}
             type="button"
@@ -158,16 +170,16 @@ export function PitMenu({ track, picks, season, last, foot, cars }: MenuData) {
             aria-expanded={menu}
             aria-controls="main-menu"
             onClick={() => setMenu(!menu)}
-            className="group grid size-11 place-items-center rounded-full bg-[#10151b]/60 transition-transform duration-100 active:scale-94 lg:hidden"
+            className="group grid size-11 place-items-center rounded-full bg-night/60 transition-transform duration-100 active:scale-94 lg:hidden"
           >
-            <span aria-hidden className="relative block h-2 w-4.5 *:absolute *:left-0 *:h-0.5 *:w-4.5 *:rounded-full *:bg-tarmac *:transition-transform *:duration-300">
+            <span aria-hidden className="relative block h-2 w-4.5 *:absolute *:left-0 *:h-0.5 *:w-4.5 *:rounded-full *:bg-chalk *:transition-transform *:duration-300">
               <span className="top-0 group-aria-expanded:translate-y-[3px] group-aria-expanded:rotate-45" />
               <span className="bottom-0 group-aria-expanded:-translate-y-[3px] group-aria-expanded:-rotate-45" />
             </span>
           </button>
         </div>
 
-        <div id="main-menu" inert={!menu} data-open={menu} className="full-menu fixed inset-0 flex flex-col justify-end bg-[#10151b] px-6 pt-20 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div id="main-menu" inert={!menu} data-open={menu} className="full-menu fixed inset-0 flex flex-col justify-end bg-night px-6 pt-20 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:hidden">
           <Circuit track={track} dot={(el) => { dots.current[0] = el; }} className="full-menu-map pointer-events-none absolute top-19 right-5 h-20 w-17 text-white/60" />
           <ul onKeyDown={onKeyDown} className="relative">
             {items.map((item, i) => (
@@ -183,12 +195,12 @@ export function PitMenu({ track, picks, season, last, foot, cars }: MenuData) {
                     {item.label}
                     <span aria-hidden className="hidden size-2.5 rounded-full bg-amir group-aria-[current]:block" />
                   </span>
-                  <span className="mt-0.5 text-tarmac-soft">{item.note}</span>
+                  <span className="mt-0.5 text-chalk-soft">{item.note}</span>
                 </button>
               </li>
             ))}
           </ul>
-          <div className="full-menu-item relative mt-[2svh] flex gap-x-6 text-tarmac-soft" style={{ "--i": items.length } as CSSProperties}>{foot}</div>
+          <div className="full-menu-item relative mt-[2svh] flex gap-x-6 text-chalk-soft" style={{ "--i": items.length } as CSSProperties}>{foot}</div>
         </div>
       </nav>
 
@@ -210,7 +222,7 @@ export function PitMenu({ track, picks, season, last, foot, cars }: MenuData) {
               type="button"
               onClick={() => setPaused(!paused)}
               aria-label={paused ? "Play the lap" : "Pause the lap"}
-              className="grid size-11 place-items-center rounded-full bg-[#10151b]/60 text-white transition-transform duration-100 active:scale-94"
+              className="grid size-11 place-items-center rounded-full bg-night/60 text-white transition-transform duration-100 active:scale-94"
             >
               <svg aria-hidden viewBox="0 0 16 16" className="size-4 fill-current">
                 {paused ? <path d="M5 3v10l8-5z" /> : <path d="M4.5 3h2.2v10H4.5zM9.3 3h2.2v10H9.3z" />}

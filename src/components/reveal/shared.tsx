@@ -28,7 +28,7 @@ export interface NextAction {
   label: string;
 }
 
-export const FILL: Record<Slot, string> = { 1: "bg-cobalt text-white", 2: "bg-marigold text-ink" };
+export const FILL: Record<Slot, string> = { 1: "bg-parsa text-night", 2: "bg-amir text-night" };
 
 export function SideName({ side, showTotal }: { side: SideInfo; showTotal: boolean }) {
   return (

@@ -44,7 +44,7 @@ export function BoldPicker({ weekendId, player, otherName, draft, locker }: {
         confirmTitle="Lock your prediction?"
         draft={draft}
         lock={() => lockBold(weekendId, text.trim())}
-        summary={<p className="rounded-plate bg-board p-3 wrap-break-word whitespace-pre-line">{text.trim()}</p>}
+        summary={<p className="rounded-plate bg-night p-3 wrap-break-word whitespace-pre-line">{text.trim()}</p>}
       />
     </>
   );

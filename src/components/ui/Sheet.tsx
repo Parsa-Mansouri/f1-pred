@@ -33,7 +33,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
           <Dialog.Portal keepMounted>
             <Dialog.Backdrop
               render={<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={reduced ? FADE : SPRING} />}
-              className="fixed inset-0 z-40 bg-ink/60"
+              className="fixed inset-0 z-40 bg-black/60"
             />
             <Dialog.Popup
               ref={panel}
@@ -58,7 +58,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
                   }}
                 />
               }
-              className="rounded-t-[12px] fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[94svh] w-full max-w-lg flex-col lg:bottom-8 lg:max-w-2xl lg:rounded-[12px] lg:after:hidden bg-board wrap-break-word after:absolute after:inset-x-0 after:top-full after:h-24 after:bg-board"
+              className="rounded-t-3xl fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[94svh] w-full max-w-lg flex-col lg:bottom-8 lg:max-w-2xl lg:rounded-3xl lg:after:hidden bg-lift wrap-break-word after:absolute after:inset-x-0 after:top-full after:h-24 after:bg-night"
             >
               <div
                 className="shrink-0 cursor-grab touch-none select-none px-4 pt-2 active:cursor-grabbing"
@@ -66,23 +66,23 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
                   if (!(event.target as HTMLElement).closest("button")) drag.start(event);
                 }}
               >
-                <span aria-hidden className="mx-auto block h-1 w-10 rounded-full bg-edge" />
+                <span aria-hidden className="mx-auto block h-1 w-10 rounded-full bg-chalk-soft" />
                 <div className="flex items-center gap-2">
-                  <Dialog.Title className="display min-w-0 flex-1 py-2 text-2xl">{title}</Dialog.Title>
+                  <Dialog.Title className="big min-w-0 flex-1 py-2 text-xl">{title}</Dialog.Title>
                   <Dialog.Close
                     aria-label="Close"
-                    className="rounded-plate -mr-2 grid size-11 shrink-0 place-items-center active:bg-slot"
+                    className="rounded-plate -mr-2 grid size-11 shrink-0 place-items-center active:bg-lift-2"
                   >
                     <CloseIcon />
                   </Dialog.Close>
                 </div>
-                {description && <Dialog.Description className="pb-2 text-sm text-ink-soft">{description}</Dialog.Description>}
+                {description && <Dialog.Description className="pb-2 text-sm text-chalk-soft">{description}</Dialog.Description>}
               </div>
               <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pointer-fine:px-2 pointer-fine:[scrollbar-gutter:stable_both-edges] pb-[max(1rem,env(safe-area-inset-bottom))]">
                 {children}
               </div>
               {footer && (
-                <div className="shrink-0 border-t border-slot px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <div className="shrink-0 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                   {footer}
                 </div>
               )}

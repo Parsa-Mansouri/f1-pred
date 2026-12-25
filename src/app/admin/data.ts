@@ -1,14 +1,14 @@
 import "server-only";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getSeason } from "@/lib/data/season";
 import { createPlayerClient } from "@/lib/supabase/server";
 import type { SeasonBundle, SessionKind } from "@/lib/types";
 import { sides } from "@/lib/view";
 
-/** The season, for the admin only. Everyone else gets "not found". */
+/** The season, for the admin only. Everyone else gets the change log, which both players can read. */
 export async function getAdmin(): Promise<SeasonBundle> {
   const season = await getSeason();
-  if (!sides(season).me.isAdmin) notFound();
+  if (!sides(season).me.isAdmin) redirect("/admin/log");
   return season;
 }
 

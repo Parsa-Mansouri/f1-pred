@@ -1,3 +1,3 @@
-export const LABEL = "block pb-1 text-sm font-semibold";
+export const LABEL = "block pb-1 text-sm text-chalk-soft";
 export const CONTROL =
-  "rounded-plate w-full min-w-0 border border-edge bg-white px-3 text-ink data-disabled:bg-slot data-disabled:text-ink-soft data-invalid:border-flop data-invalid:shadow-[inset_0_0_0_1px_var(--color-flop)]";
+  "rounded-plate w-full min-w-0 border border-transparent bg-lift-2 px-3.5 text-chalk transition-colors duration-150 hover:border-rule focus:border-chalk-soft data-disabled:text-chalk-soft data-invalid:border-flop";

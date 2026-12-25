@@ -29,10 +29,10 @@ export function DoubleToggle({ weekendId, active, elsewhere, spent }: {
     });
 
   return (
-    <section className="flex items-center gap-4 border-t border-slot px-4 py-4" aria-label="Double points">
+    <section className="flex items-center gap-4 border-t border-rule px-4 py-4" aria-label="Double points">
       <div className="min-w-0 flex-1">
         <h2 className="font-bold">Double points</h2>
-        <p className="text-sm text-ink-soft">
+        <p className="text-sm text-chalk-soft">
           {active
             ? "Everything you score this weekend counts twice."
             : elsewhere

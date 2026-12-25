@@ -7,7 +7,7 @@ import { calledOff, isFinished } from "@/components/season/stats";
 import { currentWeekend, raceStart } from "./model";
 import { LocalDate } from "./LocalDate";
 
-const TAG = "rounded-plate border border-edge px-1.5 text-xs leading-5 font-semibold";
+const TAG = "rounded-plate border border-rule px-1.5 text-xs leading-5 font-semibold";
 
 /** One slot per weekend. Finished ones show both scores in the players' columns. */
 export function SeasonList({ season, scores, players }: {
@@ -43,10 +43,10 @@ export function SeasonList({ season, scores, players }: {
                 className={cx(
                   "rounded-plate flex min-h-14 items-center gap-2 py-1.5 pr-2 transition-transform duration-100 active:scale-[0.99] lg:h-full min-[120rem]:min-h-[5.25rem] min-[120rem]:pr-3 min-[120rem]:text-lg",
                   cancelled
-                    ? "bg-slot text-ink-soft hover:shadow-[inset_0_0_0_1px_var(--color-ink)]"
+                    ? "bg-lift-2 text-chalk-soft hover:shadow-[inset_0_0_0_1px_var(--color-chalk)]"
                     : isCurrent
-                      ? "bg-white shadow-[inset_0_0_0_3px_var(--color-ink)] lg:bg-ink lg:text-white lg:hover:bg-ink-soft"
-                      : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)] hover:bg-slot",
+                      ? "bg-lift shadow-[inset_0_0_0_3px_var(--color-chalk)] lg:bg-chalk lg:text-night lg:hover:bg-chalk-soft"
+                      : "bg-lift shadow-[inset_0_0_0_1px_var(--color-rule)] hover:bg-lift-2",
                 )}
               >
                 <span className="display w-10 shrink-0 text-center text-2xl min-[120rem]:w-14 min-[120rem]:text-4xl">
@@ -59,7 +59,7 @@ export function SeasonList({ season, scores, players }: {
                     <span className="flex flex-wrap items-center gap-1">
                       {cancelled && <Badge kind="cancelled" />}
                       {isCurrent && (
-                        <span className="rounded-plate bg-ink px-1.5 text-xs leading-5 font-semibold text-white lg:bg-white lg:text-ink">
+                        <span className="rounded-plate bg-chalk px-1.5 text-xs leading-5 font-semibold text-night lg:bg-lift lg:text-chalk">
                           {started ? "Results pending" : "Up next"}
                         </span>
                       )}
@@ -71,7 +71,7 @@ export function SeasonList({ season, scores, players }: {
                             key={p.id}
                             className={cx(
                               "rounded-plate tabular px-1.5 text-xs leading-5 font-bold",
-                              p.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink",
+                              p.slot === 1 ? "bg-parsa text-night" : "bg-amir text-night",
                             )}
                           >
                             <span aria-hidden>×2</span>
@@ -89,7 +89,7 @@ export function SeasonList({ season, scores, players }: {
                         key={p.id}
                         className={cx(
                           "rounded-plate display grid h-10 place-items-center text-2xl min-[120rem]:h-14 min-[120rem]:text-4xl",
-                          p.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink",
+                          p.slot === 1 ? "bg-parsa text-night" : "bg-amir text-night",
                         )}
                       >
                         <span className="sr-only">{p.name} </span>

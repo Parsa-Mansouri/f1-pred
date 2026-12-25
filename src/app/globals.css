@@ -1,56 +1,39 @@
 @import "tailwindcss";
 
-/* Pit board tokens. Marigold is only ever a fill, and flop and surprise never sit on a player's half. */
+/* P22: one dark surface in three steps, white text, and two player colours that only ever mean a player. */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-cobalt: #2340d9;
-  --color-cobalt-deep: #1a30a6;
-  --color-marigold: #ffb100;
-  --color-marigold-deep: #e09c00;
-  --color-ink: #14161f;
-  --color-ink-soft: #4a4f60;
-  --color-board: #f3f5f7;
-  --color-slot: #e1e5ea;
-  --color-edge: #868d9c;
-  --color-flop: #c81e3a;
-  --color-surprise: #0b7a50;
+  --color-black: #000000;
+  --color-night: #10151b;      /* the page */
+  --color-lift: #1b232c;       /* a band or panel on it */
+  --color-lift-2: #28333f;     /* a control on a panel */
+  --color-rule: #3c4956;       /* outlines, only where something needs one */
+  --color-chalk: #ffffff;
+  --color-chalk-soft: #c3ccd4;
+  --color-parsa: #5fc29f;
+  --color-parsa-deep: #48a784;
+  --color-amir: #f08a5d;
+  --color-amir-deep: #d97346;
+  --color-flop: #ff8b94;
+  --color-surprise: #f2cf63;
 
-  /* The new look. Pages move over one at a time; the names above go when the last one has. */
-  --color-tarmac: #141a21;
-  --color-tarmac-soft: #4c5865;
-  --color-pit: #dfe4e8;
-  --color-pit-deep: #cbd2d8;
-  --color-parsa: #0b6b4f;
-  --color-amir: #e2622b;
-  --color-amir-ink: #a83c0d; /* the orange, dark enough for text */
+  --font-sans: var(--font-archivo), "Arial", sans-serif;
+  --font-display: var(--font-archivo), "Arial", sans-serif;
 
-  --font-display: var(--font-big-shoulders), "Big Shoulders Fallback", "Arial Narrow", sans-serif;
-  --font-sans: var(--font-public-sans), system-ui, sans-serif;
-
-  --radius-plate: 4px;
+  --radius-plate: 0.75rem;
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-/* Matches Big Shoulders' width and height, so nothing moves when it loads. */
-@font-face {
-  font-family: "Big Shoulders Fallback";
-  src: local("Arial Bold"), local("Arial-BoldMT");
-  size-adjust: 81%;
-  ascent-override: 121.7%;
-  descent-override: 26.5%;
-  line-gap-override: 0%;
 }
 
 @layer base {
   html {
-    color-scheme: light;
-    background: var(--color-board);
-    color: var(--color-ink);
+    color-scheme: dark;
+    background: var(--color-night);
+    color: var(--color-chalk);
     scrollbar-gutter: stable;
     scroll-padding-bottom: 7rem; /* keeps focused fields clear of the bottom bar */
     scrollbar-width: thin;
-    scrollbar-color: var(--color-edge) transparent;
+    scrollbar-color: rgb(255 255 255 / 0.25) transparent;
     -webkit-text-size-adjust: 100%;
     @media (width >= 120rem) { font-size: 112.5%; } /* everything grows a step on a big monitor */
     -webkit-tap-highlight-color: transparent;
@@ -69,72 +52,50 @@
   button, [role="button"], a { touch-action: manipulation; }
   button:not(:disabled) { cursor: pointer; }
 
-  ::selection { background: var(--color-ink); color: var(--color-white); }
+  ::selection { background: var(--color-chalk); color: var(--color-night); }
 
   input, textarea {
     font-size: 1rem; /* below 16px iOS zooms the page */
-    caret-color: var(--color-cobalt);
+    caret-color: var(--color-chalk);
   }
-  ::placeholder { color: var(--color-ink-soft); opacity: 1; }
+  ::placeholder { color: var(--color-chalk-soft); opacity: 1; }
   input:-webkit-autofill {
-    -webkit-text-fill-color: var(--color-ink);
-    box-shadow: inset 0 0 0 100px var(--color-white);
+    -webkit-text-fill-color: var(--color-chalk);
+    box-shadow: inset 0 0 0 100px var(--color-lift-2);
   }
 }
 
 /* The space between content and the edge of the screen. */
 @utility gutter {
-  padding-inline: 1rem;
-  @media (width >= 64rem) { padding-inline: 2.5rem; }
-  @media (width >= 96rem) { padding-inline: 4rem; }
-}
-
-/* The cobalt side of a Seam. It starts level and slides to --at once. */
-@utility seam {
-  clip-path: polygon(0 0, calc(var(--at) + var(--slant)) 0, calc(var(--at) - var(--slant)) 100%, 0 100%);
-  @media (prefers-reduced-motion: no-preference) {
-    transition: clip-path 900ms var(--ease-out-strong);
-    @starting-style {
-      clip-path: polygon(0 0, calc(50% + var(--slant)) 0, calc(50% - var(--slant)) 100%, 0 100%);
-    }
-  }
+  padding-inline: 1.25rem;
+  @media (width >= 64rem) { padding-inline: 2rem; }
 }
 
 @utility tabular { font-variant-numeric: tabular-nums; }
 
-@utility display {
-  font-family: var(--font-display);
-  font-weight: 800;
-  line-height: 0.9;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Outside any layer so a utility class can't remove it. */
-:focus-visible {
-  outline: 3px solid var(--color-ink);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--color-white);
-}
-
-/* The new look: Archivo throughout, calm and close to its normal width. */
-.look {
-  --digit: 0.6em;
-  --colon: 0.28em;
-  --font-display: var(--font-archivo), "Arial", sans-serif;
-  font-family: var(--font-archivo), system-ui, sans-serif;
-  color: var(--color-tarmac);
-}
-.look .display, .look .big {
-  font-family: var(--font-archivo), system-ui, sans-serif;
+/* Titles and big numbers. Size and space carry the weight, not boldness. */
+@utility big {
   font-stretch: 104%;
   font-weight: 560;
   letter-spacing: -0.035em;
   line-height: 1.04;
 }
+@utility display {
+  font-stretch: 104%;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  font-variant-numeric: tabular-nums;
+}
 
-/* The menu page fits the screen, so it needs no room for a page scrollbar. */
-@media (width >= 64rem) { html:has(.look) { scrollbar-gutter: auto; } }
+/* Outside any layer so a utility class can't remove it. */
+:focus-visible {
+  outline: 3px solid var(--color-chalk);
+  outline-offset: 2px;
+}
+
+/* The 3D page fits the screen, so it needs no room for a page scrollbar. */
+@media (width >= 64rem) { html:has([data-fits]) { scrollbar-gutter: auto; } }
 
 .panels > * { animation: panel-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes panel-in { from { opacity: 0; transform: translateY(0.75rem); } }
@@ -176,14 +137,6 @@
   .panels > * { animation: none; }
   .full-menu, .full-menu[data-open="true"] { clip-path: none; transition: none; }
   .full-menu-map, .full-menu-item, .full-menu[data-open="true"] .full-menu-map, .full-menu[data-open="true"] .full-menu-item { transition: none; }
-}
-
-/* Laid over the 3D scene: light text, and player colours soft enough not to shout on dark. */
-.over {
-  --color-tarmac: #fff;
-  --color-tarmac-soft: #c3ccd4;
-  --color-parsa: #5fc29f;
-  --color-amir: #f08a5d;
 }
 
 /* The season graph draws itself once, from round one to today, and the gap fills in after it. */

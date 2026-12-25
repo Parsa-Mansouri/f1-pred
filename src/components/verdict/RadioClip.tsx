@@ -45,7 +45,7 @@ export function RadioClip({ url, label }: { url: string; label: string }) {
         type="button"
         onClick={toggle}
         aria-label={`${action} ${label}`}
-        className="rounded-plate ease-out-strong min-h-11 w-20 shrink-0 bg-ink text-sm font-bold text-white transition-transform duration-100 active:scale-[0.97]"
+        className="rounded-plate ease-out-strong min-h-11 w-20 shrink-0 bg-chalk text-sm font-bold text-night transition-transform duration-100 active:scale-[0.97]"
       >
         {action}
       </button>
@@ -54,13 +54,13 @@ export function RadioClip({ url, label }: { url: string; label: string }) {
           <>
             <p className="flex justify-between gap-2 text-sm">
               <span className="truncate font-semibold">{label}</span>
-              <span className="tabular shrink-0 text-ink-soft">
+              <span className="tabular shrink-0 text-chalk-soft">
                 {time.length ? `${clock(time.at)} / ${clock(time.length)}` : ""}
               </span>
             </p>
-            <span aria-hidden className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slot">
+            <span aria-hidden className="mt-1 block h-1.5 overflow-hidden rounded-full bg-lift-2">
               <span
-                className="block h-full origin-left bg-ink"
+                className="block h-full origin-left bg-chalk"
                 style={{ transform: `scaleX(${time.length ? time.at / time.length : 0})` }}
               />
             </span>

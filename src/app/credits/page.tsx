@@ -7,10 +7,10 @@ const LINK = "underline decoration-current/40 underline-offset-4 hover:decoratio
 
 export default function Credits() {
   return (
-    <main className="look over min-h-svh bg-[#10151b] px-6 py-8 lg:px-8">
+    <main className="min-h-svh bg-night px-6 py-8 lg:px-8">
       <Link href="/" className={`${LINK} inline-flex min-h-11 items-center`}>Back to P22</Link>
       <h1 className="big mt-6 text-3xl">Credits</h1>
-      <dl className="mt-8 flex max-w-xl flex-col gap-8 text-tarmac-soft">
+      <dl className="mt-8 flex max-w-xl flex-col gap-8 text-chalk-soft">
         <div>
           <dt className="text-lg font-semibold text-white">The car</dt>
           <dd className="mt-1">
