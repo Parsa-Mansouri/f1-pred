@@ -80,6 +80,17 @@
   @media (width >= 96rem) { padding-inline: 4rem; }
 }
 
+/* The cobalt side of a Seam. It starts level and slides to --at once. */
+@utility seam {
+  clip-path: polygon(0 0, calc(var(--at) + var(--slant)) 0, calc(var(--at) - var(--slant)) 100%, 0 100%);
+  @media (prefers-reduced-motion: no-preference) {
+    transition: clip-path 900ms var(--ease-out-strong);
+    @starting-style {
+      clip-path: polygon(0 0, calc(50% + var(--slant)) 0, calc(50% - var(--slant)) 100%, 0 100%);
+    }
+  }
+}
+
 @utility tabular { font-variant-numeric: tabular-nums; }
 
 @utility display {

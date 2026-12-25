@@ -7,7 +7,7 @@ import { calledOff, isFinished } from "@/components/season/stats";
 import { currentWeekend, raceStart } from "./model";
 import { LocalDate } from "./LocalDate";
 
-const TAG = "rounded-plate border border-edge px-1.5 text-xs leading-5 font-semibold text-ink";
+const TAG = "rounded-plate border border-edge px-1.5 text-xs leading-5 font-semibold";
 
 /** One slot per weekend. Finished ones show both scores in the players' columns. */
 export function SeasonList({ season, scores, players }: {
@@ -19,7 +19,7 @@ export function SeasonList({ season, scores, players }: {
   const now = Date.parse(season.serverNow);
 
   return (
-    <ol className="flex flex-col gap-1.5">
+    <ol className="flex flex-col gap-1.5 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(17.5rem,1fr))] lg:gap-2 min-[120rem]:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
       {season.weekends
         .toSorted((a, b) => a.round - b.round)
         .map((weekend) => {
@@ -41,15 +41,15 @@ export function SeasonList({ season, scores, players }: {
                 href={`/weekend/${weekend.round}`}
                 aria-current={isCurrent ? "step" : undefined}
                 className={cx(
-                  "rounded-plate flex min-h-14 items-center gap-2 py-1.5 pr-2 transition-transform duration-100 active:scale-[0.99]",
+                  "rounded-plate flex min-h-14 items-center gap-2 py-1.5 pr-2 transition-transform duration-100 active:scale-[0.99] lg:h-full min-[120rem]:min-h-[5.25rem] min-[120rem]:pr-3 min-[120rem]:text-lg",
                   cancelled
-                    ? "bg-slot text-ink-soft"
+                    ? "bg-slot text-ink-soft hover:shadow-[inset_0_0_0_1px_var(--color-ink)]"
                     : isCurrent
-                      ? "bg-white shadow-[inset_0_0_0_3px_var(--color-ink)]"
-                      : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]",
+                      ? "bg-white shadow-[inset_0_0_0_3px_var(--color-ink)] lg:bg-ink lg:text-white lg:hover:bg-ink-soft"
+                      : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)] hover:bg-slot",
                 )}
               >
-                <span className="display w-10 shrink-0 text-center text-2xl">
+                <span className="display w-10 shrink-0 text-center text-2xl min-[120rem]:w-14 min-[120rem]:text-4xl">
                   <span className="sr-only">Round </span>
                   {weekend.round}
                 </span>
@@ -59,7 +59,7 @@ export function SeasonList({ season, scores, players }: {
                     <span className="flex flex-wrap items-center gap-1">
                       {cancelled && <Badge kind="cancelled" />}
                       {isCurrent && (
-                        <span className="rounded-plate bg-ink px-1.5 text-xs leading-5 font-semibold text-white">
+                        <span className="rounded-plate bg-ink px-1.5 text-xs leading-5 font-semibold text-white lg:bg-white lg:text-ink">
                           {started ? "Results pending" : "Up next"}
                         </span>
                       )}
@@ -83,12 +83,12 @@ export function SeasonList({ season, scores, players }: {
                   )}
                 </span>
                 {showScores ? (
-                  <span className="grid shrink-0 grid-cols-[3rem_3rem] gap-1">
+                  <span className="grid shrink-0 grid-cols-[3rem_3rem] gap-1 min-[120rem]:grid-cols-[3.5rem_3.5rem]">
                     {players.map((p) => (
                       <span
                         key={p.id}
                         className={cx(
-                          "rounded-plate display grid h-10 place-items-center text-2xl",
+                          "rounded-plate display grid h-10 place-items-center text-2xl min-[120rem]:h-14 min-[120rem]:text-4xl",
                           p.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink",
                         )}
                       >

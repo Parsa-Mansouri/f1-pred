@@ -43,8 +43,8 @@ export function LoginForm() {
 
   return (
     // post, so a submit before the page is ready can never put the password in the address bar.
-    <form ref={form} method="post" noValidate onSubmit={submit} className="flex flex-1 flex-col">
-      <div className="flex flex-col gap-2 px-4 py-6">
+    <form ref={form} method="post" noValidate onSubmit={submit} className="flex flex-1 flex-col lg:rounded-plate lg:mb-[4svh] lg:w-[28rem] lg:flex-none lg:self-end lg:justify-self-center lg:bg-board lg:[grid-area:1/1]">
+      <div className="flex flex-col gap-2 px-4 py-6 lg:px-6 lg:pb-2">
         <TextField
           label="Email"
           name="email"
@@ -67,6 +67,8 @@ export function LoginForm() {
           error={errors.password}
         />
       </div>
+      {/* Inside the lg panel the bar is just the foot of the form. `contents` leaves phones as they were. */}
+      <div className="contents lg:block lg:[&>div]:static lg:[&>div]:block lg:[&>div]:border-0 lg:[&>div]:bg-transparent lg:[&>div]:px-6 lg:[&>div]:pt-0 lg:[&>div]:pb-6 lg:[&>div>div>*]:min-w-0">
       <BottomBar
         note={
           errors.form ? (
@@ -82,6 +84,7 @@ export function LoginForm() {
           Sign in
         </Button>
       </BottomBar>
+      </div>
     </form>
   );
 }

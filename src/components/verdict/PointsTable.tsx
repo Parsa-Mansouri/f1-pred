@@ -3,7 +3,7 @@ import { CATEGORY_LABEL, weekendCategories } from "@/lib/labels";
 import type { Player, PlayerWeekendScore } from "@/lib/types";
 
 /** What one category is showing for one player. */
-function cell(score: PlayerWeekendScore | undefined, category: string) {
+function cell(score: PlayerWeekendScore | undefined, category: string): { main: string | number; note: string } {
   const lines = score?.lines.filter((l) => l.category === category) ?? [];
   if (lines.length === 0) return { main: "Hidden", note: "" };
   if (lines.every((l) => l.outcome === "void")) return { main: "Void", note: "" };
@@ -15,65 +15,77 @@ function cell(score: PlayerWeekendScore | undefined, category: string) {
   };
 }
 
+/** Points per category, facing each other: the category in the middle and each player's bar growing outwards. */
 export function PointsTable({ players, scores, hasSprint }: {
   players: Player[];
   scores: Record<string, PlayerWeekendScore>;
   hasSprint: boolean;
 }) {
-  const doubled = players.some((p) => scores[p.id]?.doubled);
+  const rows: { label: string; cells: { main: string | number; note: string }[] }[] = weekendCategories(hasSprint).map((category) => ({
+    label: CATEGORY_LABEL[category],
+    cells: players.map((p) => cell(scores[p.id], category)),
+  }));
+  if (players.some((p) => scores[p.id]?.doubled)) {
+    rows.push({
+      label: "Double weekend",
+      cells: players.map((p) => ({ main: scores[p.id]?.doubled ? scores[p.id].total - scores[p.id].base : "Not used", note: "" })),
+    });
+  }
+  const most = Math.max(1, ...rows.flatMap((r) => r.cells.map((c) => (typeof c.main === "number" ? c.main : 0))));
+
+  const side = (row: (typeof rows)[number], i: number) => {
+    const { main, note } = row.cells[i];
+    const left = players[i].slot === 1;
+    return (
+      <td className="p-0">
+        <div className={cx("flex min-h-11 items-center gap-2 lg:min-h-14 lg:gap-3", left ? "flex-row-reverse" : "")}>
+          <span className={cx("shrink-0", left ? "text-right" : "text-left")}>
+            {typeof main === "number" ? (
+              <span className="display block w-[1.2em] text-center text-3xl lg:text-4xl">{main}</span>
+            ) : (
+              <span className="px-2 text-sm text-ink-soft">{main}</span>
+            )}
+            {note && <span className="block text-xs text-ink-soft">{note}</span>}
+          </span>
+          {typeof main === "number" && (
+            <span className="flex h-6 min-w-0 flex-1 lg:h-8" style={{ justifyContent: left ? "flex-end" : "flex-start" }} aria-hidden>
+              <span className={cx("h-full", left ? "bg-cobalt" : "bg-marigold")} style={{ width: `${(main / most) * 100}%` }} />
+            </span>
+          )}
+        </div>
+      </td>
+    );
+  };
+
   return (
-    <table className="tabular w-full table-fixed text-sm">
+    <table className="tabular w-full table-fixed">
       <caption className="sr-only">Points this weekend</caption>
-      <thead>
+      <colgroup>
+        <col />
+        <col className="w-32 lg:w-48" />
+        <col />
+      </colgroup>
+      <thead className="sr-only">
         <tr>
-          <td />
-          {players.map((p) => (
-            <th
-              key={p.id}
-              scope="col"
-              className={cx("w-24 truncate px-1 py-2", p.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink")}
-            >
-              {p.name}
-            </th>
-          ))}
+          <th scope="col">{players[0].name}</th>
+          <th scope="col">Category</th>
+          <th scope="col">{players[1].name}</th>
         </tr>
       </thead>
       <tbody>
-        {weekendCategories(hasSprint).map((category) => (
-          <tr key={category} className="border-b border-slot">
-            <th scope="row" className="py-2 text-left font-semibold">{CATEGORY_LABEL[category]}</th>
-            {players.map((p) => {
-              const { main, note } = cell(scores[p.id], category);
-              return (
-                <td key={p.id} className="px-1 text-center">
-                  {typeof main === "number" ? <span className="display text-2xl">{main}</span> : <span className="text-ink-soft">{main}</span>}
-                  {note && <span className="block text-xs text-ink-soft">{note}</span>}
-                </td>
-              );
-            })}
+        {rows.map((row) => (
+          <tr key={row.label}>
+            {side(row, 0)}
+            <th scope="row" className="px-1 text-center text-sm leading-tight font-semibold lg:text-base">{row.label}</th>
+            {side(row, 1)}
           </tr>
         ))}
-        {doubled && (
-          <tr className="border-b border-slot">
-            <th scope="row" className="py-2 text-left font-semibold">Double weekend</th>
-            {players.map((p) => (
-              <td key={p.id} className="px-1 text-center">
-                {scores[p.id]?.doubled ? (
-                  <span className="display text-2xl">+{scores[p.id].total - scores[p.id].base}</span>
-                ) : (
-                  <span className="text-ink-soft">Not used</span>
-                )}
-              </td>
-            ))}
-          </tr>
-        )}
       </tbody>
       <tfoot>
-        <tr className="border-t-2 border-ink">
-          <th scope="row" className="py-2 text-left text-base font-bold">Total</th>
-          {players.map((p) => (
-            <td key={p.id} className="display px-1 text-center text-4xl">{scores[p.id]?.total ?? 0}</td>
-          ))}
+        <tr className="border-t-4 border-ink">
+          <td className="display pt-2 pr-1 text-right text-5xl lg:text-7xl">{scores[players[0].id]?.total ?? 0}</td>
+          <th scope="row" className="pt-2 text-center text-base font-bold lg:text-xl">Total</th>
+          <td className="display pt-2 pl-1 text-5xl lg:text-7xl">{scores[players[1].id]?.total ?? 0}</td>
         </tr>
       </tfoot>
     </table>

@@ -7,9 +7,10 @@ import { Badge } from "@/components/ui/Badge";
 import { cx } from "@/components/ui/cx";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { carsFor, statLine, teamCars, teamTotals, type Car } from "@/components/verdict/facts";
+import { carsFor, changeWords, teamCars, teamTotals } from "@/components/verdict/facts";
 import { PointsTable } from "@/components/verdict/PointsTable";
 import { RuleButtons } from "@/components/verdict/RuleButtons";
+import { ScoreBand } from "@/components/verdict/ScoreBand";
 import { Settled } from "@/components/verdict/Settled";
 import { VoteButton, Voting, type Pending } from "@/components/verdict/Voting";
 import { targetName } from "@/components/verdict/words";
@@ -22,16 +23,12 @@ export const metadata: Metadata = { title: "Verdict" };
 
 const LINK = "inline-flex min-h-11 items-center text-sm font-bold underline";
 
-/** A player's colour as a small fill behind their name. */
-const Name = ({ player }: { player: Player }) => (
-  <span
-    className={cx(
-      "rounded-plate inline-block max-w-full truncate px-1.5 text-sm font-bold",
-      player.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink",
-    )}
-  >
-    {player.name}
-  </span>
+/** One fact as a number with its label under it. */
+const Fact = ({ label, value }: { label: string; value: string }) => (
+  <div className="flex min-w-0 flex-col-reverse justify-end">
+    <dt className="text-xs lg:text-base">{label}</dt>
+    <dd className="display text-3xl @md:text-5xl">{value}</dd>
+  </div>
 );
 
 export default async function VerdictPage({ params }: PageProps<"/weekend/[round]/verdict">) {
@@ -75,8 +72,8 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
         ) : (
           <EmptyState title="The race was cancelled">There&apos;s nothing to judge. {counted}</EmptyState>
         )}
-        <section aria-labelledby="points" className="px-4 pt-5 pb-6">
-          <h2 id="points" className="display py-2 text-3xl">Points</h2>
+        <section aria-labelledby="points" className="gutter max-w-5xl pt-8 pb-10">
+          <h2 id="points" className="display pb-4 text-4xl lg:text-6xl">Points</h2>
           <PointsTable players={players} scores={score.players} hasSprint={weekend.hasSprint} />
         </section>
       </>
@@ -104,39 +101,57 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
   const rulingOf = (category: RuledCategory, predictorId: string) =>
     weekend.rulings.find((r) => r.category === category && r.predictorId === predictorId)?.cameTrue ?? null;
 
-  const stats = (target: PickTarget) => {
-    const link = (query: string) => (
-      <Link href={`${base}/evidence?${query}`} className={LINK}>
-        See the evidence
-      </Link>
+  const place = (n: number | null | undefined) => (n ? `P${n}` : "None");
+
+  /** One player's call: who they named, as big as it fits, then the numbers behind it. */
+  const side = (player: Player, category: VerdictCategory, target: PickTarget | null, revealed: boolean) => {
+    const driver = target?.type === "driver" ? season.drivers.find((d) => d.id === target.driverId) : undefined;
+    const car = driver && cars.find((c) => c.driver.id === driver.id);
+    const pair = target?.type === "team" ? teamCars(cars, target.constructorId) : [];
+    const points = score.players[player.id].lines.find((l) => l.category === category)?.points ?? 0;
+    const query = target?.type === "driver" ? `driver=${target.driverId}` : target?.type === "team" ? `team=${target.constructorId}&tab=teams` : null;
+    return (
+      <div
+        key={player.id}
+        className={cx("@container flex min-w-0 flex-col p-3 lg:p-6", player.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink")}
+      >
+        <p className="flex h-8 items-center justify-between gap-2 font-bold lg:h-12 lg:text-2xl">
+          <span className="min-w-0 truncate">{player.name}</span>
+          {points > 0 && <span className="display text-3xl lg:text-5xl">+{points}</span>}
+        </p>
+        <p className="min-h-9 pt-4 text-sm lg:min-h-15 lg:pt-8 lg:text-xl">{driver?.firstName ?? (target?.type === "team" ? "Both cars" : "")}</p>
+        <p className={cx("display wrap-break-word", target?.type === "other" ? "text-2xl @md:text-4xl" : "text-[length:clamp(1.75rem,17cqw,6rem)]")}>
+          {driver ? driver.lastName : target ? name(target) : revealed ? "No pick" : "Hidden"}
+        </p>
+        {car ? (
+          <>
+            <dl className="mt-auto grid grid-cols-3 gap-1 pt-5 lg:pt-8">
+              <Fact label="Quali" value={place(car.quali?.position)} />
+              <Fact label="Grid" value={place(car.result?.grid)} />
+              <Fact label="Finish" value={car.change.kind === "out" ? "Out" : place(car.result?.position)} />
+            </dl>
+            <p className="pt-3 font-bold lg:text-xl">{changeWords(car.change)}</p>
+          </>
+        ) : (
+          <p className="mt-auto pt-5 font-semibold lg:text-xl">
+            {pair.length > 0 ? teamTotals(pair).verdict : target?.type === "other" ? "Judged with the bold calls." : ""}
+          </p>
+        )}
+        {query && (
+          <Link href={`${base}/evidence?${query}`} className="inline-flex min-h-11 items-center self-start text-sm font-bold underline underline-offset-4 lg:text-base">
+            See the evidence
+          </Link>
+        )}
+      </div>
     );
-    if (target.type === "driver") {
-      const car = cars.find((c) => c.driver.id === target.driverId);
-      return (
-        <>
-          <p className="text-sm text-ink-soft">{car ? statLine(car) : "Not published"}</p>
-          {link(`driver=${target.driverId}`)}
-        </>
-      );
-    }
-    if (target.type === "team") {
-      const pair: Car[] = teamCars(cars, target.constructorId);
-      return (
-        <>
-          <p className="text-sm text-ink-soft">{teamTotals(pair).verdict}</p>
-          {link(`team=${target.constructorId}&tab=teams`)}
-        </>
-      );
-    }
-    return <p className="text-sm text-ink-soft">An Other call, judged below.</p>;
   };
 
   const votes = (byPlayer: Record<string, VoteTarget>) => (
-    <dl className="grid grid-cols-2 gap-1">
+    <dl className="grid grid-cols-2 gap-4">
       {players.map((p) => (
-        <div key={p.id} className="min-w-0 bg-white p-2 shadow-[inset_0_0_0_1px_var(--color-edge)]">
-          <dt><Name player={p} /></dt>
-          <dd className="display pt-1 text-2xl wrap-break-word">{byPlayer[p.id] ? name(byPlayer[p.id]) : "No vote"}</dd>
+        <div key={p.id} className={cx("min-w-0 border-l-8 pl-3", p.slot === 1 ? "border-cobalt" : "border-marigold")}>
+          <dt className="text-sm text-white/80 lg:text-base">{p.name} said</dt>
+          <dd className="display text-2xl wrap-break-word lg:text-4xl">{byPlayer[p.id] ? name(byPlayer[p.id]) : "No vote"}</dd>
         </div>
       ))}
     </dl>
@@ -164,90 +179,59 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
     const history = (split ? earlier.slice(1) : earlier).filter((r) => r.round !== settledRound?.round);
 
     return (
-      <section key={category} aria-labelledby={`verdict-${category}`} className="px-4 pt-5">
-        <div className={cx("h-1.5", category === "flop" ? "bg-flop" : "bg-surprise")} />
-        <h2 id={`verdict-${category}`} tabIndex={-1} className="display py-2 text-3xl shadow-none! outline-none!">
+      <section key={category} aria-labelledby={`verdict-${category}`} className="grid min-w-0 xl:row-span-3 xl:grid-rows-subgrid xl:gap-0">
+        <h2
+          id={`verdict-${category}`}
+          tabIndex={-1}
+          className={cx("display px-3 pt-4 pb-3 text-5xl text-white shadow-none! outline-none! lg:px-6 lg:pt-6 lg:pb-5 lg:text-7xl", category === "flop" ? "bg-flop" : "bg-surprise")}
+        >
           {CATEGORY_LABEL[category]}
         </h2>
 
-        {state.voided ? (
-          <p className="text-ink-soft">The race was cancelled, so nobody scores.</p>
-        ) : (
-          <>
-            <ul className="flex flex-col gap-2 pb-3">
-              {players.map((p) => {
-                const pick = state.picks[p.id];
-                const target = pick?.category === category ? pick.target : null;
-                return (
-                  <li key={p.id} className="min-w-0 wrap-break-word">
-                    <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                      <Name player={p} />
-                      <span className="text-sm text-ink-soft">picked</span>
-                      <span className="min-w-0 font-bold">
-                        {target ? name(target) : !state.revealed ? "Hidden until the reveal" : "nothing"}
-                      </span>
-                    </p>
-                    {target && stats(target)}
-                  </li>
-                );
-              })}
-            </ul>
+        <div className="grid grid-cols-2">
+          {players.map((p) => {
+            const pick = state.picks[p.id];
+            return side(p, category, pick?.category === category ? pick.target : null, state.revealed);
+          })}
+        </div>
 
-            {agreed && (
-              <div className="bg-ink p-3 text-white wrap-break-word">
-                <p className="text-sm">You both said</p>
-                <p className="display text-4xl">{name(agreed)}</p>
-                <p className="pt-1 text-sm">
-                  {players
-                    .map((p) => {
-                      const pick = state.picks[p.id];
-                      // An Other pick scores from its ruling, whatever the vote says.
-                      if (!pick || !("target" in pick) || pick.target.type === "other") return null;
-                      const points = score.players[p.id].lines.find((l) => l.category === category)?.points ?? 0;
-                      return points > 0 ? `${p.name} scores ${points}.` : null;
-                    })
-                    .filter(Boolean)
-                    .join(" ") || "Nobody scores from this vote."}
-                </p>
-              </div>
-            )}
+        <div className="flex flex-col gap-4 bg-ink p-3 text-white lg:p-6">
+          {state.voided && <p className="lg:text-xl">The race was cancelled, so nobody scores.</p>}
 
-            {split && (
-              <div className="pb-2">
-                <p className="pb-1 font-bold">Split vote in round {split.round}. Talk it out.</p>
-                {votes(split.votes)}
-              </div>
-            )}
+          {agreed && (
+            <div className="wrap-break-word">
+              <p className="text-white/80 lg:text-xl">You both said</p>
+              <p className="display text-5xl lg:text-7xl">{name(agreed)}</p>
+            </div>
+          )}
 
-            {open && (
-              <div className="pt-1">
-                {voted && current ? (
-                  <p role="status" className="bg-white p-3 text-sm shadow-[inset_0_0_0_1px_var(--color-edge)]">
-                    Your vote: <strong>{name(current.votes[me.id])}</strong>. Waiting for {them.name}.
-                  </p>
-                ) : (
-                  <>
-                    <p role="status" className="min-h-6 pb-1 text-sm font-semibold">
-                      {theyVoted ? `${them.name} has voted.` : `${them.name} hasn't voted yet.`}
-                    </p>
-                    <VoteButton category={category} again={Boolean(split)} />
-                  </>
-                )}
-              </div>
-            )}
-
-            {history.length > 0 && (
-              <div className="flex flex-col gap-2 pt-3">
-                {history.map((r) => (
-                  <div key={r.round}>
-                    <p className="pb-1 text-sm text-ink-soft">Round {r.round}</p>
-                    {votes(r.votes)}
+          {open && (
+            <>
+              <p className="display text-3xl lg:text-5xl">
+                {voted ? `Waiting for ${them.name}` : split ? "You two don't agree" : "Who was it really?"}
+              </p>
+              {split && votes(split.votes)}
+              {voted && current ? (
+                <p role="status">Your vote is in: <strong>{name(current.votes[me.id])}</strong>.</p>
+              ) : (
+                <div className="mt-auto flex flex-col gap-3 lg:flex-row lg:items-center">
+                  <div className="lg:order-last lg:flex-1">
+                    <p role="status">{theyVoted ? `${them.name} has voted.` : `${them.name} hasn't voted yet.`}</p>
                   </div>
-                ))}
-              </div>
-            )}
-          </>
-        )}
+                  <div className="lg:w-64"><VoteButton category={category} again={Boolean(split)} /></div>
+                </div>
+              )}
+            </>
+          )}
+          {!open && !agreed && !state.voided && <p>Voting hasn&apos;t opened yet.</p>}
+
+          {history.map((r) => (
+            <div key={r.round} className="border-t border-white/25 pt-3">
+              <p className="pb-2 text-sm text-white/80">Round {r.round}</p>
+              {votes(r.votes)}
+            </div>
+          ))}
+        </div>
       </section>
     );
   });
@@ -292,52 +276,67 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
                 ? "Everything is judged. Points can still change after the next-day recheck."
                 : "Everything is judged. This one is in the books."
             } />}
-        {sections}
-
-        <section aria-labelledby="rulings" className="px-4 pt-7">
-          <h2 id="rulings" className="display py-2 text-3xl">Rulings</h2>
-          {calls.length === 0 ? (
-            <p className="text-ink-soft">No Bold or Other calls to judge this weekend.</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {calls.map((call) => (
-                <li key={`${call.category}-${call.predictor.id}`} className="bg-white p-3 shadow-[inset_0_0_0_1px_var(--color-edge)]">
-                  <p className="flex items-center justify-between gap-2">
-                    <Name player={call.predictor} />
-                    <span className="shrink-0 text-sm text-ink-soft">
-                      {call.category === "bold" ? CATEGORY_LABEL.bold : `${CATEGORY_LABEL[call.category]}, Other`}
-                    </span>
-                  </p>
-                  <p className="pt-1 font-semibold wrap-break-word">{call.text}</p>
-                  {call.predictor.id === me.id ? (
-                    <p role="status" className="pt-1 text-sm text-ink-soft">
-                      {call.cameTrue === null
-                        ? `Waiting for ${them.name} to judge this.`
-                        : `${them.name} says it ${call.cameTrue ? "came true" : "didn't come true"}.`}
-                    </p>
-                  ) : (
-                    <RuleButtons
-                      weekendId={weekend.id}
-                      category={call.category}
-                      cameTrue={call.cameTrue}
-                      label={`Did ${call.predictor.name}'s call come true?`}
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section aria-labelledby="points" className="px-4 pt-7 pb-6">
-          <h2 id="points" className="display py-2 text-3xl">Points</h2>
-          {(score.provisional || changed) && (
-            <p className="pb-2 text-sm text-ink-soft">
-              {changed ? "A result changed after a penalty, and these points include it." : "Provisional until every call is judged and results are rechecked."}
+        {!settled && (
+          <ScoreBand players={players} scores={score.players}>
+            <p className="display text-3xl text-balance lg:text-5xl">
+              {a === b ? "Level" : `${(a > b ? left : right).name} leads by ${Math.abs(a - b)}`}
             </p>
-          )}
-          <PointsTable players={players} scores={score.players} hasSprint={weekend.hasSprint} />
-        </section>
+            <p className="pt-1 text-sm text-white/80 lg:text-lg">{weekend.name}, with calls still to settle</p>
+          </ScoreBand>
+        )}
+        <div className="grid gap-8 pt-6 lg:gutter xl:grid-cols-2 xl:gap-x-8 xl:gap-y-0 lg:pt-10">{sections}</div>
+
+        <div className="gutter grid gap-10 pt-8 pb-10 lg:grid-cols-2 lg:gap-12 lg:pt-14 lg:pb-16">
+          <section aria-labelledby="rulings" className="min-w-0">
+            <h2 id="rulings" className="display pb-4 text-4xl lg:pb-6 lg:text-6xl">Bold calls</h2>
+            {calls.length === 0 ? (
+              <p className="text-ink-soft lg:text-lg">Nobody made a call that needs judging this weekend.</p>
+            ) : (
+              <ul className="flex flex-col gap-3 lg:gap-4">
+                {calls.map((call) => (
+                  <li key={`${call.category}-${call.predictor.id}`} className="bg-white">
+                    <div className={cx("p-3 lg:p-6", call.predictor.slot === 1 ? "bg-cobalt text-white" : "bg-marigold text-ink")}>
+                      <p className="flex items-baseline justify-between gap-3 lg:text-lg">
+                        <span className="min-w-0 truncate font-bold">{call.predictor.name}</span>
+                        {call.category !== "bold" && <span className="shrink-0">{CATEGORY_LABEL[call.category]}</span>}
+                      </p>
+                      <p className="display pt-2 text-3xl leading-none text-balance wrap-break-word lg:text-5xl">{call.text}</p>
+                    </div>
+                    <div className="p-3 lg:px-6 lg:py-4">
+                      {call.predictor.id === me.id ? (
+                        <p role="status" className="font-semibold lg:text-lg">
+                          {call.cameTrue === null
+                            ? `Waiting for ${them.name} to judge this.`
+                            : `${them.name} says it ${call.cameTrue ? "came true" : "didn't come true"}.`}
+                        </p>
+                      ) : (
+                        <>
+                          <p className="font-semibold lg:text-lg">Did it come true?</p>
+                          <RuleButtons
+                            weekendId={weekend.id}
+                            category={call.category}
+                            cameTrue={call.cameTrue}
+                            label={`Did ${call.predictor.name}'s call come true?`}
+                          />
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="points" className="min-w-0">
+            <h2 id="points" className="display pb-4 text-4xl lg:pb-6 lg:text-6xl">Points</h2>
+            <PointsTable players={players} scores={score.players} hasSprint={weekend.hasSprint} />
+            {(score.provisional || changed) && (
+              <p className="pt-3 text-sm text-ink-soft lg:text-base">
+                {changed ? "A result changed after a penalty, and these points include it." : "Provisional until every call is judged and results are rechecked."}
+              </p>
+            )}
+          </section>
+        </div>
       </Voting>
     </>
   );
