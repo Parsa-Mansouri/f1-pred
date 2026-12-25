@@ -1,6 +1,7 @@
 /** Runs the 3D scene on one canvas: the car laps the track while the menu picks the camera. */
 import * as THREE from "three";
-import { buildCar, WHEEL, type Paint } from "./car";
+import type { CarDesign, Face } from "@/lib/cars/design";
+import { buildCar, loadCar, WHEEL } from "./car";
 import { AFTERNOON, buildGarage, buildScenery, buildSky } from "./scenery";
 import { thickAir } from "./surfaces";
 import { Track, type TrackData } from "./track";
@@ -9,7 +10,13 @@ export type View = "picks" | "garage" | "last";
 
 export interface World {
   setView(view: View): void;
-  setPaint(paint: Paint): void;
+  setDesign(design: CarDesign, selected: number | null): void;
+  /** Garage only: walk around the car by hand, in radians, and up towards the roof. */
+  turn(around: number, up: number): void;
+  /** Garage only: go to where one face can be seen. */
+  face(face: Face): void;
+  /** Garage only: the bodywork under a point of the page, and the image on it. */
+  touch(clientX: number, clientY: number): { face: Face; x: number; y: number; image: number | null } | null;
   setInset(inset: Inset): void;
   /** Stops the clock but keeps the picture. */
   setPaused(paused: boolean): void;
@@ -19,7 +26,7 @@ export interface World {
 interface Options {
   canvas: HTMLCanvasElement;
   data: TrackData;
-  paint: Paint;
+  design: CarDesign;
   view: View;
   paused: boolean;
   /** 0 to 1 around the lap, and metres per second, every frame. */
@@ -29,25 +36,30 @@ interface Options {
   onReady(): void;
 }
 
-/** Pixels covered by the menu, so the car can sit in the part that isn't. */
+/** Pixels covered by panels, so the car can sit in the part that isn't. A negative `left` means the right side. */
 export interface Inset { left: number; bottom: number }
 
 const GARAGE_Y = -300;
 
-export async function createWorld({ canvas, data, paint, view, paused, onMove, onCut, onReady }: Options): Promise<World> {
+export async function createWorld({ canvas, data, design, view, paused, onMove, onCut, onReady }: Options): Promise<World> {
   const small = matchMedia("(pointer: coarse)").matches || innerWidth < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.82;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  // How many pixels to draw. Lowered when the device can't keep up, so motion stays smooth and only sharpness gives.
-  let budget = small ? 900_000 : 1_900_000;
+  // How many pixels to draw, for the light garage and the heavy track apart. Lowered when the device can't keep up, so
+  // motion stays smooth and only sharpness gives, and raised when the graphics chip has time to spare.
+  const quality = {
+    garage: { pixels: small ? 1_500_000 : 5_000_000, before: 0, settled: false, capped: true },
+    track: { pixels: small ? 900_000 : 1_900_000, before: 0, settled: false, capped: small },
+  };
+  const level = () => quality[now === "garage" ? "garage" : "track"];
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, 0.1, 9000), light = AFTERNOON;
   thickAir(light.sun, "#fff1d8");
   const haze = new THREE.Fog(light.haze, 500, 4200);
-  const track = new Track(data), scenery = await buildScenery(track, small ? 0.4 : 1, light), garage = buildGarage(), sky = buildSky(light);
+  const track = new Track(data), [parts, scenery] = await Promise.all([loadCar(), buildScenery(track, small ? 0.4 : 1, light)]), garage = buildGarage(), sky = buildSky(light);
   garage.position.y = GARAGE_Y;
   scene.add(scenery.group, garage, sky);
 
@@ -72,7 +84,8 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
   sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
 
-  const car = buildCar(paint);
+  let shown = design;
+  const car = buildCar(parts, design, small ? 2048 : 3072, () => { if (still) draw(0); });
   scene.add(car.group);
 
   // Driving
@@ -111,7 +124,7 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
 
   // Cameras
   const eye = new THREE.Vector3(), look = new THREE.Vector3(), aim = new THREE.Vector3(), spotAt = new THREE.Vector3(), p = new THREE.Vector3();
-  let shot = 0, shotTime = 0, fresh = true, inset: Inset = { left: 0, bottom: 0 }, open = 1, spotS = 0, fov = 35, orbit = 0;
+  let shot = 0, shotTime = 0, fresh = true, inset: Inset = { left: 0, bottom: 0 }, open = 1, spotS = 0, fov = 35, orbit = 0, angle = 0.75, wantAngle = 0.75, tilt = 0, wantTilt = 0, byHand = false;
   const shots = ["trackside", "chase", "trackside", "side", "trackside", "nose"] as const;
   const ahead = (d: number) => ((d % data.length) + data.length * 1.5) % data.length - data.length / 2;
 
@@ -137,11 +150,15 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
     shotTime += dt;
     const k = 1 - Math.exp(-dt * 7);
     if (now === "garage") {
-      orbit += dt * 0.12;
-      const a = 0.75 + Math.sin(orbit) * 0.55, d = 7.6;
-      eye.set(Math.cos(a) * d, GARAGE_Y + 1.35, Math.sin(a) * Math.min(d, 6.2));
+      if (!byHand) { orbit += dt * 0.12; wantAngle = 0.75 + Math.sin(orbit) * 0.55; }
+      // How much wider the view must be for the whole car to fit beside or above the panel.
+      const room = Math.max(1, 1.6 / (camera.aspect * (1 - Math.abs(inset.left) / canvas.clientWidth)));
+      const ease = still || fresh ? 1 : 1 - Math.exp(-dt * 9), far = (1 - tilt * 0.35) * Math.max(1, room / 1.8);
+      angle += (wantAngle - angle) * ease;
+      tilt += (wantTilt - tilt) * ease;
+      eye.set(Math.cos(angle) * 7.6 * far, GARAGE_Y + 1.35 + tilt * 2.9, Math.sin(angle) * 6.2 * far);
       look.set(0, GARAGE_Y + 0.5, 0);
-      fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(20)) * Math.min(1.9, whole())));
+      fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(20)) * Math.min(1.8, room)));
     } else if (now === "last") {
       p.copy(here).addScaledVector(forward, -7.4 * wide()).addScaledVector(up, 1.75);
       eye.lerp(p, fresh ? 1 : 1 - Math.exp(-dt * 14));
@@ -187,20 +204,34 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
     scenery.group.visible = sky.visible = !inside;
     garage.visible = inside;
     scene.environment = inside ? studioLight : skyLight;
-    scene.environmentIntensity = inside ? 0.55 : 0.42;
+    scene.environmentIntensity = inside ? 1.05 : 0.42;
     scene.fog = inside ? null : haze;
     haze.near = 500;
     haze.far = 4200;
-    sun.intensity = inside ? 1.1 : light.sunPower;
+    sun.intensity = inside ? 1.7 : light.sunPower;
   }
 
   // Sixty pictures a second at most, also on faster screens: steady beats fast, and it halves the work.
-  let frame = 0, last = 0, slow = 0, counted = -60, before = 0, settled = false, ready = false;
+  let frame = 0, last = 0, slow = 0, counted = -60, ready = false;
+  const gl = renderer.getContext() as WebGL2RenderingContext, clock = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+  let asked: WebGLQuery | null = null, chip: number[] = [];
+  /** Draws, and now and then asks the graphics chip how long that took. The answer comes a few frames later. */
+  function render() {
+    const ask = clock && !asked && !still;
+    if (ask) { asked = gl.createQuery(); gl.beginQuery(clock.TIME_ELAPSED_EXT, asked!); }
+    renderer.render(scene, camera);
+    if (ask) return gl.endQuery(clock.TIME_ELAPSED_EXT);
+    if (!clock || !asked || !gl.getQueryParameter(asked, gl.QUERY_RESULT_AVAILABLE)) return;
+    if (!gl.getParameter(clock.GPU_DISJOINT_EXT)) chip.push(gl.getQueryParameter(asked, gl.QUERY_RESULT) / 1e6);
+    gl.deleteQuery(asked);
+    asked = null;
+  }
   function draw(dt: number) {
     drive(dt);
     film(dt);
+    car.setDistance(eye.distanceTo(car.group.position) * Math.min(1, fov / 35));
     scenery.near(eye.x, eye.z);
-    renderer.render(scene, camera);
+    render();
     if (!ready) { ready = true; onReady(); }
   }
   function tick(time: number) {
@@ -211,14 +242,18 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
       // The first frames are spent loading, so they say nothing about the machine.
       if (++counted > 0) slow += gap;
       if (counted === 40) {
-        const average = slow / 40;
+        const average = slow / 40, q = level(), busy = chip.sort((a, b) => a - b)[chip.length >> 1];
         // Fewer pixels only help when pixels are the problem. If the last cut changed nothing, undo it and stop.
-        if (before && average > before * 0.93) { budget /= 0.72; settled = true; size(); }
-        else if (!settled && average > 19 && budget > 420_000) { before = average; budget *= 0.72; size(); }
-        else before = 0;
+        if (q.before && average > q.before * 0.93) { q.pixels /= 0.72; q.before = 0; q.settled = true; size(); }
+        else if (!q.settled && average > 19 && q.pixels > 420_000) { q.before = average; q.pixels *= 0.72; q.capped = true; size(); }
+        else {
+          q.before = 0;
+          if (!q.capped && average < 16 && chip.length > 3 && busy < 7) { q.pixels = Math.min(5_000_000, q.pixels * Math.min(1.3, 8 / busy)); size(); }
+        }
+        canvas.dataset.quality = `${Math.round(q.pixels / 1000)}k pixels, ${average.toFixed(1)}ms, chip ${busy?.toFixed(1)}ms`;
         slow = 0;
+        chip = [];
         counted = -5;
-        canvas.dataset.quality = `${Math.round(budget / 1000)}k pixels, ${average.toFixed(1)}ms`;
       }
     }
     last = time;
@@ -227,10 +262,10 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
   function size() {
     const { clientWidth: w, clientHeight: h } = canvas.parentElement!;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(budget / (w * h))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(level().pixels / (w * h))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    open = (w - inset.left) / Math.max(1, h - inset.bottom);
+    open = (w - Math.abs(inset.left)) / Math.max(1, h - inset.bottom);
     camera.setViewOffset(w, h, -inset.left / 2, inset.bottom / 2, w, h);
     if (still) draw(0);
   }
@@ -247,13 +282,41 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
       if (next === now) return;
       onCut();
       now = next;
+      slow = 0;
+      chip = [];
+      counted = -20;
+      size();
       shotTime = 0;
       fresh = true;
       if (next === "picks") nextShot(true);
       dress();
       if (still) draw(0);
     },
-    setPaint(next) { car.setPaint(next); if (still) draw(0); },
+    setDesign(next, selected) { shown = next; car.setDesign(next, selected); if (still) draw(0); },
+    turn(around, up) {
+      if (!byHand) { byHand = true; wantAngle = angle; }
+      wantAngle += around;
+      wantTilt = THREE.MathUtils.clamp(wantTilt + up, 0, 1);
+      if (still) draw(0);
+    },
+    face(face) {
+      byHand = true;
+      const aim = face === "left" ? -Math.PI / 2 : Math.PI / 2;
+      // The short way round.
+      if (face !== "top") wantAngle = angle + Math.atan2(Math.sin(aim - angle), Math.cos(aim - angle));
+      wantTilt = face === "top" ? 1 : 0;
+      if (still) draw(0);
+    },
+    touch(clientX, clientY) {
+      if (now !== "garage") return null;
+      const box = canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2(((clientX - box.left) / box.width) * 2 - 1, 1 - ((clientY - box.top) / box.height) * 2), camera);
+      const hit = ray.intersectObject(car.group).find((h) => h.object instanceof THREE.Mesh && !h.object.material.transparent);
+      if (!hit?.face || (hit.object as THREE.Mesh).material !== car.body) return null;
+      const at = car.group.worldToLocal(hit.point.clone()), n = hit.face.normal;
+      const face: Face = Math.abs(n.y) > 0.71 ? "top" : n.z > 0 ? "right" : "left", y = face === "top" ? at.z : at.y;
+      return { face, x: at.x, y, image: car.livery.imageAt(shown, face, at.x, y) };
+    },
     setInset(next) { inset = next; size(); },
     setPaused(next) {
       if (next === still) return;
@@ -265,6 +328,7 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
     dispose() {
       cancelAnimationFrame(frame);
       watch.disconnect();
+      car.livery.dispose();
       const drop = (m: THREE.Material) => { const { map, normalMap, roughnessMap } = m as THREE.MeshStandardMaterial; [map, normalMap, roughnessMap].forEach((t) => t?.dispose()); m.dispose(); };
       for (const root of [scene, outside, studio]) root.traverse((o) => {
         if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;

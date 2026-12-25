@@ -10,6 +10,7 @@ import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { LockCountdown } from "@/components/shell/LockCountdown";
 import { cx } from "@/components/ui/cx";
 import track from "@/data/tracks/portimao.json";
+import { getCars } from "@/lib/data/cars";
 import { getScores, getSeason } from "@/lib/data/season";
 import { CATEGORY_LABEL, SESSION_LABEL, weekendCategories } from "@/lib/labels";
 import { CATEGORY_SESSION } from "@/lib/types";
@@ -30,6 +31,7 @@ const QUIET = "inline-flex min-h-11 items-center underline decoration-current/30
 export default async function Home({ searchParams }: PageProps<"/">) {
   const season = await getSeason(), scores = await getScores();
   const { me, them, left, right } = sides(season);
+  const { cars, canSave } = await getCars(season.players);
   const lock = nextLock(season), weekend = lock?.weekend ?? currentWeekend(season);
   const action = mainAction(season);
 
@@ -57,7 +59,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <LiveRefresh waiting={season.weekends.some((w) => isWaiting(season, w))} />
       <PitMenu
         track={MAP}
-        number={me.slot === 1 ? 22 : 7}
+        cars={{ mine: cars[me.id], theirs: cars[them.id], theirName: them.name, canSave }}
         picks={{
           title: weekend?.name ?? `${season.season} season`,
           detail: weekend ? `Round ${weekend.round}, ${weekend.location}` : "P22 with Parsa and Amir",
@@ -93,6 +95,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <>
             {titleToPick(season) && <Link href="/season/title" className={QUIET}>Title picks</Link>}
             <Link href={me.isAdmin ? "/admin" : "/admin/log"} className={QUIET}>{me.isAdmin ? "Admin" : "Change log"}</Link>
+            <Link href="/credits" className={QUIET}>Credits</Link>
             <SignOutLink className={QUIET} />
           </>
         }

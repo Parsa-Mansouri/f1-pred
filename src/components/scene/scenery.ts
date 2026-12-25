@@ -357,7 +357,7 @@ export function buildGarage() {
   };
   const floor = new THREE.MeshPhysicalMaterial({ color: "#9aa3ab", roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.2 });
   const wall = new THREE.MeshStandardMaterial({ color: "#d5dbe0", roughness: 0.8 });
-  const dark = new THREE.MeshStandardMaterial({ color: "#1c232b", roughness: 0.5 });
+  const dark = new THREE.MeshStandardMaterial({ color: "#39434d", roughness: 0.5 });
   const lamp = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
   flat(40, 40, floor, 0, 0, 0, -Math.PI / 2);
   for (const [x, z, ry, w] of [[0, -6.5, 0, 26], [0, 6.5, Math.PI, 26], [-9, 0, Math.PI / 2, 13], [9, 0, -Math.PI / 2, 13]]) {

@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
+import { defaultCar, parseCar, type CarDesign } from "@/lib/cars/design";
+import { IMAGE_BUCKET } from "@/lib/cars/image";
 import { createPlayerClient } from "@/lib/supabase/server";
 import { SEASON } from "@/lib/season";
 import type {
@@ -77,6 +79,21 @@ export async function setDouble(weekendId: number, on: boolean) {
 
 export async function lockSeasonPicks(driverId: string, constructorId: string) {
   return call("lock_season_picks", { p_season: SEASON, p_driver: driverId, p_constructor: constructorId });
+}
+
+/* ---------- Garage ---------- */
+
+export async function saveCar(design: CarDesign): Promise<ActionResult> {
+  const result = await call("save_car", { p_design: parseCar(design, defaultCar(1)) });
+  if (result.ok) {
+    // Tidying up can fail without the player needing to know: the next save tries again.
+    try {
+      const supabase = await createPlayerClient();
+      const { data } = await supabase.rpc("unused_car_images", {});
+      if (Array.isArray(data) && data.length) await supabase.storage.from(IMAGE_BUCKET).remove(data);
+    } catch { /* see above */ }
+  }
+  return result;
 }
 
 /* ---------- Votes and rulings ---------- */

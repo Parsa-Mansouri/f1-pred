@@ -133,9 +133,9 @@ function build(): SeasonBundle {
   };
 }
 
-interface Demo { season: SeasonBundle; games: Record<number, { rolls: PWhatRoll[]; positions: number[]; startedAt: number | null }> }
+interface Demo { cars?: Record<string, unknown>; images?: Map<string, Blob>; season: SeasonBundle; games: Record<number, { rolls: PWhatRoll[]; positions: number[]; startedAt: number | null }> }
 const store = globalThis as typeof globalThis & { __demo?: Demo };
-const demo = () => (store.__demo ??= { season: build(), games: {} });
+const demo = (): Demo => (store.__demo ??= { season: build(), games: {} });
 
 /** Hides what the database would hide: the other player's pick until both have locked. */
 function visible(season: SeasonBundle): SeasonBundle {
@@ -217,6 +217,9 @@ function run(fn: string, args: Args): unknown {
     case "rule_pick":
       weekend!.rulings.push({ category: args.p_category as "bold", predictorId: THEM, ruledBy: ME, cameTrue: Boolean(args.p_came_true) });
       return null;
+    case "get_cars": return demo().cars ?? {};
+    case "save_car": (demo().cars ??= {})[ME] = args.p_design; return null;
+    case "unused_car_images": return [];
     default: throw new Error("The demo can't save that");
   }
 }
@@ -257,5 +260,12 @@ export function createDemoClient(): Client {
       catch (error) { return { data: null, error: { code: "demo", message: (error as Error).message } }; }
     },
     from: table,
+    storage: {
+      from: () => ({
+        upload: async (id: string, bytes: Uint8Array<ArrayBuffer>) => { (demo().images ??= new Map()).set(id, new Blob([bytes])); return { data: { path: id }, error: null }; },
+        download: async (id: string) => ({ data: demo().images?.get(id) ?? null, error: null }),
+        remove: async () => ({ data: [], error: null }),
+      }),
+    },
   } as unknown as Client;
 }

@@ -62,3 +62,7 @@ npm run dev
 | `node scripts/make-seed.mjs` | Rebuilds the driver and team list |
 
 Points live in `src/lib/scoring/rules.ts`. Database functions and data source quirks are described in `docs/contracts.md`.
+
+## Credits
+
+The car is [F1 2026 concept (polygon model)](https://sketchfab.com/3d-models/f1-2026-concept-polygon-model-ea3bde709b1e4dc9b0ec8557d106ed42) by Qvist_designs, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and slimmed down with `scripts/build-car.mjs`. Track shapes use map data from OpenStreetMap contributors (ODbL).

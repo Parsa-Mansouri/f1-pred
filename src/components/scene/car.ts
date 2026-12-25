@@ -1,178 +1,162 @@
-/** A stand-in car made of simple shapes, until the real model is in. Same interface: a group, wheels that spin, wheels that steer. */
+/** The car: "F1 2026 concept" by Qvist_designs (CC BY), slimmed down by scripts/build-car.mjs, plus a driver, paint and lights. */
 import * as THREE from "three";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { CarDesign } from "@/lib/cars/design";
+import { createLivery, type Livery } from "./livery";
 import { rimLit } from "./surfaces";
 
-export interface Paint { main: string; second: string; number: number }
 export interface Car {
   group: THREE.Group;
   spin: THREE.Object3D[];
   steer: THREE.Object3D[];
-  setPaint(paint: Paint): void;
+  /** `selected` outlines one image while it is being placed. */
+  setDesign(design: CarDesign, selected: number | null): void;
+  livery: Livery;
+  /** The bodywork, which images can go on. */
+  body: THREE.Material;
+  /** Full detail up close, the simple body from further away. */
+  setDistance(metres: number): void;
   /** Lights the rear lamp while the car slows down. */
   setBrake(on: boolean): void;
 }
-export const WHEEL = 0.36;
+export const WHEEL = 0.359;
 
-type Ring = [x: number, y: number, h: number, w: number, z?: number];
+interface Parts { body: THREE.BufferGeometry; light: THREE.BufferGeometry; front: THREE.BufferGeometry; rear: THREE.BufferGeometry; frontAt: number[]; rearAt: number[] }
 
-export function buildCar(paint: Paint): Car {
+export async function loadCar(): Promise<Parts> {
+  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/models/car.glb");
+  scene.updateMatrixWorld(true);
+  const part = (name: string) => {
+    let mesh: THREE.Mesh | undefined, at: number[] = [];
+    scene.getObjectByName(name)?.traverse((o) => {
+      if (o instanceof THREE.Mesh) mesh = o;
+      if (Array.isArray(o.userData.at)) at = o.userData.at;
+    });
+    if (!mesh) throw new Error(`The car model has no ${name}`);
+    // Unpacked into plain metres, because the paint is placed by position.
+    const geometry = new THREE.BufferGeometry().setIndex(mesh.geometry.index);
+    for (const key of ["position", "normal"]) {
+      const from = mesh.geometry.getAttribute(key), to = new Float32Array(from.count * 3);
+      for (let i = 0; i < from.count; i++) { to[i * 3] = from.getX(i); to[i * 3 + 1] = from.getY(i); to[i * 3 + 2] = from.getZ(i); }
+      geometry.setAttribute(key, new THREE.BufferAttribute(to, 3));
+    }
+    return { geometry: geometry.applyMatrix4(mesh.matrixWorld), at };
+  };
+  const front = part("front"), rear = part("rear");
+  return { body: part("body").geometry, light: part("light").geometry, front: front.geometry, rear: rear.geometry, frontAt: front.at, rearAt: rear.at };
+}
+
+/** Which bodywork stays bare carbon, by where it is on the car. In metres: x to the nose, y up, z to the right. */
+const CARBON = `
+  bool bareCarbon(vec3 p, vec3 n) {
+    float x = p.x, y = p.y, z = abs(p.z);
+    if (y < .115 && x < 2.05) return true;                                    // floor
+    if (x > .66 && x < 1.24 && z > .7) return true;                           // boards behind the front wheels
+    if (x > 1.08 && x < 2.08 && z > .245 - .09 * (x - 1.)) return true;       // front suspension and brakes
+    if (x > 2.52 && z > .15 && z < .62) return true;                          // front wing, lowest element
+    if (x > -.12 && x < .95 && y > (x > .55 && z < .1 ? .7 : .75)) return true; // halo
+    if (x > -.1 && x < .62 && z < .24 && y < .645) return true;               // inside the cockpit
+    if (x > .5 && x < .74 && z > .45 && y > .64) return true;                 // mirrors
+    if (y > 1.02 || (y > .8 && x > -.34 && n.x > .7)) return true;            // camera and air intake
+    if (x < -2.08 && z > .34 && y > .3) return false;                         // rear wing ends
+    if (x < -2.2 && y > .72) return false;                                    // rear wing flap
+    if (x < -1.92) return true;                                               // rear wing blade, diffuser and gearbox
+    if (x < -1.28 && z > .275 + .1 * (x + 1.28)) return true;                 // rear suspension and brakes
+    return x < -1.72 && y < .6;
+  }`;
+
+/** `onPaint` runs when an image arrives after the car was drawn. */
+export function buildCar(parts: Parts, design: CarDesign, pixels: number, onPaint: () => void): Car {
   const group = new THREE.Group();
-  const mat = (color: string | number, roughness: number, metalness = 0, extra: THREE.MeshPhysicalMaterialParameters = {}) =>
-    new THREE.MeshPhysicalMaterial({ color, roughness, metalness, side: THREE.DoubleSide, ...extra });
-  const body = rimLit(mat(paint.main, 0.42, 0.1, { clearcoat: 1, clearcoatRoughness: 0.05 }), "#cfe4ff", 0.14);
-  const trim = mat(paint.second, 0.35, 0, { clearcoat: 1 });
-  const carbon = mat(0x15181c, 0.5, 0.2);
-  const rubber = mat(0x18191b, 0.88);
-  const rim = mat(0x2b2f34, 0.35, 0.8);
-  const band = mat(0xe8c23a, 0.6);
-
   const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
     return mesh;
   };
 
-  /** Skins a row of rounded sections into one body. */
-  const loft = (rings: Ring[], material: THREE.Material) => {
-    const around = 32, along = 9, spans = rings.length - 1, total = spans * along;
-    const path = new THREE.CatmullRomCurve3(rings.map((r) => new THREE.Vector3(r[0], r[1], r[4] ?? 0)));
-    const size = (k: 2 | 3, t: number) => {
-      const i = Math.min(spans - 1, Math.floor(t)), f = t - i;
-      return rings[i][k] + (rings[i + 1][k] - rings[i][k]) * f * f * (3 - 2 * f);
-    };
-    const v: number[] = [], ix: number[] = [];
-    for (let j = 0; j <= total; j++) {
-      const t = j / along, p = path.getPoint(t / spans);
-      for (let i = 0; i < around; i++) {
-        const a = (i / around) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-        v.push(p.x, p.y + Math.sign(s) * Math.abs(s) ** 0.72 * size(2, t), p.z + Math.sign(c) * Math.abs(c) ** 0.72 * size(3, t));
-      }
-    }
-    for (let j = 0; j < total; j++) for (let i = 0; i < around; i++) {
-      const a = j * around + i, b = j * around + ((i + 1) % around);
-      ix.push(a, a + around, b, b, a + around, b + around);
-    }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
-    geometry.setIndex(ix);
-    geometry.computeVertexNormals();
-    return add(geometry, material);
-  };
-  const tube = (points: [number, number, number][], radius: number) =>
-    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 32, radius, 10), carbon);
-  const blade = (x: number, y: number, width: number, chord: number, tilt: number, material: THREE.Material) => {
-    add(new THREE.BoxGeometry(chord, 0.022, width), material, x, y).rotation.z = tilt;
-  };
+  const livery = createLivery(pixels, onPaint);
+  const body = rimLit(new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.05 }), "#cfe4ff", 0.14);
+  livery.apply(body, CARBON);
+  const close = add(parts.body, body), far = add(parts.light, body);
+  // The shadow comes from the simple body. This copy draws nothing else.
+  const shadow = add(parts.light, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  close.castShadow = far.castShadow = shadow.receiveShadow = false;
+  far.visible = false;
 
-  loft([[2.85, 0.25, 0.04, 0.1], [2.35, 0.31, 0.08, 0.15], [1.6, 0.42, 0.14, 0.2], [0.9, 0.49, 0.19, 0.28], [0.3, 0.5, 0.2, 0.35], [-0.35, 0.5, 0.21, 0.36], [-1.2, 0.45, 0.17, 0.26], [-2.3, 0.38, 0.09, 0.1]], body);
-  loft([[-0.18, 0.78, 0.2, 0.17], [-0.38, 0.86, 0.23, 0.17], [-0.8, 0.78, 0.25, 0.15], [-1.4, 0.62, 0.19, 0.1], [-2.15, 0.47, 0.08, 0.05]], body);
-  for (const z of [1, -1]) {
-    loft([[0.42, 0.44, 0.13, 0.16, 0.5 * z], [0.2, 0.44, 0.17, 0.26, 0.55 * z], [-0.4, 0.42, 0.18, 0.27, 0.54 * z], [-1.05, 0.34, 0.13, 0.19, 0.45 * z], [-1.75, 0.25, 0.06, 0.1, 0.32 * z]], body);
-    add(new THREE.BoxGeometry(0.52, 0.22, 0.025), trim, 2.68, 0.24, 0.95 * z);
-    add(new THREE.BoxGeometry(0.56, 0.72, 0.025), body, -2.48, 0.79, 0.52 * z);
-  }
-  const floor = new THREE.Shape([[1.1, 0.35], [0.5, 0.78], [-1.2, 0.8], [-1.75, 0.52], [-2.2, 0.5], [-2.2, -0.5], [-1.75, -0.52], [-1.2, -0.8], [0.5, -0.78], [1.1, -0.35]].map((p) => new THREE.Vector2(p[0], p[1])));
-  add(new THREE.ExtrudeGeometry(floor, { depth: 0.05, bevelEnabled: false }), carbon, 0, 0.15).rotation.x = Math.PI / 2;
-  add(new THREE.SphereGeometry(0.27, 24, 16), carbon, 0.13, 0.66).scale.set(1.25, 0.3, 0.85);
-  add(new THREE.SphereGeometry(0.145, 28, 20), trim, -0.02, 0.8);
-  add(new THREE.SphereGeometry(0.149, 28, 12, Math.PI * 0.62, Math.PI * 0.76, 1.2, 0.5), carbon, -0.02, 0.8);
-  tube([[-0.32, 0.86, 0.25], [0, 0.95, 0.27], [0.3, 0.96, 0.17], [0.42, 0.95, 0], [0.3, 0.96, -0.17], [0, 0.95, -0.27], [-0.32, 0.86, -0.25]], 0.032);
-  tube([[0.42, 0.95, 0], [0.52, 0.82, 0], [0.66, 0.66, 0]], 0.026);
-  blade(2.82, 0.17, 1.9, 0.34, -0.05, carbon);
-  blade(2.62, 0.23, 1.86, 0.2, -0.25, body);
-  blade(2.46, 0.3, 1.8, 0.16, -0.42, trim);
-  blade(-2.42, 0.97, 1.02, 0.36, -0.12, carbon);
-  blade(-2.6, 1.08, 1.02, 0.22, -0.5, trim);
-  blade(-2.4, 0.48, 0.8, 0.24, -0.2, carbon);
-  add(new THREE.BoxGeometry(0.12, 0.5, 0.04), carbon, -2.32, 0.7);
+  const trim = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1 });
+  const dark = new THREE.MeshStandardMaterial({ color: "#121519", roughness: 0.45 });
+  const visor = new THREE.MeshPhysicalMaterial({ color: "#0b0e12", roughness: 0.08, metalness: 0.4, clearcoat: 1 });
+  add(new THREE.CapsuleGeometry(0.15, 0.16, 6, 16), dark, 0.14, 0.56).rotation.x = Math.PI / 2;
+  add(new THREE.SphereGeometry(0.128, 32, 24), trim, 0.17, 0.775).scale.set(1.12, 1.02, 0.94);
+  add(new THREE.SphereGeometry(0.1305, 32, 12, Math.PI * 0.64, Math.PI * 0.72, 1.22, 0.46), visor, 0.17, 0.775).scale.set(1.12, 1.02, 0.94);
 
   const lamp = new THREE.MeshStandardMaterial({ color: "#3a0508", emissive: "#ff1a12", emissiveIntensity: 0 });
-  add(new THREE.BoxGeometry(0.03, 0.2, 0.09), lamp, -2.44, 0.36);
+  add(new THREE.BoxGeometry(0.03, 0.13, 0.08), lamp, -2.46, 0.34);
 
-  // The soft dark patch where the floor nearly touches the road.
-  const under = document.createElement("canvas");
-  under.width = under.height = 128;
-  const ink = under.getContext("2d")!, fade = ink.createRadialGradient(64, 64, 12, 64, 64, 64);
-  [[0, 0.85], [0.55, 0.6], [1, 0]].forEach(([at, a]) => fade.addColorStop(at, `rgba(8,10,14,${a})`));
-  ink.fillStyle = fade;
-  ink.fillRect(0, 0, 128, 128);
-  const patch = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 2.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(under), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
-  patch.position.y = 0.012;
+  /** A soft round picture, for the shade under the floor and the lamp's glow. */
+  const disc = (stops: [number, string][]) => {
+    const canvas = document.createElement("canvas"), pen = canvas.getContext("2d")!;
+    canvas.width = canvas.height = 128;
+    const fade = pen.createRadialGradient(64, 64, 0, 64, 64, 64);
+    stops.forEach(([at, colour]) => fade.addColorStop(at, colour));
+    pen.fillStyle = fade;
+    pen.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(canvas);
+  };
+  const shade = disc([[0.1, "rgba(8,10,14,.85)"], [0.55, "rgba(8,10,14,.6)"], [1, "rgba(8,10,14,0)"]]);
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+  patch.position.set(0.1, 0.012, 0);
   group.add(patch);
-
-  // The lamp's glow, drawn as a soft disc instead of blurring the whole picture.
-  const halo = document.createElement("canvas");
-  halo.width = halo.height = 64;
-  const pen = halo.getContext("2d")!, soft = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
-  [[0, 1], [0.2, 0.55], [1, 0]].forEach(([at, a]) => soft.addColorStop(at, `rgba(255,60,40,${a})`));
-  pen.fillStyle = soft;
-  pen.fillRect(0, 0, 64, 64);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(halo), blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  glow.position.set(-2.56, 0.36, 0);
-  glow.scale.setScalar(0.95);
+  const light = disc([[0, "rgba(255,60,40,1)"], [0.2, "rgba(255,60,40,.55)"], [1, "rgba(255,60,40,0)"]]);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: light, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  glow.position.set(-2.52, 0.34, 0);
+  glow.scale.setScalar(0.85);
   group.add(glow);
 
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 128;
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  for (const z of [1, -1]) {
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), new THREE.MeshStandardMaterial({ map: texture, transparent: true, roughness: 0.5 }));
-    plate.position.set(-2.48, 0.88, 0.536 * z);
-    if (z < 0) plate.rotation.y = Math.PI;
-    group.add(plate);
-  }
-
+  // One material for tyre, marking and cover, told apart by the distance from the middle.
+  const ring = { value: new THREE.Color() };
+  const wheel = new THREE.MeshStandardMaterial();
+  wheel.onBeforeCompile = (shader) => {
+    shader.uniforms.ring = ring;
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHubAt; varying vec3 vHubUp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvHubAt = position; vHubUp = normal;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 ring; varying vec3 vHubAt; varying vec3 vHubUp;")
+      .replace("#include <map_fragment>", `
+        float hubR = length(vHubAt.xy), turnAt = atan(vHubAt.y, vHubAt.x), cover = step(hubR, .232);
+        float mark = step(.284, hubR) * step(hubR, .299) * step(.6, abs(vHubUp.z)) * step(.42, abs(sin(turnAt)));
+        float spoke = step(.86, cos(turnAt * 5.)) * step(.09, hubR) * step(hubR, .19);
+        vec3 metal = mix(vec3(.035, .04, .047), ring, max(step(.205, hubR) * step(hubR, .219), spoke * .9));
+        diffuseColor.rgb = mix(mix(vec3(.011), vec3(.72, .5, .05), mark), metal, cover);`)
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(.86, .34, cover);")
+      .replace("#include <metalnessmap_fragment>", "float metalnessFactor = cover * .45;");
+  };
   const spin: THREE.Object3D[] = [], steer: THREE.Object3D[] = [];
-  const wheel = (x: number, z: number, width: number, steers: boolean) => {
-    const h = width / 2, hub = new THREE.Group(), turning = new THREE.Group();
-    const profile = [[0.2, -h], [0.31, -h], [0.35, -h + 0.03], [WHEEL, -h + 0.07], [WHEEL, h - 0.07], [0.35, h - 0.03], [0.31, h], [0.2, h]].map((p) => new THREE.Vector2(p[0], p[1]));
-    const tyre = new THREE.Mesh(new THREE.LatheGeometry(profile, 48), rubber);
-    tyre.castShadow = true;
-    turning.add(tyre, new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, width * 0.86, 36), rim));
-    for (const s of [h, -h]) {
-      const line = new THREE.Mesh(new THREE.TorusGeometry(0.275, 0.011, 8, 48), band);
-      line.rotation.x = Math.PI / 2;
-      line.position.y = s;
-      turning.add(line);
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2, spoke = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.012, 0.026), trim);
-        spoke.position.set(Math.cos(a) * 0.115, s * 0.88, Math.sin(a) * 0.115);
-        spoke.rotation.y = -a;
-        turning.add(spoke);
-      }
-    }
-    const flat = new THREE.Group();
+  for (const [geometry, at, steers] of [[parts.front, parts.frontAt, true], [parts.rear, parts.rearAt, false]] as const) for (const side of [1, -1]) {
+    const hub = new THREE.Group(), flat = new THREE.Group(), turning = new THREE.Group(), tyre = new THREE.Mesh(geometry, wheel);
+    tyre.castShadow = tyre.receiveShadow = true;
+    // The left wheels are the right ones turned round.
+    tyre.rotation.x = -Math.PI / 2;
+    if (side < 0) tyre.rotateY(Math.PI);
+    turning.add(tyre);
     flat.rotation.x = Math.PI / 2;
     flat.add(turning);
-    hub.position.set(x, WHEEL, z);
+    hub.position.set(at[0], at[1], at[2] * side);
     hub.add(flat);
     group.add(hub);
     spin.push(turning);
     if (steers) steer.push(hub);
-  };
-  for (const z of [1, -1]) {
-    wheel(1.72, 0.8 * z, 0.31, true);
-    wheel(-1.78, 0.76 * z, 0.4, false);
-    for (const [ax, ay, bx, by] of [[1.5, 0.5, 1.72, 0.46], [1.95, 0.4, 1.74, 0.46], [1.5, 0.32, 1.72, 0.27], [1.98, 0.3, 1.74, 0.27]]) tube([[ax, ay, 0.16 * z], [bx, by, 0.66 * z]], 0.014);
-    for (const [ax, ay, bx, by] of [[-1.45, 0.5, -1.76, 0.46], [-2.05, 0.42, -1.8, 0.46], [-1.45, 0.28, -1.76, 0.27], [-2.05, 0.28, -1.8, 0.27]]) tube([[ax, ay, 0.1 * z], [bx, by, 0.58 * z]], 0.016);
   }
 
-  const setPaint = (next: Paint) => {
-    body.color.set(next.main);
-    trim.color.set(next.second);
-    const pen = canvas.getContext("2d")!;
-    pen.clearRect(0, 0, 256, 128);
-    pen.fillStyle = next.second;
-    pen.font = "800 112px Archivo, sans-serif";
-    pen.textAlign = "center";
-    pen.fillText(String(next.number), 128, 104);
-    texture.needsUpdate = true;
+  const setDesign = (next: CarDesign, selected: number | null) => {
+    livery.draw(next, selected);
+    trim.color.set(next.accent);
+    ring.value.set(next.accent);
+    const [roughness, metalness, clearcoat] = { gloss: [0.42, 0.1, 1], matte: [0.72, 0, 0], metallic: [0.3, 0.7, 1] }[next.finish];
+    Object.assign(body, { roughness, metalness, clearcoat });
   };
-  setPaint(paint);
-  return { group, spin, steer, setPaint, setBrake: (on) => { lamp.emissiveIntensity = on ? 6 : 0.4; glow.visible = on; } };
+  setDesign(design, null);
+  return { group, spin, steer, livery, body, setDesign, setDistance: (metres) => { far.visible = metres > 28; close.visible = !far.visible; }, setBrake: (on) => { lamp.emissiveIntensity = on ? 6 : 0.4; glow.visible = on; } };
 }

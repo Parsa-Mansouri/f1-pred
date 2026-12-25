@@ -3,13 +3,15 @@
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { Scene } from "@/components/scene/Scene";
-import type { Paint } from "@/components/scene/car";
-import type { Inset, View } from "@/components/scene/world";
+import { GaragePanel } from "@/components/garage/GaragePanel";
+import { useGarage } from "@/components/garage/useGarage";
+import type { Inset, View, World } from "@/components/scene/world";
 import { cx } from "@/components/ui/cx";
+import type { CarDesign } from "@/lib/cars/design";
 import { Panel } from "./hud";
 
 /** What a view shows: its title, the two lower corners, and one line for the phone menu. */
-export interface Pieces { title: string; detail: string; left: ReactNode; right: ReactNode; note: string }
+export interface Pieces { title: string; detail: ReactNode; left: ReactNode; right: ReactNode; note: string }
 
 type Tab = View | "season";
 
@@ -20,16 +22,8 @@ export interface MenuData {
   season: { note: string; page: ReactNode };
   last: Pieces | null;
   foot: ReactNode;
-  number: number;
+  cars: { mine: CarDesign; theirs: CarDesign; theirName: string; canSave: boolean };
 }
-
-const PAINTS: { name: string; paint: Omit<Paint, "number"> }[] = [
-  { name: "Green", paint: { main: "#0b6b4f", second: "#f2f4f5" } },
-  { name: "Orange", paint: { main: "#e2622b", second: "#141a21" } },
-  { name: "White", paint: { main: "#eef1f3", second: "#0b6b4f" } },
-  { name: "Night blue", paint: { main: "#14284f", second: "#f0b429" } },
-  { name: "Red", paint: { main: "#b5121f", second: "#f2f4f5" } },
-];
 
 function Circuit({ track, dot, className }: { track: MenuData["track"]; dot: Ref<SVGCircleElement>; className: string }) {
   return (
@@ -40,9 +34,12 @@ function Circuit({ track, dot, className }: { track: MenuData["track"]; dot: Ref
   );
 }
 
-export function PitMenu({ track, picks, season, last, foot, number }: MenuData) {
-  const [colour, setColour] = useState(0);
-  const [paint, setPaint] = useState<Paint>({ ...PAINTS[0].paint, number });
+export function PitMenu({ track, picks, season, last, foot, cars }: MenuData) {
+  // The address holds the view, so back, reload and links all land on the right one.
+  const asked = useSearchParams().get("view"), inGarage = asked === "garage";
+  const world = useRef<World | null>(null);
+  const onWorld = useCallback((made: World | null) => { world.current = made; }, []);
+  const garage = useGarage(cars.mine, world, inGarage);
   const [menu, setMenu] = useState(false);
   const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -51,12 +48,15 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
   const dots = useRef<(SVGCircleElement | null)[]>([]);
 
   useEffect(() => {
-    // The lower corners cover this much of the picture.
-    const measure = () => setInset({ left: 0, bottom: innerHeight * (innerWidth >= 1024 ? 0.1 : 0.4) });
+    // The lower corners cover this much of the picture. The garage panel is bigger: beside the car, or under it on a phone.
+    const measure = () => {
+      const wide = innerWidth >= 1024;
+      setInset(inGarage ? { left: wide ? -400 : 0, bottom: wide ? 0 : innerHeight * 0.52 } : { left: 0, bottom: innerHeight * (wide ? 0.1 : 0.4) });
+    };
     measure();
     addEventListener("resize", measure);
     return () => removeEventListener("resize", measure);
-  }, []);
+  }, [inGarage]);
 
   useEffect(() => {
     if (!menu) return;
@@ -78,44 +78,32 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
     for (const dot of dots.current) { dot?.setAttribute("cx", String(x)); dot?.setAttribute("cy", String(y)); }
   }, [track]);
 
-  const garage: Pieces = {
-    note: `Car ${number}`,
-    title: "Your car",
-    detail: `Number ${number}`,
-    left: null,
-    right: (
-      <Panel>
-        <p className="text-lg font-semibold">{PAINTS[colour].name}</p>
-        <p className="mt-0.5 text-sm text-tarmac-soft">Your own paint, number and images come next.</p>
-        <div role="group" aria-label="Car colour" className="mt-3 -ml-1.5 flex gap-1.5">
-          {PAINTS.map(({ name, paint: p }, i) => (
-            <button
-              key={name}
-              type="button"
-              aria-label={name}
-              aria-pressed={colour === i}
-              onClick={() => { setColour(i); setPaint({ ...p, number }); }}
-              className="group grid size-11 place-items-center rounded-full"
-            >
-              <span
-                className="size-8 rounded-full shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3)] outline-2 outline-offset-3 outline-transparent transition-[transform,outline-color] duration-150 group-active:scale-92 group-aria-pressed:outline-white"
-                style={{ background: `linear-gradient(115deg, ${p.main} 64%, ${p.second} 64%)` }}
-              />
-            </button>
-          ))}
-        </div>
-      </Panel>
+  const shown = garage.theirs ? cars.theirs : garage.design;
+  const pit: Pieces = {
+    note: `Car ${garage.design.number}`,
+    title: garage.theirs ? `${cars.theirName}\u2019s car` : "Your car",
+    detail: (
+      <span role="group" aria-label="Whose car" className="-ml-1 flex gap-1">
+        {[["Yours", false], [cars.theirName, true]].map(([name, theirs]) => (
+          <button key={String(theirs)} type="button" aria-pressed={garage.theirs === theirs} onClick={() => garage.setTheirs(theirs as boolean)}
+            className="h-11 rounded-full px-4 text-sm font-medium text-white/85 transition-colors duration-150 hover:text-white aria-pressed:bg-[#10151b]/72 aria-pressed:text-white">
+            {name}
+          </button>
+        ))}
+      </span>
     ),
+    left: null,
+    right: garage.theirs
+      ? <Panel><p className="text-sm">Number {cars.theirs.number}. Only {cars.theirName} can change this car.</p></Panel>
+      : <GaragePanel garage={garage} canSave={cars.canSave} />,
   };
 
   const items: { view: Tab; label: string; note: string; body?: Pieces }[] = [
     { view: "picks", label: "Picks", note: picks.note, body: picks },
-    { view: "garage", label: "Garage", note: garage.note, body: garage },
+    { view: "garage", label: "Garage", note: pit.note, body: pit },
     { view: "season", label: "Season", note: season.note },
     ...(last ? [{ view: "last" as const, label: "Last race", note: last.note, body: last }] : []),
   ];
-  // The address holds the view, so back, reload and links all land on the right one.
-  const asked = useSearchParams().get("view");
   const current = items.find((item) => item.view === asked) ?? items[0], view = current.view;
   // The scene waits for a view that needs it, then stays loaded, paused, behind the season page.
   const [stage, setStage] = useState<View | null>(null);
@@ -140,7 +128,7 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
   return (
     <div className="look over relative flex min-h-svh flex-col bg-[#10151b] lg:h-svh lg:overflow-hidden">
       <div className={cx(full && "invisible")}>
-        {stage && <Scene view={stage} paint={paint} onMove={onMove} onStart={onStart} inset={inset} paused={paused || menu || full} label="Your car lapping the Portimão circuit" />}
+        {stage && <Scene view={stage} design={view === "garage" ? shown : garage.design} selected={view === "garage" ? garage.selected : null} onWorld={onWorld} touch={view === "garage" ? { ...garage.touch, style: { touchAction: "none", cursor: "grab" } } : undefined} onMove={onMove} onStart={onStart} inset={inset} paused={paused || menu || full} label={view === "garage" ? `${garage.theirs ? cars.theirName : "Your"} car in the garage` : "Your car lapping the Portimão circuit"} />}
         {/* Just enough shade behind the title to read it against the sky. */}
         <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-linear-to-b from-[#10151b]/65 to-transparent" />
       </div>
@@ -209,12 +197,12 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
         <div key={view} inert={menu} className="panels relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-color:rgb(255_255_255/0.25)_transparent] lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]">{season.page}</div>
       ) : (
       <div inert={menu} className="contents">
-        <header className="relative px-6 pt-1 pr-28 text-white lg:px-8 lg:pt-5">
+        <header className={cx("relative px-6 pt-1 text-white lg:px-8 lg:pt-5", view === "garage" ? "max-lg:flex max-lg:items-center max-lg:justify-between max-lg:pr-3" : "pr-28")}>
           <h1 className="big text-[1.6rem] text-balance lg:text-[clamp(1.75rem,1.75vw,2.6rem)]">{current.body.title}</h1>
-          <p className="mt-1 text-[0.95rem] text-white/85 lg:mt-1.5 lg:text-base">{current.body.detail}</p>
+          <div className="mt-1 text-[0.95rem] text-white/85 lg:mt-1.5 lg:text-base">{current.body.detail}</div>
         </header>
 
-        <div className="absolute top-19 right-5 z-10 flex flex-col items-end gap-3 text-white lg:top-21 lg:right-9 lg:gap-4">
+        <div className={cx("absolute top-19 right-5 z-10 flex flex-col items-end gap-3 text-white lg:top-21 lg:right-9 lg:gap-4", view === "garage" && "hidden")}>
           {/* The dot is the car, right now. */}
           <Circuit track={track} dot={(el) => { dots.current[1] = el; }} className="h-20 w-17 lg:h-28 lg:w-22" />
           {started && (
@@ -235,10 +223,10 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
           key={view}
           role="region"
           aria-label={current.label}
-          className="panels relative mt-auto flex flex-col gap-3 px-3 pt-[15svh] pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pt-0 lg:pb-8"
+          className="panels pointer-events-none relative mt-auto flex flex-col gap-3 px-3 pt-[15svh] pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pt-0 lg:pb-8"
         >
-          <div className="min-w-0 empty:hidden">{current.body.left}</div>
-          <div className="min-w-0 lg:ml-auto lg:w-80">{current.body.right}</div>
+          <div className="pointer-events-auto min-w-0 empty:hidden">{current.body.left}</div>
+          <div className={cx("pointer-events-auto min-w-0 lg:ml-auto", view === "garage" ? "lg:w-92" : "lg:w-80")}>{current.body.right}</div>
         </div>
       </div>
       )}

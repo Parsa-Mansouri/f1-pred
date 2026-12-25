@@ -17,6 +17,8 @@ const MESSAGES: Record<string, string> = {
   nothing_to_rule: "There's no pick here for you to judge.",
   double_locked: "Your double-points weekend can't be moved now.",
   duplicate_position: "Two drivers can't share a finishing position.",
+  invalid_car: "That design couldn't be saved. Undo your last change and try again.",
+  missing_image: "One of the images is missing. Remove it, add it again, then save.",
   unknown_driver: "That driver isn't in the database yet.",
 };
 
