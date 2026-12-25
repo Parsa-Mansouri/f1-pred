@@ -112,8 +112,8 @@ async function setUp() {
     if (preset.name) console.log(`${preset.name}, ${preset.email}`);
     const name = preset.name ?? await ask("Name shown on the site", { valid: (v) => v.length <= 40, hint: "Use 40 characters or fewer." });
     const email = preset.email ?? await ask("Email to sign in with", { valid: (v) => /^\S+@\S+\.\S+$/.test(v) });
-    const password = await ask("Password (hidden, at least 10 characters)", {
-      secret: true, valid: (v) => v.length >= 10, hint: "Use at least 10 characters.",
+    const password = await ask("Password (hidden, at least 8 characters)", {
+      secret: true, valid: (v) => v.length >= 8, hint: "Use at least 8 characters.",
     });
     const { data, error: failed } = await supabase.auth.admin.createUser({ email, password, email_confirm: true });
     if (failed) throw new Error(`Couldn't create the account: ${failed.message}`);
