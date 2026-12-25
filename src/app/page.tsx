@@ -61,12 +61,12 @@ export default async function Home() {
           note: rows.length ? `${rows.filter((r) => r.locked[0]).length} of ${rows.length} locked in` : "Nothing open",
           left: lock && (
             <Panel>
-              <p className="text-tarmac-soft">{what} {together.length === 1 ? "locks" : "lock"} in</p>
-              <LockCountdown key={lock.state.deadlineAt} target={lock.state.deadlineAt} serverNow={season.serverNow} label={`${what} lock`} className="big mt-1 text-5xl lg:text-7xl" />
+              <p className="text-sm text-tarmac-soft">{what} {together.length === 1 ? "locks" : "lock"} in</p>
+              <LockCountdown key={lock.state.deadlineAt} target={lock.state.deadlineAt} serverNow={season.serverNow} label={`${what} lock`} className="big mt-1 text-4xl lg:text-[2.75rem]" />
             </Panel>
           ),
           right: (
-            <Panel className="flex flex-col gap-4 lg:gap-5">
+            <Panel className="flex flex-col gap-3.5">
               {rows.length > 0 && <PickList rows={rows} players={[me, them]} />}
               {action && <Go href={action.href}>{action.label}</Go>}
               {weekend && action?.href !== `/weekend/${weekend.round}` && <Link href={`/weekend/${weekend.round}`} className={cx(QUIET, "self-center")}>See the whole weekend</Link>}
@@ -78,14 +78,14 @@ export default async function Home() {
           detail: `${season.weekends.filter(isFinished).length} of ${season.weekends.length} weekends finished`,
           note: standing,
           left: (
-            <Panel className="lg:min-w-88">
-              <p className="text-tarmac-soft">{gap === 0 ? "Nobody leads" : `${gap > 0 ? left.name : right.name} leads by`}</p>
-              <p className="big mt-1 mb-4 text-5xl lg:mb-5 lg:text-7xl">{gap === 0 ? "Level" : Math.abs(gap)}</p>
+            <Panel className="lg:min-w-60">
+              <p className="text-sm text-tarmac-soft">{gap === 0 ? "Nobody leads" : `${gap > 0 ? left.name : right.name} leads by`}</p>
+              <p className="big mt-1 mb-3 text-4xl lg:text-[2.75rem]">{gap === 0 ? "Level" : Math.abs(gap)}</p>
               <Standings rows={[{ player: left, points: totals.left }, { player: right, points: totals.right }]} />
             </Panel>
           ),
           right: (
-            <Panel className="flex flex-col gap-4">
+            <Panel className="flex flex-col gap-3">
               <SeasonLines points={points} rounds={season.weekends.length} names={[left.name, right.name]} />
               <ol aria-label="Weekends" className="grid grid-cols-8 gap-1 lg:grid-cols-12">
                 {[...season.weekends].sort((a, b) => a.round - b.round).map((w) => {
@@ -98,8 +98,8 @@ export default async function Home() {
                         href={`/weekend/${w.round}`}
                         aria-label={`Round ${w.round}, ${w.name}${calledOff(w) ? ", cancelled" : won ? `, ${won}` : ""}`}
                         className={cx(
-                          "tabular grid h-11 place-items-center rounded-xl text-base font-medium transition-transform duration-100 active:scale-95 lg:h-10",
-                          !score ? (w.id === weekend?.id ? "bg-tarmac text-white" : "bg-pit/60 hover:bg-pit") : d === 0 ? "bg-pit-deep" : d > 0 ? "bg-parsa text-white" : "bg-amir text-tarmac",
+                          "tabular grid h-11 place-items-center rounded-lg text-sm font-medium transition-transform duration-100 active:scale-95 lg:h-7 lg:rounded-md lg:text-xs",
+                          !score ? (w.id === weekend?.id ? "bg-white text-[#141a21]" : "bg-white/10 hover:bg-white/20") : d === 0 ? "bg-white/35" : d > 0 ? "bg-parsa text-[#10151b]" : "bg-amir text-[#10151b]",
                         )}
                       >
                         {w.round}
@@ -108,7 +108,7 @@ export default async function Home() {
                   );
                 })}
               </ol>
-              <Link href="/season" className={cx(QUIET, "self-start")}>Full standings</Link>
+              <Link href="/season" className={cx(QUIET, "self-start text-sm")}>Full standings</Link>
             </Panel>
           ),
         }}
@@ -117,8 +117,8 @@ export default async function Home() {
           detail: `Round ${finished.round}, ${finished.location}`,
           note: finished.name,
           left: (
-            <Panel className="lg:min-w-88">
-              <p className="text-tarmac-soft">{finishedScore.provisional ? "Points so far" : "Points"}</p>
+            <Panel className="lg:min-w-60">
+              <p className="text-sm text-tarmac-soft">{finishedScore.provisional ? "Points so far" : "Points"}</p>
               <div className="mt-3"><Standings rows={[left, right].map((player) => ({ player, points: finishedScore.players[player.id].total }))} /></div>
             </Panel>
           ),

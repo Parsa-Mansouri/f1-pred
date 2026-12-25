@@ -8,7 +8,7 @@ import type { Player, Slot } from "@/lib/types";
 export const FILL: Record<Slot, string> = { 1: "bg-parsa", 2: "bg-amir" };
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-3xl bg-white/95 p-5 shadow-[2px_4px_12px_rgb(0_0_0/0.08)] lg:p-7", className)}>{children}</div>;
+  return <div className={cx("rounded-2xl bg-[#10151b]/72 p-4 lg:p-5", className)}>{children}</div>;
 }
 
 /** The one main button of a view. */
@@ -16,7 +16,7 @@ export function Go({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className="flex min-h-13 items-center justify-center rounded-full bg-tarmac px-4 text-center font-medium lg:text-lg text-white transition-[transform,background-color] duration-150 hover:bg-[#2a333d] active:scale-[0.98]"
+      className="flex min-h-11 items-center justify-center rounded-full bg-white px-4 text-center text-[0.95rem] font-medium text-[#141a21] transition-[transform,background-color] duration-150 hover:bg-pit-deep active:scale-[0.98]"
     >
       {children}
     </Link>
@@ -26,10 +26,10 @@ export function Go({ href, children }: { href: string; children: ReactNode }) {
 /** Two players and their points, leader first. */
 export function Standings({ rows }: { rows: { player: Player; points: number }[] }) {
   return (
-    <ol className="flex flex-col gap-2">
+    <ol className="flex flex-col gap-1.5">
       {[...rows].sort((a, b) => b.points - a.points).map(({ player, points }) => (
-        <li key={player.id} className="flex items-center gap-3 text-lg lg:text-xl">
-          <span aria-hidden className={cx("size-2.5 rounded-full", FILL[player.slot])} />
+        <li key={player.id} className="flex items-center gap-2.5">
+          <span aria-hidden className={cx("size-2 rounded-full", FILL[player.slot])} />
           <span className="min-w-0 flex-1 truncate">{player.name}</span>
           <span className="tabular font-semibold">{points}</span>
         </li>
@@ -46,19 +46,19 @@ export function PickList({ rows, players }: { rows: PickRow[]; players: Player[]
     <>
       <table className="w-full max-lg:hidden">
         <thead>
-          <tr className="text-base text-tarmac-soft">
-            <th className="pb-2 text-left font-normal">Locked in</th>
-            {players.map((p, i) => <th key={p.id} className="w-16 pb-2 text-center font-normal">{i === 0 ? "You" : p.name}</th>)}
+          <tr className="text-sm text-tarmac-soft">
+            <th className="pb-1.5 text-left font-normal">Locked in</th>
+            {players.map((p, i) => <th key={p.id} className="w-13 pb-1.5 text-center font-normal">{i === 0 ? "You" : p.name}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.key} className="h-9">
-              <th scope="row" className="text-left font-medium">{row.label}</th>
+            <tr key={row.key} className="h-7">
+              <th scope="row" className="text-left font-normal">{row.label}</th>
               {row.locked.map((locked, i) => (
                 <td key={players[i].id}>
-                  <span className={cx("mx-auto grid size-5.5 place-items-center rounded-full", locked ? FILL[players[i].slot] : "shadow-[inset_0_0_0_1.5px_var(--color-pit-deep)]")}>
-                    {locked && <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 fill-none stroke-white stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"><path d="m4 8.4 2.7 2.7L12 5.4" /></svg>}
+                  <span className={cx("mx-auto grid size-4.5 place-items-center rounded-full", locked ? FILL[players[i].slot] : "shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.4)]")}>
+                    {locked && <svg aria-hidden viewBox="0 0 16 16" className="size-3 fill-none stroke-[#10151b] stroke-[2.6] [stroke-linecap:round] [stroke-linejoin:round]"><path d="m4 8.4 2.7 2.7L12 5.4" /></svg>}
                     <span className="sr-only">{locked ? "Locked" : "Still open"}</span>
                   </span>
                 </td>
@@ -67,7 +67,7 @@ export function PickList({ rows, players }: { rows: PickRow[]; players: Player[]
           ))}
         </tbody>
       </table>
-      <dl className="flex justify-between gap-4 lg:hidden">
+      <dl className="flex justify-between gap-4 text-[0.95rem] lg:hidden">
         {players.map((p, i) => (
           <div key={p.id} className="flex items-center gap-2">
             <dt className="flex items-center gap-2"><span aria-hidden className={cx("size-2.5 rounded-full", FILL[p.slot])} />{i === 0 ? "You" : p.name}</dt>

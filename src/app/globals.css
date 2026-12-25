@@ -177,3 +177,11 @@
   .full-menu, .full-menu[data-open="true"] { clip-path: none; transition: none; }
   .full-menu-map, .full-menu-item, .full-menu[data-open="true"] .full-menu-map, .full-menu[data-open="true"] .full-menu-item { transition: none; }
 }
+
+/* Laid over the 3D scene: light text, and player colours soft enough not to shout on dark. */
+.over {
+  --color-tarmac: #fff;
+  --color-tarmac-soft: #c3ccd4;
+  --color-parsa: #5fc29f;
+  --color-amir: #f08a5d;
+}

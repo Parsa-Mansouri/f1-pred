@@ -82,9 +82,9 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
     left: null,
     right: (
       <Panel>
-        <p className="text-xl font-semibold lg:text-2xl">{PAINTS[colour].name}</p>
-        <p className="mt-1 text-base text-tarmac-soft">Your own paint, number and images come next.</p>
-        <div role="group" aria-label="Car colour" className="mt-4 -ml-1.5 flex gap-1 lg:gap-2">
+        <p className="text-lg font-semibold">{PAINTS[colour].name}</p>
+        <p className="mt-0.5 text-sm text-tarmac-soft">Your own paint, number and images come next.</p>
+        <div role="group" aria-label="Car colour" className="mt-3 -ml-1.5 flex gap-1.5">
           {PAINTS.map(({ name, paint: p }, i) => (
             <button
               key={name}
@@ -92,10 +92,10 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
               aria-label={name}
               aria-pressed={colour === i}
               onClick={() => { setColour(i); setPaint({ ...p, number }); }}
-              className="group grid size-13 place-items-center rounded-full lg:size-14"
+              className="group grid size-11 place-items-center rounded-full"
             >
               <span
-                className="size-10 rounded-full shadow-[inset_0_0_0_1px_rgb(20_26_33/0.12)] outline-2 outline-offset-3 outline-transparent transition-[transform,outline-color] duration-150 group-active:scale-92 group-aria-pressed:outline-tarmac lg:size-11"
+                className="size-8 rounded-full shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3)] outline-2 outline-offset-3 outline-transparent transition-[transform,outline-color] duration-150 group-active:scale-92 group-aria-pressed:outline-white"
                 style={{ background: `linear-gradient(115deg, ${p.main} 64%, ${p.second} 64%)` }}
               />
             </button>
@@ -129,14 +129,14 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
   }
 
   return (
-    <div className="look relative flex min-h-svh flex-col lg:h-svh lg:overflow-hidden">
+    <div className="look over relative flex min-h-svh flex-col lg:h-svh lg:overflow-hidden">
       <Scene view={view} paint={paint} onMove={onMove} onStart={onStart} inset={inset} paused={paused || menu} label="Your car lapping the Portimão circuit" />
       {/* Just enough shade behind the title to read it against the sky. */}
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-80 bg-linear-to-b from-tarmac/60 to-transparent" />
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-linear-to-b from-[#10151b]/65 to-transparent" />
 
-      <nav aria-label="Main" className="relative z-30 max-lg:sticky max-lg:top-0 max-lg:p-3 lg:px-8 lg:pt-6">
-        <div className="relative z-10 flex h-14 items-center justify-between rounded-full bg-white/95 pr-1.5 pl-6 shadow-[2px_4px_12px_rgb(0_0_0/0.08)] lg:h-16 lg:pr-8 lg:pl-8">
-          <p className="text-xl font-bold tracking-tight lg:w-60">P22</p>
+      <nav aria-label="Main" className="relative z-30 max-lg:sticky max-lg:top-0 max-lg:px-3 max-lg:pt-2 lg:px-8 lg:pt-4">
+        <div className="relative z-10 flex h-14 items-center justify-between pl-3 lg:h-11 lg:pl-0">
+          <p className="text-lg font-bold tracking-tight text-white lg:w-60">P22</p>
           <div onKeyDown={onKeyDown} className="flex gap-1 max-lg:hidden">
             {items.map((item) => (
               <button
@@ -145,13 +145,13 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
                 data-item
                 aria-current={item.view === view ? "true" : undefined}
                 onClick={() => choose(item.view)}
-                className="h-11 rounded-full px-6 text-lg font-medium text-tarmac-soft transition-colors duration-150 hover:text-tarmac aria-[current]:bg-pit aria-[current]:text-tarmac"
+                className="h-11 rounded-full px-4 font-medium text-white/80 transition-colors duration-150 hover:text-white aria-[current]:bg-white/16 aria-[current]:text-white"
               >
                 {item.label}
               </button>
             ))}
           </div>
-          <div className="flex w-60 justify-end gap-6 text-base text-tarmac-soft max-lg:hidden">{foot}</div>
+          <div className="flex w-60 justify-end gap-5 text-sm text-white/80 max-lg:hidden">{foot}</div>
           <button
             ref={toggle}
             type="button"
@@ -159,7 +159,7 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
             aria-expanded={menu}
             aria-controls="main-menu"
             onClick={() => setMenu(!menu)}
-            className="group grid size-11 place-items-center rounded-full bg-pit transition-transform duration-100 active:scale-94 lg:hidden"
+            className="group grid size-11 place-items-center rounded-full bg-[#10151b]/60 transition-transform duration-100 active:scale-94 lg:hidden"
           >
             <span aria-hidden className="relative block h-2 w-4.5 *:absolute *:left-0 *:h-0.5 *:w-4.5 *:rounded-full *:bg-tarmac *:transition-transform *:duration-300">
               <span className="top-0 group-aria-expanded:translate-y-[3px] group-aria-expanded:rotate-45" />
@@ -168,8 +168,8 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
           </button>
         </div>
 
-        <div id="main-menu" inert={!menu} data-open={menu} className="full-menu fixed inset-0 flex flex-col justify-end bg-white px-7 pt-20 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:hidden">
-          <Circuit track={track} dot={(el) => { dots.current[0] = el; }} className="full-menu-map pointer-events-none absolute top-23 right-5 h-20 w-17 text-pit-deep" />
+        <div id="main-menu" inert={!menu} data-open={menu} className="full-menu fixed inset-0 flex flex-col justify-end bg-[#10151b] px-6 pt-20 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:hidden">
+          <Circuit track={track} dot={(el) => { dots.current[0] = el; }} className="full-menu-map pointer-events-none absolute top-19 right-5 h-20 w-17 text-white/60" />
           <ul onKeyDown={onKeyDown} className="relative">
             {items.map((item, i) => (
               <li key={item.view} className="full-menu-item" style={{ "--i": i } as CSSProperties}>
@@ -180,11 +180,11 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
                   onClick={() => choose(item.view)}
                   className="group flex w-full flex-col py-[1.7svh] text-left transition-opacity duration-150 active:opacity-50"
                 >
-                  <span className="big flex items-center gap-3 text-[clamp(2.2rem,11vw,3.6rem)]">
+                  <span className="big flex items-center gap-3 text-[clamp(1.9rem,9vw,3rem)]">
                     {item.label}
                     <span aria-hidden className="hidden size-2.5 rounded-full bg-amir group-aria-[current]:block" />
                   </span>
-                  <span className="mt-1 text-lg text-tarmac-soft">{item.body.note}</span>
+                  <span className="mt-0.5 text-tarmac-soft">{item.body.note}</span>
                 </button>
               </li>
             ))}
@@ -194,20 +194,20 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
       </nav>
 
       <div inert={menu} className="contents">
-        <header className="relative px-6 pt-2 pr-28 text-white lg:px-10 lg:pt-8">
-          <h1 className="big text-[2rem] text-balance lg:text-[clamp(2.4rem,2.8vw,4.2rem)]">{current.body.title}</h1>
-          <p className="mt-1.5 lg:mt-3 lg:text-xl">{current.body.detail}</p>
+        <header className="relative px-6 pt-1 pr-28 text-white lg:px-8 lg:pt-5">
+          <h1 className="big text-[1.6rem] text-balance lg:text-[clamp(1.75rem,1.75vw,2.6rem)]">{current.body.title}</h1>
+          <p className="mt-1 text-[0.95rem] text-white/85 lg:mt-1.5 lg:text-base">{current.body.detail}</p>
         </header>
 
-        <div className="absolute top-23 right-5 z-10 flex flex-col items-end gap-3 text-white lg:top-32 lg:right-12 lg:gap-5">
+        <div className="absolute top-19 right-5 z-10 flex flex-col items-end gap-3 text-white lg:top-21 lg:right-9 lg:gap-4">
           {/* The dot is the car, right now. */}
-          <Circuit track={track} dot={(el) => { dots.current[1] = el; }} className="h-20 w-17 lg:h-44 lg:w-32" />
+          <Circuit track={track} dot={(el) => { dots.current[1] = el; }} className="h-20 w-17 lg:h-28 lg:w-22" />
           {started && (
             <button
               type="button"
               onClick={() => setPaused(!paused)}
               aria-label={paused ? "Play the lap" : "Pause the lap"}
-              className="grid size-11 place-items-center rounded-full bg-white/95 text-tarmac transition-transform duration-100 active:scale-94"
+              className="grid size-11 place-items-center rounded-full bg-[#10151b]/60 text-white transition-transform duration-100 active:scale-94"
             >
               <svg aria-hidden viewBox="0 0 16 16" className="size-4 fill-current">
                 {paused ? <path d="M5 3v10l8-5z" /> : <path d="M4.5 3h2.2v10H4.5zM9.3 3h2.2v10H9.3z" />}
@@ -220,10 +220,10 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
           key={view}
           role="region"
           aria-label={current.label}
-          className="panels relative mt-auto flex flex-col gap-3 px-3 pt-[15svh] pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pt-0 lg:pb-8 lg:text-lg"
+          className="panels relative mt-auto flex flex-col gap-3 px-3 pt-[15svh] pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pt-0 lg:pb-8"
         >
           <div className="min-w-0 empty:hidden">{current.body.left}</div>
-          <div className="min-w-0 lg:w-[clamp(24rem,25vw,32rem)]">{current.body.right}</div>
+          <div className="min-w-0 lg:ml-auto lg:w-80">{current.body.right}</div>
         </div>
       </div>
     </div>
