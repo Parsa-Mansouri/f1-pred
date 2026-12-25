@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Duel, EDGE, GAP } from "./duel";
+import { Duel, edgeOf, GAP } from "./duel";
 import { LOCATIONS, placeFor, setOff } from "./places";
 import { Track } from "./track";
 
@@ -9,7 +9,7 @@ const turn = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - 
 
 /** The old way of placing a car, kept to show that this test catches the shaking. */
 function old(track: Track, s: number) {
-  const line = (at: number) => Math.min(EDGE, Math.max(-EDGE, track.line(at)));
+  const EDGE = edgeOf(track), line = (at: number) => Math.min(EDGE, Math.max(-EDGE, track.line(at)));
   const a = track.at(s, line(s)), b = track.at(s + 1.5, line(s + 1.5));
   return Math.atan2(b.z - a.z, b.x - a.x);
 }
@@ -48,6 +48,6 @@ describe("duel", () => {
     expect(Math.max(...noses.map(shakes))).toBeLessThan(shakes(before) / 2);
     expect(closest).toBeGreaterThan(2.2);
     expect(closest).toBeLessThan(GAP * 3);
-    expect(widest).toBeLessThan(EDGE + 0.3);
+    expect(widest).toBeLessThan(edgeOf(track) + 0.3);
   });
 });

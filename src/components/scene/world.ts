@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { CarDesign, Face } from "@/lib/cars/design";
 import { buildCar, loadCar, WHEEL } from "./car";
 import { Duel, type Seat } from "./duel";
+import { lookout } from "./lookout";
 import { setOff, type Place } from "./places";
 import { buildGarage, buildScenery, buildSky, LIGHTS } from "./scenery";
 import { thickAir } from "./surfaces";
@@ -17,6 +18,8 @@ export interface World {
   setRival(design: CarDesign): void;
   /** Garage only: walk around the car by hand, in radians, and up towards the roof. */
   turn(around: number, up: number): void;
+  /** Garage only: the helmet on its own, big, in place of the car. */
+  setHelmet(alone: boolean): void;
   /** Garage only: go to where one face can be seen. */
   face(face: Face): void;
   /** Garage only: the bodywork under a point of the page, and the image on it. */
@@ -92,10 +95,11 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
   const studioLight = prefilter.fromScene(studio, 0.02).texture;
   prefilter.dispose();
 
-  const sun = new THREE.DirectionalLight(light.sunColour, light.sunPower);
+  // Wide enough for the trees and stands beside the road to throw shadows over it.
+  const reach = small ? 26 : 38, sun = new THREE.DirectionalLight(light.sunColour, light.sunPower);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(small ? 1024 : 1536);
-  Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 240 });
+  sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 240 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
@@ -104,6 +108,13 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
   const car = buildCar(parts, design, small ? 2048 : 3072, () => { if (still) draw(0); });
   const other = buildCar(parts, rival, small ? 512 : 1024, () => { if (still) draw(0); });
   scene.add(car.group, other.group);
+  const bust = new THREE.Mesh(car.helmet.geometry, car.helmet.material), stand = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.26, 48), new THREE.MeshStandardMaterial({ color: "#14181d", roughness: 0.35, metalness: 0.4 }));
+  bust.scale.setScalar(1.05);
+  bust.position.set(0, GARAGE_Y + 1.08, 0);
+  stand.position.set(-0.05, GARAGE_Y + 0.13, 0);
+  bust.castShadow = stand.castShadow = stand.receiveShadow = true;
+  bust.visible = stand.visible = false;
+  scene.add(bust, stand);
 
   // Driving
   let s = setOff(scenery.startAt, data.length), still = paused, now: View = view;
@@ -150,8 +161,9 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
 
   // Cameras
   const eye = new THREE.Vector3(), look = new THREE.Vector3(), aim = new THREE.Vector3(), spotAt = new THREE.Vector3(), p = new THREE.Vector3();
-  let shot = 0, shotTime = 0, fresh = true, inset: Inset = { left: 0, bottom: 0 }, open = 1, spotS = 0, fov = 35, orbit = 0, angle = 0.75, wantAngle = 0.75, tilt = 0, wantTilt = 0, byHand = false;
-  const shots = ["trackside", "chase", "trackside", "side", "trackside", "nose"] as const;
+  let shot = 0, shotTime = 0, fresh = true, inset: Inset = { left: 0, bottom: 0 }, open = 1, alone = false, spotS = 0, flank = 1, fov = 35, orbit = 0, angle = 0.75, wantAngle = 0.75, tilt = 0, wantTilt = 0, byHand = false;
+  // Between close walls there is no room to film from the side.
+  const shots = (["trackside", "chase", "trackside", place.runoff < 4 ? "nose" : "side", "trackside", place.runoff < 4 ? "chase" : "nose"] as const);
   const ahead = (d: number) => ((d % data.length) + data.length * 1.5) % data.length - data.length / 2;
 
   function nextShot(first = false) {
@@ -159,13 +171,9 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
     shotTime = 0;
     fresh = true;
     if (shots[shot] === "trackside") {
-      // Beside the next corner if one is near, on its outside, where the car comes towards the lens.
-      let best = 170, most = 0;
-      for (let d = 110; d < 260; d += 8) { const b = Math.abs(track.at(s + d).bend); if (b > most) { most = b; best = d; } }
-      if (first) best = 80;
-      spotS = s + best;
-      const at = track.at(spotS), side = at.bend > 0 ? -1 : 1, q = track.at(spotS, track.clear(Math.round(spotS / track.step), side * (place.ground === "city" ? 9.6 : 11.5)));
-      spotAt.set(q.x, q.y + (shot === 2 ? 4.2 : 1.35), q.z);
+      const found = lookout(track, place, s, first ? 60 : 100, first ? 130 : 260, shot === 2 ? 4.2 : 1.35);
+      // Nowhere sees the car all the way in: follow it instead.
+      if (found) { spotS = found.s; spotAt.set(...found.eye); } else shot = shots.indexOf("chase");
     }
     if (!first) onCut();
   }
@@ -178,12 +186,13 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
     if (now === "garage") {
       if (!byHand) { orbit += dt * 0.12; wantAngle = 0.75 + Math.sin(orbit) * 0.55; }
       // How much wider the view must be for the whole car to fit beside or above the panel.
-      const room = Math.max(1, 1.6 / (camera.aspect * (1 - Math.abs(inset.left) / canvas.clientWidth)));
+      const room = Math.max(1, (inset.left ? 1.6 : 1.3) / (camera.aspect * (1 - Math.abs(inset.left) / canvas.clientWidth)));
       const ease = still || fresh ? 1 : 1 - Math.exp(-dt * 9), far = (1 - tilt * 0.35) * Math.max(1, room / 1.8);
       angle += (wantAngle - angle) * ease;
       tilt += (wantTilt - tilt) * ease;
       eye.set(Math.cos(angle) * 7.6 * far, GARAGE_Y + 1.35 + tilt * 2.9, Math.sin(angle) * 6.2 * far);
       look.set(0, GARAGE_Y + 0.5, 0);
+      if (alone) { eye.set(Math.cos(angle) * 5.6, GARAGE_Y + 1.5 + tilt * 3.4, Math.sin(angle) * 5.6); look.y = GARAGE_Y + 0.95; }
       fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(20)) * Math.min(1.8, room)));
     } else if (now === "last") {
       p.copy(here).addScaledVector(forward, -7.4 * wide()).addScaledVector(up, 1.75);
@@ -204,7 +213,11 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
       } else {
         const [back, high, across, ahd, to] = { chase: [-9.5, 3, 1.4, 12, 7], side: [1.2, 0.95, 5.4, 0.1, 5], nose: [7.4, 0.95, -1.9, -0.6, 5] }[kind];
         const w = kind === "chase" ? wide() : whole();
-        p.copy(here).addScaledVector(forward, back * w).addScaledVector(up, high).addScaledVector(right, across * w);
+        // Beside the car, but never through the wall: from the other side if that has more road.
+        const reach = track.road + place.runoff - 0.7, x = duel.mine.x;
+        if (fresh) flank = Math.sign(across) * x + Math.abs(across) * w > reach && Math.sign(across) * x > 0 ? -1 : 1;
+        const aside = THREE.MathUtils.clamp(across * w * flank, -reach - x, reach - x);
+        p.copy(here).addScaledVector(forward, back * w).addScaledVector(up, high).addScaledVector(right, aside);
         eye.lerp(p, fresh ? 1 : 1 - Math.exp(-dt * 26));
         look.copy(here).addScaledVector(forward, ahd).addScaledVector(up, 0.45);
         fov = kind === "chase" ? 42 : 44;
@@ -229,16 +242,23 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
     const inside = now === "garage";
     scenery.group.visible = sky.visible = !inside;
     garage.visible = inside;
+    bust.visible = stand.visible = inside && alone;
+    car.group.visible = !bust.visible;
     scene.environment = inside ? studioLight : skyLight;
     scene.environmentIntensity = inside ? 1.05 : light.fill;
     scene.fog = inside ? null : haze;
     haze.near = 500;
     haze.far = 4200;
     sun.intensity = inside ? 1.7 : light.sunPower;
+    // In the garage only the car throws a shadow, so all the detail goes there.
+    const wide = inside ? 3.6 : reach;
+    Object.assign(sun.shadow.camera, { left: -wide, right: wide, top: wide, bottom: -wide });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.normalBias = inside ? 0.02 : 0.04;
   }
 
   // Sixty pictures a second at most, also on faster screens: steady beats fast, and it halves the work.
-  let frame = 0, last = 0, slow = 0, counted = -60, ready = false;
+  let frame = 0, last = 0, slow = 0, work = 0, counted = -60, ready = false;
   const gl = renderer.getContext() as WebGL2RenderingContext, clock = gl.getExtension("EXT_disjoint_timer_query_webgl2");
   let asked: WebGLQuery | null = null, chip: number[] = [];
   /** Draws, and now and then asks the graphics chip how long that took. The answer comes a few frames later. */
@@ -271,21 +291,24 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
       if (++counted > 0) slow += gap;
       if (counted === 40) {
         const average = slow / 40, q = level(), busy = chip.sort((a, b) => a - b)[chip.length >> 1];
-        // Fewer pixels only help when pixels are the problem. If the last cut changed nothing, undo it and stop.
+        // Fewer pixels only help when pixels are the problem, and not when the chip was waiting anyway. If the last cut changed nothing, undo it and stop.
         if (q.before && average > q.before * 0.93) { q.pixels /= 0.72; q.before = 0; q.settled = true; size(); }
-        else if (!q.settled && average > 19 && q.pixels > 420_000) { q.before = average; q.pixels *= 0.72; q.capped = true; size(); }
+        else if (!q.settled && average > 19 && !(busy < 9) && q.pixels > 420_000) { q.before = average; q.pixels *= 0.72; q.capped = true; size(); }
         else {
           q.before = 0;
           if (!q.capped && average < 16 && chip.length > 3 && busy < 7) { q.pixels = Math.min(5_000_000, q.pixels * Math.min(1.3, 8 / busy)); size(); }
         }
-        canvas.dataset.quality = `${Math.round(q.pixels / 1000)}k pixels, ${average.toFixed(1)}ms, chip ${busy?.toFixed(1)}ms`;
+        canvas.dataset.quality = `${Math.round(q.pixels / 1000)}k pixels, ${average.toFixed(1)}ms, chip ${busy?.toFixed(1)}ms, page ${(work / 40).toFixed(1)}ms, ${renderer.info.render.calls} draws, ${Math.round(renderer.info.render.triangles / 1000)}k triangles`;
+        work = 0;
         slow = 0;
         chip = [];
         counted = -5;
       }
     }
     last = time;
+    const began = performance.now();
     draw(dt);
+    work += performance.now() - began;
   }
   function size() {
     const { clientWidth: w, clientHeight: h } = canvas.parentElement!;
@@ -310,7 +333,7 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
       if (next === now) return;
       onCut();
       now = next;
-      slow = 0;
+      slow = work = 0;
       chip = [];
       counted = -20;
       size();
@@ -327,6 +350,13 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
       wantAngle += around;
       wantTilt = THREE.MathUtils.clamp(wantTilt + up, 0, 1);
       if (still) draw(0);
+    },
+    setHelmet(next) {
+      if (next === alone) return;
+      alone = next;
+      onCut();
+      fresh = true;
+      dress();
     },
     face(face) {
       byHand = true;

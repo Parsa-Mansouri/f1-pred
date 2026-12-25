@@ -1,6 +1,6 @@
 /** Paints a design onto the bodywork. The paint is projected from both sides and from above, so any car model can wear it. */
 import * as THREE from "three";
-import { INK, numberColour, sideShapes, topShapes, type CarDesign, type CarImage, type Face } from "@/lib/cars/design";
+import { INK, inkOf, numberColour, sideShapes, teamPaint, topShapes, type CarDesign, type CarImage, type Face } from "@/lib/cars/design";
 
 // The picture holds three strips: right side, left side, top. Metres, matching the car.
 const X0 = -2.95, LONG = 5.9, HIGH = 1.25, WIDE = 2;
@@ -12,7 +12,7 @@ export const imageUrl = (id: string) => `/api/car-image/${id}`;
 export interface Livery {
   draw(design: CarDesign, selected: number | null): void;
   /** Projects the painted picture onto the material. The mesh must be in car space already.
-      `carbon` is shader code for `bool bareCarbon(vec3 p, vec3 n)`: the parts left unpainted. */
+      `carbon` is shader code for `bool bareCarbon(vec3 p, vec3 n)`, the parts left unpainted, and `bool isHalo(vec3 p)`. */
   apply(material: THREE.MeshPhysicalMaterial, carbon: string): void;
   /** The topmost image under a spot. */
   imageAt(design: CarDesign, face: Face, x: number, y: number): number | null;
@@ -24,7 +24,7 @@ export function createLivery(pixels: number, onChange: () => void): Livery {
   canvas.width = pixels;
   canvas.height = Math.round(TALL * scale);
   const pen = canvas.getContext("2d")!;
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = new THREE.CanvasTexture(canvas), halo = { value: new THREE.Color() };
   Object.assign(texture, { colorSpace: THREE.SRGBColorSpace, flipY: false, anisotropy: 16 });
 
   const pictures = new Map<string, HTMLImageElement>();
@@ -58,7 +58,7 @@ export function createLivery(pixels: number, onChange: () => void): Livery {
   }
 
   function drawNumber(design: CarDesign, face: Face, x: number, y: number, size: number, turn = 0) {
-    const [px, py] = spot(face, x, y), colour = numberColour(design, face === "top" ? "top" : "side", x, y), h = size * scale;
+    const [px, py] = spot(face, x, y), colour = numberColour(design, face === "right" ? "side" : face, x, y), h = size * scale;
     pen.save();
     pen.translate(px, py);
     pen.rotate(turn);
@@ -92,6 +92,7 @@ export function createLivery(pixels: number, onChange: () => void): Livery {
 
   function draw(design: CarDesign, selected: number | null) {
     last = [design, selected];
+    halo.value.set(inkOf(design, teamPaint(design.pattern)?.halo ?? "#101215"));
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.fillStyle = design.main;
     pen.fillRect(0, 0, canvas.width, canvas.height);
@@ -104,14 +105,14 @@ export function createLivery(pixels: number, onChange: () => void): Livery {
           pen.fillStyle = fade;
           pen.fillRect(0, 0, canvas.width, canvas.height);
         }
-        for (const { tone, points } of face === "top" ? topShapes(design.pattern) : sideShapes(design.pattern)) {
-          pen.fillStyle = design[tone];
+        for (const { tone, points } of face === "top" ? topShapes(design.pattern) : sideShapes(design.pattern, face === "left")) {
+          pen.fillStyle = inkOf(design, tone);
           pen.beginPath();
           for (const [x, y] of points) pen.lineTo(...spot(face, x, y));
           pen.fill();
         }
         if (face === "top") drawNumber(design, face, 1.5, 0, 0.21, -Math.PI / 2);
-        else { drawNumber(design, face, -0.95, 0.56, 0.24); drawNumber(design, face, -2.24, 0.74, 0.2); }
+        else { drawNumber(design, face, ...(teamPaint(design.pattern)?.number ?? [-0.95, 0.56, 0.24] as const)); drawNumber(design, face, -2.24, 0.74, 0.2); }
       });
     }
     design.images.forEach((image, i) => {
@@ -141,12 +142,13 @@ export function createLivery(pixels: number, onChange: () => void): Livery {
       material.onBeforeCompile = (shader, renderer) => {
         before.call(material, shader, renderer);
         shader.uniforms.livery = { value: texture };
+        shader.uniforms.halo = halo;
         shader.vertexShader = shader.vertexShader
           .replace("#include <common>", "#include <common>\nvarying vec3 vBodyAt; varying vec3 vBodyUp;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBodyAt = position; vBodyUp = normal;");
         const n = (v: number) => v.toFixed(5);
         shader.fragmentShader = shader.fragmentShader
-          .replace("#include <common>", `#include <common>\nuniform sampler2D livery; varying vec3 vBodyAt; varying vec3 vBodyUp;${carbon}`)
+          .replace("#include <common>", `#include <common>\nuniform sampler2D livery; uniform vec3 halo; varying vec3 vBodyAt; varying vec3 vBodyUp;${carbon}`)
           .replace("#include <map_fragment>", `
             float bodyU = (vBodyAt.x - ${n(X0)}) / ${n(LONG)}, bodyV = clamp(${n(HIGH)} - vBodyAt.y, .004, ${n(HIGH - 0.004)});
             vec3 seenRight = texture2D(livery, vec2(bodyU, bodyV / ${n(TALL)})).rgb;
@@ -158,7 +160,7 @@ export function createLivery(pixels: number, onChange: () => void): Livery {
             if (vBodyAt.x > 2.05) { if (abs(vBodyAt.z) > .16) fromTop = 1.; } else if (vBodyAt.y < .3) fromTop = 0.;
             diffuseColor.rgb *= mix(bodyN.z > 0. ? seenRight : seenLeft, seenTop, fromTop);
             float bare = bareCarbon(vBodyAt, bodyN) ? 1. : 0.;
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .014, .017), bare);`)
+            diffuseColor.rgb = isHalo(vBodyAt) ? halo : mix(diffuseColor.rgb, vec3(.012, .014, .017), bare);`)
           .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .5, bare);")
           .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - bare;")
           .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1. - bare * .75;\n#endif");

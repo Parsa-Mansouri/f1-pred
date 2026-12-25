@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrast, defaultCar, NUMBER_STYLES, numberColour, P22_LOOKS, parseCar, PATTERNS, TEAM_LOOKS, toneAt } from "./design";
+import { contrast, defaultCar, inkOf, teamPaint, NUMBER_STYLES, numberColour, P22_LOOKS, parseCar, PATTERNS, TEAM_LOOKS, toneAt } from "./design";
 
 const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
@@ -32,10 +32,11 @@ describe("patterns", () => {
   });
 
   it("keeps the number readable on every design and pattern", () => {
-    for (const look of [...TEAM_LOOKS, ...P22_LOOKS]) for (const pattern of PATTERNS) for (const numberStyle of NUMBER_STYLES) {
+    for (const look of [...TEAM_LOOKS, ...P22_LOOKS]) for (const pattern of [look.pattern, ...PATTERNS]) for (const numberStyle of NUMBER_STYLES) {
       const car = { ...defaultCar(1), ...look, pattern, numberStyle };
-      for (const [face, x, y] of [["side", -0.95, 0.56], ["side", -2.24, 0.74], ["top", 1.5, 0]] as const) {
-        expect(contrast(numberColour(car, face, x, y), car[toneAt(pattern, face, x, y)])).toBeGreaterThanOrEqual(3.4);
+      const [nx, ny] = teamPaint(pattern)?.number ?? [-0.95, 0.56];
+      for (const [face, x, y] of [["side", nx, ny], ["left", nx, ny], ["side", -2.24, 0.74], ["left", -2.24, 0.74], ["top", 1.5, 0]] as const) {
+        expect(contrast(numberColour(car, face, x, y), inkOf(car, toneAt(pattern, face, x, y)))).toBeGreaterThanOrEqual(3.4);
       }
     }
   });

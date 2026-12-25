@@ -1,10 +1,13 @@
 /** What a player's car looks like. Pure: shared by the garage, the 3D paint and the server. */
+import { defaultHelmet, parseHelmet, type Helmet } from "./helmets";
+import { TEAM_PAINT, TEAM_PATTERNS, type TeamPattern } from "./teams";
 
 export const PATTERNS = ["plain", "split", "spear", "stripe", "sweep", "low", "fade", "hoops"] as const;
 export const FINISHES = ["gloss", "matte", "metallic"] as const;
 export const NUMBER_STYLES = ["bold", "slanted", "outline", "plate"] as const;
 export const FACES = ["left", "right", "top"] as const;
-export type Pattern = (typeof PATTERNS)[number];
+/** The ones to choose from, and each team's own layout, which comes with its ready-made design. */
+export type Pattern = (typeof PATTERNS)[number] | TeamPattern;
 export type Finish = (typeof FINISHES)[number];
 export type NumberStyle = (typeof NUMBER_STYLES)[number];
 export type Face = (typeof FACES)[number];
@@ -21,6 +24,7 @@ export interface CarDesign {
   number: number;
   numberStyle: NumberStyle;
   images: CarImage[];
+  helmet: Helmet;
 }
 export type Cars = Record<string, CarDesign>;
 
@@ -32,8 +36,8 @@ export const isImageId = (id: unknown): id is string => typeof id === "string" &
 
 export const defaultCar = (slot: 1 | 2): CarDesign =>
   slot === 1
-    ? { main: "#0b6b4f", second: "#f2f4f5", accent: "#e8c23a", finish: "gloss", pattern: "spear", number: 22, numberStyle: "bold", images: [] }
-    : { main: "#e2622b", second: "#141a21", accent: "#f2f4f5", finish: "gloss", pattern: "split", number: 7, numberStyle: "bold", images: [] };
+    ? { main: "#0b6b4f", second: "#f2f4f5", accent: "#e8c23a", finish: "gloss", pattern: "spear", number: 22, numberStyle: "bold", images: [], helmet: defaultHelmet(1) }
+    : { main: "#e2622b", second: "#141a21", accent: "#f2f4f5", finish: "gloss", pattern: "split", number: 7, numberStyle: "bold", images: [], helmet: defaultHelmet(2) };
 
 /** Never trusts what was stored: anything odd falls back, so one bad value can't break the other player's page. */
 export function parseCar(value: unknown, fallback: CarDesign): CarDesign {
@@ -53,9 +57,9 @@ export function parseCar(value: unknown, fallback: CarDesign): CarDesign {
   });
   return {
     main: colour(v.main, fallback.main), second: colour(v.second, fallback.second), accent: colour(v.accent, fallback.accent),
-    finish: one(v.finish, FINISHES, fallback.finish), pattern: one(v.pattern, PATTERNS, fallback.pattern),
+    finish: one(v.finish, FINISHES, fallback.finish), pattern: one<Pattern>(v.pattern, [...PATTERNS, ...TEAM_PATTERNS], fallback.pattern),
     number: Math.round(within(v.number, [1, 99], fallback.number)), numberStyle: one(v.numberStyle, NUMBER_STYLES, fallback.numberStyle),
-    images: images.slice(0, MAX_IMAGES),
+    images: images.slice(0, MAX_IMAGES), helmet: parseHelmet(v.helmet, fallback.helmet),
   };
 }
 
@@ -65,19 +69,19 @@ type Look = Pick<CarDesign, "main" | "second" | "accent" | "finish" | "pattern">
 const look = (name: string, main: string, second: string, accent: string, pattern: Pattern, finish: Finish = "gloss"): Look & { name: string } =>
   ({ name, main, second, accent, pattern, finish });
 
-/** In the spirit of each 2027 team's colours. No logos, sponsors or copied artwork. */
+/** Each team's 2026 car, colour for colour. The 2027 cars aren't out yet. No logos or sponsors. */
 export const TEAM_LOOKS = [
-  look("Alpine", "#0f5fd0", "#f58ac0", "#10182a", "fade"),
-  look("Aston Martin", "#0d5a4c", "#0a3b33", "#c8e04a", "low", "metallic"),
-  look("Audi", "#c9ced2", "#16181b", "#e3102e", "split", "metallic"),
-  look("Cadillac", "#15171a", "#eceef0", "#b9a15a", "split"),
-  look("Ferrari", "#d0101f", "#f5f5f3", "#f3cf3a", "spear"),
-  look("Haas", "#f1f2f3", "#1a1c1f", "#d8142a", "sweep"),
-  look("McLaren", "#ff7a0f", "#17191c", "#3aa7e8", "low"),
-  look("Mercedes", "#bcc3c7", "#101316", "#0fcbb3", "fade", "metallic"),
-  look("Racing Bulls", "#f3f5f7", "#1f45c4", "#e0203a", "sweep"),
-  look("Red Bull", "#14234f", "#e02334", "#f6c51c", "spear", "matte"),
-  look("Williams", "#0f3fc0", "#0b1a4a", "#6fc3f5", "fade"),
+  look("Alpine", "#0b5fdc", "#f272b6", "#0c1530", "alpine"),
+  look("Aston Martin", "#045c4e", "#101312", "#cfe01e", "aston", "matte"),
+  look("Audi", "#b9bbb9", "#111214", "#ff3b1c", "audi", "metallic"),
+  look("Cadillac", "#e6e8e9", "#131416", "#b4b8bb", "cadillac"),
+  look("Ferrari", "#dc0614", "#f6f6f4", "#ffd21f", "ferrari"),
+  look("Haas", "#f4f5f6", "#131517", "#e00d1f", "haas"),
+  look("McLaren", "#ff8000", "#14161a", "#36b4e8", "mclaren"),
+  look("Mercedes", "#111315", "#c6cbcd", "#00c9b5", "mercedes"),
+  look("Racing Bulls", "#f7f8fa", "#1c3da6", "#e3092b", "racingbulls"),
+  look("Red Bull", "#152c8c", "#dc0a2d", "#ffc61a", "redbull"),
+  look("Williams", "#0f55dc", "#4db2f6", "#edf1f5", "williams"),
 ];
 export const P22_LOOKS = [
   look("Pit board", "#141a21", "#f0b429", "#f2f4f5", "hoops", "matte"),
@@ -91,7 +95,11 @@ export const P22_LOOKS = [
 /* ---------- Pattern shapes ---------- */
 
 export type Tone = "main" | "second" | "accent";
-export interface Shape { tone: Tone; points: [number, number][] }
+/** A tone follows the player's colours. A code is a team's fourth colour and stays as it is. */
+export interface Shape { tone: Tone | `#${string}`; points: [number, number][] }
+export type Side = "side" | "left" | "top";
+export const inkOf = (design: Pick<CarDesign, Tone>, tone: Shape["tone"]) => (tone === "main" || tone === "second" || tone === "accent" ? design[tone] : tone);
+export const teamPaint = (pattern: Pattern) => (Object.hasOwn(TEAM_PAINT, pattern) ? TEAM_PAINT[pattern as TeamPattern] : null);
 const NOSE = 3, TAIL = -3, ROOF = 1.3;
 
 /** Bands across the car: from and to along the length at ground level, leaning forward with height. */
@@ -104,7 +112,9 @@ const BANDS: Partial<Record<Pattern, { lean: number; bands: [Tone, number, numbe
 const box = (tone: Tone, x0: number, x1: number, y0: number, y1: number): Shape => ({ tone, points: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] });
 
 /** Shapes seen from the side, in x and height. A fade has none: it is a gradient. */
-export function sideShapes(pattern: Pattern): Shape[] {
+export function sideShapes(pattern: Pattern, left = false): Shape[] {
+  const team = teamPaint(pattern);
+  if (team) return (left && team.left) || team.side;
   if (pattern === "low") return [box("second", TAIL, NOSE, 0, 0.4), box("accent", TAIL, NOSE, 0.4, 0.435)];
   if (pattern === "stripe") return [box("second", TAIL, NOSE, 0.42, 0.52), box("accent", TAIL, NOSE, 0.38, 0.4)];
   const set = BANDS[pattern];
@@ -113,6 +123,8 @@ export function sideShapes(pattern: Pattern): Shape[] {
 
 /** The same shapes carried over the top, in x and distance from the middle. The body is about 0.75 m high there. */
 export function topShapes(pattern: Pattern): Shape[] {
+  const team = teamPaint(pattern);
+  if (team) return team.top;
   if (pattern === "stripe") return [box("second", TAIL, NOSE, -0.09, 0.09), box("accent", TAIL, NOSE, -0.125, -0.105), box("accent", TAIL, NOSE, 0.105, 0.125)];
   const set = BANDS[pattern];
   return (set?.bands ?? []).map(([tone, from, to]) => {
@@ -122,10 +134,10 @@ export function topShapes(pattern: Pattern): Shape[] {
 }
 
 /** Which paint is under a spot, so the number can stand out from it. */
-export function toneAt(pattern: Pattern, face: "side" | "top", x: number, y: number): Tone {
+export function toneAt(pattern: Pattern, face: Side, x: number, y: number): Shape["tone"] {
   if (pattern === "fade") return x < -0.4 ? "second" : "main";
-  let tone: Tone = "main";
-  for (const shape of face === "side" ? sideShapes(pattern) : topShapes(pattern)) {
+  let tone: Shape["tone"] = "main";
+  for (const shape of face === "top" ? topShapes(pattern) : sideShapes(pattern, face === "left")) {
     let inside = false;
     shape.points.forEach(([x1, y1], i) => {
       const [x0, y0] = shape.points[(i || shape.points.length) - 1];
@@ -143,7 +155,7 @@ const light = (hex: string) => {
 export const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
 /** The car's own colours first, then white or ink: whichever can be read there. */
-export function numberColour(design: CarDesign, face: "side" | "top", x: number, y: number): string {
-  const under = design[toneAt(design.pattern, face, x, y)];
+export function numberColour(design: CarDesign, face: Side, x: number, y: number): string {
+  const under = inkOf(design, toneAt(design.pattern, face, x, y));
   return [design.second, design.accent, design.main].find((c) => contrast(c, under) >= 3.5) ?? (contrast("#ffffff", under) > contrast(INK, under) ? "#ffffff" : INK);
 }

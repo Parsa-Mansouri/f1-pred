@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type HTMLAttributes } from "react";
+import { preload } from "react-dom";
 import { cx } from "@/components/ui/cx";
 import type { CarDesign } from "@/lib/cars/design";
 import { placeFor } from "./places";
@@ -30,6 +31,8 @@ export function Scene({ location, view, design, rival, selected, label, onMove, 
   onWorld: (world: World | null) => void;
   touch?: HTMLAttributes<HTMLDivElement>;
 }) {
+  // Starts with the page instead of after all the code.
+  preload("/models/car.glb", { as: "fetch", crossOrigin: "anonymous" });
   const world = useRef<World | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const veil = useRef<HTMLDivElement>(null);

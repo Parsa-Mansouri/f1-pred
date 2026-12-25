@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "
 import type { World } from "@/components/scene/world";
 import { LIMITS, type CarDesign, type CarImage } from "@/lib/cars/design";
 
-export type GarageTab = "designs" | "colours" | "pattern" | "number" | "images";
+export type GarageTab = "designs" | "colours" | "pattern" | "number" | "images" | "helmet";
 export const clamp = (v: number, [min, max]: readonly [number, number]) => Math.min(max, Math.max(min, v));
 export const same = (a: CarDesign, b: CarDesign) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -35,6 +35,9 @@ export function useGarage(start: CarDesign, world: RefObject<World | null>, acti
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, [active, theirs]);
+
+  const [scene, setScene] = useState<World | null>(null);
+  useEffect(() => scene?.setHelmet(active && tab === "helmet"), [scene, active, tab]);
 
   const placing = tab === "images" && !theirs;
   /** Dragging an image moves it over the bodywork. Dragging anywhere else walks around the car. */
@@ -76,7 +79,7 @@ export function useGarage(start: CarDesign, world: RefObject<World | null>, acti
   return {
     design: now, saved, setSaved, changed: !same(now, saved), canUndo: past.length > 0,
     tab, setTab, selected: placing && selected !== null && selected < now.images.length ? selected : null, setSelected,
-    theirs, setTheirs, edit, editImage, seal, undo, touch, world,
+    theirs, setTheirs, edit, editImage, seal, undo, touch, world, setScene,
   };
 }
 export type Garage = ReturnType<typeof useGarage>;

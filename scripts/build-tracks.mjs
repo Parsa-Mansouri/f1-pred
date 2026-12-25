@@ -3,7 +3,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const STEP = 4; // metres between points
-const HALF = 5.2; // how far the racing line may leave the centre
+// Half the width of the road, from the real circuits.
+const ROAD = {
+  bahrain: 7, jeddah: 5.8, melbourne: 6.2, suzuka: 5.8, shanghai: 6.8, "miami-gardens": 6.4, montreal: 5.6, "monte-carlo": 4.9, portimao: 6.6, silverstone: 6.8, spielberg: 6, "spa-francorchamps": 5.8, budapest: 5.8, monza: 5.6, madrid: 6, baku: 5.4, istanbul: 6.8, "marina-bay": 5.8, austin: 6.8, "mexico-city": 6.2, "sao-paulo": 6.2, "las-vegas": 6.4, lusail: 6.4, "yas-marina": 6.4,
+};
 const GRIP = 34, BRAKE = 38, TOP = 88; // m/s2, m/s2, m/s
 const mod = (i, n) => ((i % n) + n) % n;
 
@@ -16,6 +19,7 @@ const OUTLINES = "src/data/outlines.json", outlines = existsSync(OUTLINES) ? JSO
 for (const file of readdirSync("scripts/tracks")) {
   const name = file.replace(".json", "");
   if (only && only !== name) continue;
+  const HALF = ROAD[name] - 1.3; // how far the racing line may leave the centre
   const saved = JSON.parse(readFileSync(`scripts/tracks/${file}`, "utf8")), traced = saved.metres, raw = traced ?? saved;
 
   if (raw[0].length === 2) {
@@ -118,6 +122,7 @@ for (const file of readdirSync("scripts/tracks")) {
   const r = (x, d) => Number(x.toFixed(d));
   writeFileSync(`src/data/tracks/${name}.json`, JSON.stringify({
     length: Math.round(length),
+    road: ROAD[name],
     start: name === "portimao" ? n - 96 : 0,
     room,
     ...(cross && { bridge: cross.i }),

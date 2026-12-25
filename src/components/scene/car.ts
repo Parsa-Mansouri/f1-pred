@@ -2,7 +2,8 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { CarDesign } from "@/lib/cars/design";
+import { inkOf, teamPaint, type CarDesign } from "@/lib/cars/design";
+import { helmetPaint, helmetShape } from "./helmet";
 import { createLivery, type Livery } from "./livery";
 import { rimLit } from "./surfaces";
 
@@ -15,6 +16,8 @@ export interface Car {
   livery: Livery;
   /** The bodywork, which images can go on. */
   body: THREE.Material;
+  /** The driver's helmet, so the garage can show it on its own. */
+  helmet: THREE.Mesh;
   /** Full detail up close, the simple body from further away. */
   setDistance(metres: number): void;
   /** Lights the rear lamp while the car slows down. */
@@ -49,13 +52,13 @@ export async function loadCar(): Promise<Parts> {
 
 /** Which bodywork stays bare carbon, by where it is on the car. In metres: x to the nose, y up, z to the right. */
 const CARBON = `
+  bool isHalo(vec3 p) { return p.x > -.12 && p.x < .95 && p.y > (p.x > .55 && abs(p.z) < .1 ? .7 : .75); }
   bool bareCarbon(vec3 p, vec3 n) {
     float x = p.x, y = p.y, z = abs(p.z);
     if (y < .115 && x < 2.05) return true;                                    // floor
     if (x > .66 && x < 1.24 && z > .7) return true;                           // boards behind the front wheels
     if (x > 1.08 && x < 2.08 && z > .245 - .09 * (x - 1.)) return true;       // front suspension and brakes
     if (x > 2.52 && z > .15 && z < .62) return true;                          // front wing, lowest element
-    if (x > -.12 && x < .95 && y > (x > .55 && z < .1 ? .7 : .75)) return true; // halo
     if (x > -.1 && x < .62 && z < .24 && y < .645) return true;               // inside the cockpit
     if (x > .5 && x < .74 && z > .45 && y > .64) return true;                 // mirrors
     if (y > 1.02 || (y > .8 && x > -.34 && n.x > .7)) return true;            // camera and air intake
@@ -86,12 +89,11 @@ export function buildCar(parts: Parts, design: CarDesign, pixels: number, onPain
   close.castShadow = far.castShadow = shadow.receiveShadow = false;
   far.visible = false;
 
-  const trim = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1 });
+  const shell = helmetPaint(pixels > 1024 ? 1024 : 512);
   const dark = new THREE.MeshStandardMaterial({ color: "#121519", roughness: 0.45 });
-  const visor = new THREE.MeshPhysicalMaterial({ color: "#0b0e12", roughness: 0.08, metalness: 0.4, clearcoat: 1 });
   add(new THREE.CapsuleGeometry(0.15, 0.16, 6, 16), dark, 0.14, 0.56).rotation.x = Math.PI / 2;
-  add(new THREE.SphereGeometry(0.128, 32, 24), trim, 0.17, 0.775).scale.set(1.12, 1.02, 0.94);
-  add(new THREE.SphereGeometry(0.1305, 32, 12, Math.PI * 0.64, Math.PI * 0.72, 1.22, 0.46), visor, 0.17, 0.775).scale.set(1.12, 1.02, 0.94);
+  const helmet = add(helmetShape(), shell.material, 0.17, 0.782);
+  helmet.scale.setScalar(0.134);
 
   const lamp = new THREE.MeshStandardMaterial({ color: "#3a0508", emissive: "#ff1a12", emissiveIntensity: 0 });
   add(new THREE.BoxGeometry(0.03, 0.13, 0.08), lamp, -2.46, 0.34);
@@ -152,12 +154,12 @@ export function buildCar(parts: Parts, design: CarDesign, pixels: number, onPain
 
   const setDesign = (next: CarDesign, selected: number | null) => {
     livery.draw(next, selected);
-    trim.color.set(next.accent);
-    ring.value.set(next.accent);
+    shell.set(next.helmet);
+    ring.value.set(inkOf(next, teamPaint(next.pattern)?.rim ?? "accent"));
     // Never quite zero: without any lacquer three.js swaps the shader, which stalls the picture.
     const [roughness, metalness, clearcoat] = { gloss: [0.42, 0.1, 1], matte: [0.72, 0, 0.01], metallic: [0.3, 0.7, 1] }[next.finish];
     Object.assign(body, { roughness, metalness, clearcoat });
   };
   setDesign(design, null);
-  return { group, spin, steer, livery, body, setDesign, setDistance: (metres) => { far.visible = metres > 28; close.visible = !far.visible; }, setBrake: (on) => { lamp.emissiveIntensity = on ? 6 : 0.4; glow.visible = on; } };
+  return { group, spin, steer, livery, body, helmet, setDesign, setDistance: (metres) => { far.visible = metres > 28; close.visible = !far.visible; }, setBrake: (on) => { lamp.emissiveIntensity = on ? 6 : 0.4; glow.visible = on; } };
 }

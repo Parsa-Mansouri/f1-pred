@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { sideShapes, type CarDesign } from "@/lib/cars/design";
+import { inkOf, sideShapes, type CarDesign } from "@/lib/cars/design";
 
 const flip = (y: number) => 1.2 - y;
 const line = (points: number[][]) => `M${points.map(([x, y]) => `${x} ${flip(y).toFixed(3)}`).join("L")}Z`;
@@ -18,7 +18,7 @@ export function CarPicture({ design, className }: { design: Pick<CarDesign, "mai
       </defs>
       <g clipPath={`url(#${id}b)`}>
         <path d="M-3 0h6v1.3h-6z" fill={design.pattern === "fade" ? `url(#${id}f)` : design.main} />
-        {sideShapes(design.pattern).map((s, i) => <path key={i} d={line(s.points)} fill={design[s.tone]} />)}
+        {sideShapes(design.pattern).map((s, i) => <path key={i} d={line(s.points)} fill={inkOf(design, s.tone)} />)}
       </g>
       <path d={BODY} fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="0.025" />
       {[1.7, -1.7].map((x) => (

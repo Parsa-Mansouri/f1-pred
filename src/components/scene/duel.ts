@@ -1,7 +1,9 @@
 import type { Spot, Track } from "./track";
 
-/** How far from the middle a car may go, and the space between two cars side by side. */
-export const EDGE = 5.3, GAP = 3.3;
+/** The space between two cars side by side. */
+export const GAP = 3.3;
+/** How far from the middle a car may go: its wheels stay on the road. */
+export const edgeOf = (track: Track) => track.road - 1.2;
 /** How firmly a car steers to its place, and how far ahead the driver looks so it arrives there on time. */
 const GRIP = 4.5, SIGHT = 2 / GRIP;
 
@@ -42,7 +44,7 @@ export class Duel {
 
   /** Where on the road a car belongs: the racing line, or beside it when they're level. Yours moves over only if there's no room. */
   private want(at: number, rival: boolean) {
-    const need = GAP * this.apart, { side } = this;
+    const need = GAP * this.apart, { side } = this, EDGE = edgeOf(this.track);
     const base = clamp(this.track.line(at), -EDGE + (side < 0 ? need : 0), EDGE - (side > 0 ? need : 0));
     return rival ? base + side * need : base;
   }
