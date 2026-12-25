@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { currentWeekend, mainAction, titleToPick } from "@/components/home/model";
-import { Go, PitMenu } from "@/components/home/PitMenu";
+import { Go, Panel, PickList, Standings } from "@/components/home/hud";
+import { PitMenu } from "@/components/home/PitMenu";
 import { SeasonLines } from "@/components/home/SeasonLines";
 import { SignOutLink } from "@/components/home/SignOutLink";
 import { calendar, calledOff, gapSeries, isFinished } from "@/components/season/stats";
@@ -23,17 +24,7 @@ function outline() {
 }
 const MAP = outline();
 
-const QUIET = "inline-flex min-h-11 items-center underline decoration-tarmac/30 underline-offset-4 hover:decoration-tarmac";
-
-function Row({ name, colour, value }: { name: string; colour: string; value: number }) {
-  return (
-    <p className="flex items-center gap-3 text-xl font-semibold lg:text-2xl">
-      <span aria-hidden className={cx("h-6 w-1.5", colour)} />
-      <span className="min-w-0 flex-1 truncate">{name}</span>
-      <span className="tabular">{value}</span>
-    </p>
-  );
-}
+const QUIET = "inline-flex min-h-11 items-center underline decoration-current/30 underline-offset-4 hover:decoration-current";
 
 export default async function Home() {
   const season = await getSeason(), scores = await getScores();
@@ -56,103 +47,80 @@ export default async function Home() {
   const together = states.filter((s) => s.deadlineAt === lock?.state.deadlineAt);
   const what = together.length === 1 ? CATEGORY_LABEL[together[0].category] : lock ? `${SESSION_LABEL[CATEGORY_SESSION[lock.state.category]]} picks` : "";
 
+  const rows = states.map((s) => ({ key: s.category, label: CATEGORY_LABEL[s.category], locked: [me, them].map((p) => s.lockedBy.includes(p.id)) }));
+
   return (
     <main>
       <LiveRefresh waiting={season.weekends.some((w) => isWaiting(season, w))} />
       <PitMenu
         track={MAP}
         number={me.slot === 1 ? 22 : 7}
-        header={
-          <>
-            <h1 className="wide text-[2rem] text-balance lg:text-[clamp(2.1rem,2.35vw,3.6rem)]">{weekend?.name ?? `${season.season} season`}</h1>
-            <p className="mt-1 text-tarmac-soft lg:mt-2 lg:text-lg">
-              {weekend ? `Round ${weekend.round} of ${season.weekends.length}, ${weekend.location}` : "P22 with Parsa and Amir"}
-            </p>
-          </>
-        }
         picks={{
+          title: weekend?.name ?? `${season.season} season`,
+          detail: weekend ? `Round ${weekend.round}, ${weekend.location}` : "P22 with Parsa and Amir",
+          note: rows.length ? `${rows.filter((r) => r.locked[0]).length} of ${rows.length} locked in` : "Nothing open",
           left: lock && (
-            <>
-              <p className="lg:text-xl">{what} {together.length === 1 ? "locks" : "lock"} in</p>
-              <LockCountdown key={lock.state.deadlineAt} target={lock.state.deadlineAt} serverNow={season.serverNow} label={`${what} lock`} className="mt-1 text-5xl lg:text-8xl" />
-            </>
+            <Panel>
+              <p className="text-tarmac-soft">{what} {together.length === 1 ? "locks" : "lock"} in</p>
+              <LockCountdown key={lock.state.deadlineAt} target={lock.state.deadlineAt} serverNow={season.serverNow} label={`${what} lock`} className="big mt-1 text-5xl lg:text-7xl" />
+            </Panel>
           ),
           right: (
-            <div className="flex flex-col gap-4">
-            {states.length > 0 && (
-              <table className="w-full max-lg:hidden">
-                <thead className="text-left text-base text-tarmac-soft">
-                  <tr><th className="font-normal"><span className="sr-only">Pick</span></th><th className="w-20 text-center font-normal">You</th><th className="w-20 text-center font-normal">{them.name}</th></tr>
-                </thead>
-                <tbody>
-                  {states.map((s) => (
-                    <tr key={s.category}>
-                      <th scope="row" className="text-left font-medium">{CATEGORY_LABEL[s.category]}</th>
-                      {[me, them].map((p) => {
-                        const locked = s.lockedBy.includes(p.id);
-                        return (
-                          <td key={p.id}>
-                            <span className={cx("mx-auto block size-4 rounded-full", locked ? (p.slot === 1 ? "bg-parsa" : "bg-amir") : "shadow-[inset_0_0_0_2px_rgb(255_255_255/0.6)]")} />
-                            <span className="sr-only">{locked ? "Locked" : "Not locked"}</span>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            {action && <Go href={action.href}>{action.label}</Go>}
-            {weekend && action?.href !== `/weekend/${weekend.round}` && <Link href={`/weekend/${weekend.round}`} className={cx(QUIET, "self-center")}>See the whole weekend</Link>}
-            </div>
+            <Panel className="flex flex-col gap-4 lg:gap-5">
+              {rows.length > 0 && <PickList rows={rows} players={[me, them]} />}
+              {action && <Go href={action.href}>{action.label}</Go>}
+              {weekend && action?.href !== `/weekend/${weekend.round}` && <Link href={`/weekend/${weekend.round}`} className={cx(QUIET, "self-center")}>See the whole weekend</Link>}
+            </Panel>
           ),
         }}
         season={{
+          title: `${season.season} season`,
+          detail: `${season.weekends.filter(isFinished).length} of ${season.weekends.length} weekends finished`,
+          note: standing,
           left: (
-            <>
-              <p className="wide text-5xl lg:text-8xl">{standing}</p>
-              <div className="mt-3 flex flex-col gap-1 lg:max-w-sm">
-                <Row name={left.name} colour="bg-parsa" value={totals.left} />
-                <Row name={right.name} colour="bg-amir" value={totals.right} />
-              </div>
-            </>
+            <Panel className="lg:min-w-88">
+              <p className="text-tarmac-soft">{gap === 0 ? "Nobody leads" : `${gap > 0 ? left.name : right.name} leads by`}</p>
+              <p className="big mt-1 mb-4 text-5xl lg:mb-5 lg:text-7xl">{gap === 0 ? "Level" : Math.abs(gap)}</p>
+              <Standings rows={[{ player: left, points: totals.left }, { player: right, points: totals.right }]} />
+            </Panel>
           ),
           right: (
-            <div className="flex flex-col gap-3">
+            <Panel className="flex flex-col gap-4">
               <SeasonLines points={points} rounds={season.weekends.length} names={[left.name, right.name]} />
-            <ol aria-label="Weekends" className="grid grid-cols-8 gap-1 lg:grid-cols-12">
-              {[...season.weekends].sort((a, b) => a.round - b.round).map((w) => {
-                const score = isFinished(w) ? scores.weekends.find((s) => s.weekendId === w.id) : undefined;
-                const d = score ? score.players[left.id].total - score.players[right.id].total : 0;
-                const won = !score ? null : d === 0 ? "Level" : `${d > 0 ? left.name : right.name} won`;
-                return (
-                  <li key={w.id}>
-                    <Link
-                      href={`/weekend/${w.round}`}
-                      aria-label={`Round ${w.round}, ${w.name}${calledOff(w) ? ", cancelled" : won ? `, ${won}` : ""}`}
-                      className={cx(
-                        "tabular grid h-11 lg:h-10 place-items-center text-base font-semibold transition-transform duration-100 active:scale-95",
-                        !score ? (w.id === weekend?.id ? "bg-white text-[#141a21]" : "bg-white/12 hover:bg-white/22") : d > 0 ? "bg-parsa text-[#141a21]" : d < 0 ? "bg-amir text-[#141a21]" : "bg-white/35",
-                      )}
-                    >
-                      {w.round}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
-              <Link href="/season" className={cx(QUIET, "self-start lg:self-end")}>Full standings</Link>
-            </div>
+              <ol aria-label="Weekends" className="grid grid-cols-8 gap-1 lg:grid-cols-12">
+                {[...season.weekends].sort((a, b) => a.round - b.round).map((w) => {
+                  const score = isFinished(w) ? scores.weekends.find((s) => s.weekendId === w.id) : undefined;
+                  const d = score ? score.players[left.id].total - score.players[right.id].total : 0;
+                  const won = !score ? null : d === 0 ? "Level" : `${d > 0 ? left.name : right.name} won`;
+                  return (
+                    <li key={w.id}>
+                      <Link
+                        href={`/weekend/${w.round}`}
+                        aria-label={`Round ${w.round}, ${w.name}${calledOff(w) ? ", cancelled" : won ? `, ${won}` : ""}`}
+                        className={cx(
+                          "tabular grid h-11 place-items-center rounded-xl text-base font-medium transition-transform duration-100 active:scale-95 lg:h-10",
+                          !score ? (w.id === weekend?.id ? "bg-tarmac text-white" : "bg-pit/60 hover:bg-pit") : d === 0 ? "bg-pit-deep" : d > 0 ? "bg-parsa text-white" : "bg-amir text-tarmac",
+                        )}
+                      >
+                        {w.round}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+              <Link href="/season" className={cx(QUIET, "self-start")}>Full standings</Link>
+            </Panel>
           ),
         }}
         last={finished && finishedScore ? {
+          title: finished.name,
+          detail: `Round ${finished.round}, ${finished.location}`,
+          note: finished.name,
           left: (
-            <>
-              <p className="lg:text-xl">{finished.name}{finishedScore.provisional && ", some points still to settle"}</p>
-              <div className="mt-2 flex flex-col gap-1 lg:max-w-sm">
-                {[left, right].map((p) => <Row key={p.id} name={p.name} colour={p.slot === 1 ? "bg-parsa" : "bg-amir"} value={finishedScore.players[p.id].total} />)}
-              </div>
-            </>
+            <Panel className="lg:min-w-88">
+              <p className="text-tarmac-soft">{finishedScore.provisional ? "Points so far" : "Points"}</p>
+              <div className="mt-3"><Standings rows={[left, right].map((player) => ({ player, points: finishedScore.players[player.id].total }))} /></div>
+            </Panel>
           ),
           right: <Go href={`/weekend/${finished.round}/verdict`}>{finishedScore.provisional ? "Settle the votes" : "See the verdict"}</Go>,
         } : null}

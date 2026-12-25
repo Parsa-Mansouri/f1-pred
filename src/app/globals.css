@@ -117,41 +117,63 @@
   box-shadow: 0 0 0 2px var(--color-white);
 }
 
-/* The new look: Archivo throughout, at its wide setting for titles, menus and big numbers. */
+/* The new look: Archivo throughout, calm and close to its normal width. */
 .look {
-  --digit: 0.74em;
-  --colon: 0.36em;
+  --digit: 0.6em;
+  --colon: 0.28em;
   --font-display: var(--font-archivo), "Arial", sans-serif;
   font-family: var(--font-archivo), system-ui, sans-serif;
   color: var(--color-tarmac);
 }
-.look .display, .look .wide {
+.look .display, .look .big {
   font-family: var(--font-archivo), system-ui, sans-serif;
-  font-stretch: 122%;
-  font-weight: 640;
-  letter-spacing: -0.025em;
-  line-height: 1.02;
+  font-stretch: 104%;
+  font-weight: 560;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
 }
 
 /* The menu page fits the screen, so it needs no room for a page scrollbar. */
 @media (width >= 64rem) { html:has(.look) { scrollbar-gutter: auto; } }
 
-/* Laid over the 3D scene: light text, and player colours bright enough to read on dark. */
-.over {
-  --color-tarmac: #fff;
-  --color-tarmac-soft: #cdd5dc;
-  --color-pit-deep: #cbd2d8;
-  --color-parsa: #35c795;
-  --color-amir: #ff8350;
-  color: #fff;
+.panels > * { animation: panel-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(0.75rem); } }
+
+/* The phone menu opens out of its button, and the small track map grows into the background.
+   Transitions rather than keyframes, so tapping again halfway turns it around. */
+.full-menu {
+  --button: calc(100% - 2.6rem) 2.5rem;
+  visibility: hidden;
+  clip-path: circle(0 at var(--button));
+  transition: clip-path 380ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 380ms;
 }
-.over-shade {
-  background: linear-gradient(rgb(16 21 27 / 0.6), transparent 26%), linear-gradient(transparent 38%, rgb(16 21 27 / 0.86) 66%);
-  @media (width >= 64rem) {
-    background:
-      radial-gradient(52rem 24rem at 0 0, rgb(16 21 27 / 0.72), transparent),
-      radial-gradient(44rem 28rem at 100% 0, rgb(16 21 27 / 0.82), transparent),
-      radial-gradient(62rem 36rem at 0 100%, rgb(16 21 27 / 0.9), rgb(16 21 27 / 0.7) 45%, transparent),
-      radial-gradient(58rem 46rem at 100% 100%, rgb(16 21 27 / 0.94), rgb(16 21 27 / 0.78) 50%, transparent);
+.full-menu-map {
+  transform-origin: 100% 0;
+  transition: transform 420ms cubic-bezier(0.4, 0, 0.2, 1), opacity 420ms;
+}
+.full-menu-item {
+  opacity: 0;
+  transform: translateY(1.75rem);
+  transition: transform 160ms ease-in, opacity 120ms;
+}
+.full-menu[data-open="true"] {
+  visibility: visible;
+  clip-path: circle(150% at var(--button));
+  transition: clip-path 560ms cubic-bezier(0.3, 0, 0.1, 1), visibility 0s;
+  & .full-menu-map {
+    opacity: 0.45;
+    transform: translate(12vw, 0) scale(6.4);
+    transition: transform 1000ms cubic-bezier(0.16, 1, 0.3, 1), opacity 500ms;
   }
+  & .full-menu-item {
+    opacity: 1;
+    transform: none;
+    transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1), opacity 320ms;
+    transition-delay: calc(140ms + var(--i) * 60ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panels > * { animation: none; }
+  .full-menu, .full-menu[data-open="true"] { clip-path: none; transition: none; }
+  .full-menu-map, .full-menu-item, .full-menu[data-open="true"] .full-menu-map, .full-menu[data-open="true"] .full-menu-item { transition: none; }
 }

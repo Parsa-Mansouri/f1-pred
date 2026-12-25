@@ -10,21 +10,23 @@ const calm = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches || Boolean((navigator as { connection?: { saveData?: boolean } }).connection?.saveData);
 
 /** The 3D picture. The page works without it, so it loads after everything else and can fail quietly. */
-export function Scene({ view, paint, label, onMove, inset }: {
+export function Scene({ view, paint, label, onMove, onStart, paused, inset }: {
   view: View;
   paint: Paint;
   label: string;
   onMove: (lap: number, speed: number) => void;
+  /** The scene is up. `still` when the visitor prefers no motion, so it should begin paused. */
+  onStart: (still: boolean) => void;
+  paused: boolean;
   inset: Inset;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const veil = useRef<HTMLDivElement>(null);
   const world = useRef<World | null>(null);
-  const latest = useRef({ view, paint, onMove, inset });
+  const latest = useRef({ view, paint, onMove, onStart, inset });
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-  const [paused, setPaused] = useState(false);
 
-  useEffect(() => { latest.current = { view, paint, onMove, inset }; });
+  useEffect(() => { latest.current = { view, paint, onMove, onStart, inset }; });
 
   useEffect(() => {
     let gone = false;
@@ -48,10 +50,8 @@ export function Scene({ view, paint, label, onMove, inset }: {
         made.setView(latest.current.view);
         made.setPaint(latest.current.paint);
         made.setInset(latest.current.inset);
-        if (still) {
-          setPaused(true);
-          setState("ready");
-        }
+        if (still) setState("ready");
+        latest.current.onStart(still);
       } catch (error) {
         console.error("The 3D scene could not start", error);
         if (!gone) setState("failed");
@@ -66,7 +66,6 @@ export function Scene({ view, paint, label, onMove, inset }: {
   useEffect(() => world.current?.setPaused(paused), [paused]);
 
   return (
-    <>
     <div className="fixed inset-0 overflow-hidden bg-[linear-gradient(#3f79bd,#a9cdea_52%,#7d9842_53%,#4c6230)]">
       <canvas
         ref={canvas}
@@ -76,18 +75,5 @@ export function Scene({ view, paint, label, onMove, inset }: {
       />
       <div ref={veil} aria-hidden className="pointer-events-none absolute inset-0 bg-tarmac opacity-0" />
     </div>
-      {state === "ready" && (
-        <button
-          type="button"
-          onClick={() => setPaused(!paused)}
-          aria-label={paused ? "Play the lap" : "Pause the lap"}
-          className="absolute top-44 right-4 z-20 grid size-11 place-items-center rounded-full bg-[#141a21]/80 text-white transition-transform duration-100 active:scale-95 lg:top-88 lg:right-10"
-        >
-          <svg aria-hidden viewBox="0 0 16 16" className="size-4 fill-current">
-            {paused ? <path d="M4 2.2v11.6L13.6 8z" /> : <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" />}
-          </svg>
-        </button>
-      )}
-    </>
   );
 }
