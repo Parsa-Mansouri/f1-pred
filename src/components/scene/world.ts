@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import type { CarDesign, Face } from "@/lib/cars/design";
 import { buildCar, loadCar, WHEEL } from "./car";
+import { Duel, type Seat } from "./duel";
 import { setOff, type Place } from "./places";
 import { buildGarage, buildScenery, buildSky, LIGHTS } from "./scenery";
 import { thickAir } from "./surfaces";
@@ -107,49 +108,37 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
   // Driving
   let s = setOff(scenery.startAt, data.length), still = paused, now: View = view;
   const basis = new THREE.Matrix4(), forward = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), here = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-  const mine = { car, lean: 0, dive: 0 }, theirs = { car: other, lean: 0, dive: 0 };
-  let speed = 0, duel = 7, apart = 0, side = 1, wasNear = false;
-  const EDGE = 5.3, GAP = 3.3;
-
-  /** Where on the road: the racing line, or beside it when the two are level. Yours moves over only if there's no room. */
-  const across = (at: number, rival: boolean) => {
-    const need = GAP * apart, base = THREE.MathUtils.clamp(track.line(at), -EDGE + (side < 0 ? need : 0), EDGE - (side > 0 ? need : 0));
-    return rival ? base + side * need : base;
-  };
+  const mine = { car, lean: 0, dive: 0, lock: 0 }, theirs = { car: other, lean: 0, dive: 0, lock: 0 };
+  let speed = 0;
+  const duel = new Duel(track, s);
 
   /** Puts one car on the road and moves its body, wheels and lamp. Leaves its directions in forward, right and up. */
-  function seat(who: typeof mine, at: number, rival: boolean, dt: number) {
-    const spot = track.at(at, across(at, rival)), next = track.at(at + 1.5, across(at + 1.5, rival));
-    const change = (track.at(at + 4).speed - spot.speed) * spot.speed / 4, ease = 1 - Math.exp(-dt * 6);
+  function seat(who: typeof mine, seated: Seat, dt: number) {
+    const spot = duel.place(seated);
+    const change = (track.at(seated.at + 4).speed - spot.speed) * spot.speed / 4, ease = 1 - Math.exp(-dt * 6);
     here.set(spot.x, spot.y + 0.02, spot.z);
-    forward.set(next.x - spot.x, next.y - spot.y, next.z - spot.z).normalize();
+    forward.set(spot.tx, spot.ty, spot.tz);
     right.crossVectors(forward, UP).normalize();
     up.crossVectors(right, forward);
     who.lean += (THREE.MathUtils.clamp(spot.speed * spot.speed * spot.bend * 0.0006, -0.02, 0.02) - who.lean) * ease;
     who.dive += (THREE.MathUtils.clamp(change * 0.0005, -0.014, 0.01) - who.dive) * ease;
+    who.lock += (-Math.atan(3.5 * spot.bend) * 1.3 - who.lock) * ease;
     who.car.setBrake(change < -8);
     who.car.group.position.copy(here);
     who.car.group.quaternion.setFromRotationMatrix(basis.makeBasis(forward, up, right));
     who.car.group.rotateZ(who.dive);
     who.car.group.rotateX(-who.lean);
-    who.car.steer.forEach((w) => (w.rotation.y = -Math.atan(3.5 * spot.bend) * 1.3));
+    who.car.steer.forEach((w) => (w.rotation.y = who.lock));
     who.car.spin.forEach((w) => (w.rotation.y -= (spot.speed * dt) / WHEEL));
     return spot.speed;
   }
 
   function drive(dt: number) {
-    speed = track.at(s).speed;
-    s = (s + speed * dt) % data.length;
-    duel += dt;
-    // The lead swings back and forth by up to a third of a second, so they close up in corners and pass now and then.
-    const behind = (0.2 * Math.sin(duel * 0.17) + 0.11 * Math.sin(duel * 0.41 + 1) - 0.05) * speed;
-    const near = 1 - THREE.MathUtils.smoothstep(Math.abs(behind), 6.5, 17);
-    if (near > 0 && !wasNear) side = track.line(s) > 0 ? -1 : 1;
-    wasNear = near > 0;
-    apart = near;
+    duel.step(dt);
+    s = duel.mine.at;
     other.group.visible = now !== "garage";
-    if (other.group.visible) seat(theirs, s - behind, true, dt);
-    seat(mine, s, false, dt);
+    if (other.group.visible) seat(theirs, duel.theirs, dt);
+    speed = seat(mine, duel.mine, dt);
     if (now === "garage") {
       car.setBrake(false);
       car.group.position.set(0, GARAGE_Y, 0);
