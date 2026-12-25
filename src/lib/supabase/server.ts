@@ -5,6 +5,8 @@ import { supabasePublishableKey, supabaseUrl } from "./env";
 
 /** Acts as the signed-in player, so row-level security applies. */
 export async function createPlayerClient() {
+  // `npm run demo`. The first half is false in a build, so none of this ships.
+  if (process.env.NODE_ENV === "development" && process.env.DEMO === "1") return (await import("./demo")).createDemoClient();
   const store = await cookies();
   return createServerClient(supabaseUrl(), supabasePublishableKey(), {
     cookies: {

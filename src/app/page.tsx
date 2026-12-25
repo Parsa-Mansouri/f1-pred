@@ -83,7 +83,7 @@ export default async function Home() {
   return (
     <Screen>
       <LiveRefresh waiting={season.weekends.some((w) => isWaiting(season, w))} />
-      <h1 className="sr-only">Pit Board, {season.season} season</h1>
+      <h1 className="sr-only">P22 with Parsa and Amir, {season.season} season</h1>
       <Halves halves={halves} />
       <p className="bg-ink px-4 py-2 text-center text-sm font-semibold text-white wrap-break-word">
         {standing}

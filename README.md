@@ -1,4 +1,4 @@
-# Pit Board
+# P22 with Parsa and Amir
 
 A private F1 2027 prediction site for two players. Next.js on Vercel, data in Supabase, results from OpenF1 and Jolpica.
 

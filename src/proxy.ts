@@ -4,6 +4,9 @@ import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
 
 /** Refreshes the session cookie and sends signed-out visitors to the login page. */
 export async function proxy(request: NextRequest) {
+  // `npm run demo` has no login. The first half is false in a build.
+  if (process.env.NODE_ENV === "development" && process.env.DEMO === "1") return NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(supabaseUrl(), supabasePublishableKey(), {

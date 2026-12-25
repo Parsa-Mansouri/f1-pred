@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 // Colours are the board and ink tokens from globals.css, which a manifest can't read.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Pit Board",
-    short_name: "Pit Board",
+    name: "P22 with Parsa and Amir",
+    short_name: "P22",
     description: "Two cousins, one season of race predictions.",
     start_url: "/",
     display: "standalone",

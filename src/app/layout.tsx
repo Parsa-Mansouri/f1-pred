@@ -16,10 +16,10 @@ const sans = Public_Sans({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Pit Board", template: "%s | Pit Board" },
+  title: { default: "P22 with Parsa and Amir", template: "%s | P22" },
   description: "Two cousins, one season of race predictions.",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Pit Board", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "P22", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

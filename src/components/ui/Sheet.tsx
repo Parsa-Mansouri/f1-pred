@@ -23,7 +23,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
   const reduced = useReducedMotion();
   const drag = useDragControls();
   const panel = useRef<HTMLDivElement>(null);
-  const away = reduced ? { opacity: 0 } : { y: "100%", opacity: 0.999 };
+  const away = reduced ? { opacity: 0 } : { y: "110%", opacity: 0.999 };
   const here = reduced ? { opacity: 1 } : { y: 0, opacity: 1 };
 
   return (
@@ -58,7 +58,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
                   }}
                 />
               }
-              className="rounded-t-[12px] fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[94svh] w-full max-w-lg flex-col bg-board wrap-break-word after:absolute after:inset-x-0 after:top-full after:h-24 after:bg-board"
+              className="rounded-t-[12px] fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[94svh] w-full max-w-lg flex-col lg:bottom-8 lg:max-w-2xl lg:rounded-[12px] lg:after:hidden bg-board wrap-break-word after:absolute after:inset-x-0 after:top-full after:h-24 after:bg-board"
             >
               <div
                 className="shrink-0 cursor-grab touch-none select-none px-4 pt-2 active:cursor-grabbing"
