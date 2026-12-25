@@ -21,7 +21,7 @@ export default function Credits() {
         </div>
         <div>
           <dt className="text-lg font-semibold text-white">The track</dt>
-          <dd className="mt-1">Shape based on map data from <a className={LINK} href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, under the Open Database Licence.</dd>
+          <dd className="mt-1">Shape based on map data from <a className={LINK} href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, under the Open Database Licence. Hills from <a className={LINK} href="https://open-meteo.com/">Open-Meteo</a>, using Copernicus elevation data.</dd>
         </div>
       </dl>
     </main>
