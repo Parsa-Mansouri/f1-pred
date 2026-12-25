@@ -10,7 +10,7 @@ import { signOut } from "@/lib/data/actions";
 const ITEM = "flex min-h-11 w-full cursor-pointer select-none items-center rounded-lg px-3 text-left outline-none data-highlighted:bg-white/10";
 
 /** Everything that isn't part of the game, behind one icon. */
-export function AccountMenu() {
+export function AccountMenu({ light = false }: { light?: boolean }) {
   const toast = useToast(), [leaving, startLeaving] = useTransition();
   const leave = () => startLeaving(async () => {
     try {
@@ -22,7 +22,7 @@ export function AccountMenu() {
   });
   return (
     <Menu.Root modal={false}>
-      <Menu.Trigger aria-label="Account and settings" className="grid size-11 place-items-center rounded-full bg-night/60 text-chalk transition-[background-color,transform] duration-150 hover:bg-lift-2 active:scale-94 data-popup-open:bg-lift-2">
+      <Menu.Trigger aria-label="Account and settings" className={`grid size-11 place-items-center rounded-full transition-[background-color,transform] duration-150 active:scale-94 ${light ? "text-ink hover:bg-ink/8 data-popup-open:bg-ink/8" : "bg-night/60 text-chalk hover:bg-lift-2 data-popup-open:bg-lift-2"}`}>
         <svg aria-hidden viewBox="0 0 20 20" className="size-5 fill-none stroke-current stroke-[1.7] [stroke-linecap:round]">
           <circle cx="10" cy="6.8" r="3.3" /><path d="M3.6 17c.7-3.3 3.2-5 6.4-5s5.7 1.7 6.4 5" />
         </svg>

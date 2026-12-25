@@ -6,6 +6,7 @@ import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Notice } from "@/components/ui/Notice";
+import { cx } from "@/components/ui/cx";
 import { useToast } from "@/components/ui/Toast";
 import type { ActionResult } from "@/lib/data/errors";
 import type { Slot } from "@/lib/types";
@@ -36,9 +37,11 @@ export interface LockBarProps {
   summary: ReactNode;
   draft: string;
   lock: () => Promise<ActionResult>;
+  /** On the starting grid, at the edge of the asphalt. */
+  onGrid?: boolean;
 }
 
-export function LockBar({ player, label, ready, note, locker, confirmTitle, summary, draft, lock }: LockBarProps) {
+export function LockBar({ player, label, ready, note, locker, confirmTitle, summary, draft, lock, onGrid = false }: LockBarProps) {
   const router = useRouter();
   const toast = useToast();
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
@@ -82,8 +85,8 @@ export function LockBar({ player, label, ready, note, locker, confirmTitle, summ
   return (
     <>
       {/* In thumb reach on a phone; on a wide screen it sits under the picks it locks. */}
-      <div className="sticky bottom-0 z-30 mt-auto bg-night px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:mt-0 lg:px-0 lg:pt-4 lg:pb-8">
-        <p className="min-h-5 pb-1 text-center text-sm text-chalk-soft">
+      <div className={cx("sticky bottom-0 z-30 mt-auto px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:mt-0 lg:px-0", onGrid ? "bg-asphalt lg:p-0" : "bg-night lg:pt-4 lg:pb-8")}>
+        <p className={cx("min-h-5 pb-1 text-center text-sm", onGrid ? "text-chalk lg:pb-2 lg:text-base" : "text-chalk-soft")}>
           {online ? (
             // A long name gives way, never the words around it.
             <span className="flex justify-center gap-1">
@@ -103,6 +106,7 @@ export function LockBar({ player, label, ready, note, locker, confirmTitle, summ
           player={player}
           size="lg"
           fullWidth
+          className={cx(onGrid && "lg:min-h-14", onGrid && (!ready || !online) && "bg-asphalt-deep text-chalk")}
           disabled={!ready || !online}
           onClick={() => {
             setError(null);

@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type Ref } from "react";
+import Image from "next/image";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type Ref } from "react";
 import type { Constructor, Driver, Entry } from "@/lib/types";
 import { cx } from "@/components/ui/cx";
+import { carPhoto } from "@/lib/cars/photos";
 
 export interface DriverGridProps {
   /** Names the group for screen readers: "Choose your winner". */
@@ -24,6 +26,8 @@ export interface DriverGridProps {
   roomy?: boolean;
   /** On a sheet, where the usual cell colour would disappear. */
   raised?: boolean;
+  /** The starting grid page: a picture of each car on its team's colour, one column a team on a wide screen. */
+  cars?: boolean;
 }
 
 /**
@@ -43,6 +47,7 @@ export function DriverGrid({
   focusRef,
   roomy = false,
   raised = false,
+  cars = false,
 }: DriverGridProps) {
   const byId = new Map(drivers.map((driver) => [driver.id, driver]));
   const pairs = [...constructors]
@@ -75,11 +80,19 @@ export function DriverGrid({
       .sort((a, b) => (a.box.top - b.box.top) * by || Math.abs(a.box.left - from.left) - Math.abs(b.box.left - from.left))[0]?.other;
   }
 
+  function sideways(id: string, by: -1 | 1) {
+    const from = buttons.current.get(id)!.getBoundingClientRect();
+    const row = order
+      .map((other) => ({ other, box: buttons.current.get(other)!.getBoundingClientRect() }))
+      .filter(({ box }) => Math.abs(box.top - from.top) < 4 && (box.left - from.left) * by > 4)
+      .sort((a, b) => (a.box.left - b.box.left) * by)[0];
+    return row?.other ?? order[order.indexOf(id) + by];
+  }
+
   function onKeyDown(event: KeyboardEvent, id: string) {
-    const index = order.indexOf(id);
     const keys: Record<string, () => string | undefined> = {
-      ArrowLeft: () => order[index - 1],
-      ArrowRight: () => order[index + 1],
+      ArrowLeft: () => sideways(id, -1),
+      ArrowRight: () => sideways(id, 1),
       ArrowUp: () => vertical(id, -1),
       ArrowDown: () => vertical(id, 1),
       Home: () => order[0],
@@ -96,11 +109,14 @@ export function DriverGrid({
       <div
         role="group"
         aria-label={label}
-        className={cx("grid grid-cols-2 gap-x-2 gap-y-1", roomy && "@xl:gap-x-5 @xl:gap-y-4 @7xl:gap-x-8 @7xl:gap-y-10 @4xl:grid-cols-3 @7xl:grid-cols-4")}
+        style={cars ? ({ "--teams": pairs.length } as CSSProperties) : undefined}
+        className={cx("grid grid-cols-2", cars ? "gap-x-2 gap-y-3 lg:grid-cols-[repeat(var(--teams),minmax(0,1fr))] lg:gap-x-[0.45vw]" : "gap-x-2 gap-y-1", roomy && "@xl:gap-x-5 @xl:gap-y-4 @7xl:gap-x-8 @7xl:gap-y-10 @4xl:grid-cols-3 @7xl:grid-cols-4")}
       >
         {pairs.map(({ team, members }) => (
-          <div key={`${team.id}-${members[0].id}`} className="relative grid min-w-0 grid-cols-2 gap-px pl-[3px]">
-            <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] rounded-full" style={{ background: team.colour }} />
+          <div key={`${team.id}-${members[0].id}`} className={cx("relative grid min-w-0 grid-cols-2", cars ? "content-start gap-1 lg:grid-cols-1" : "gap-px pl-[3px]")}>
+            {cars
+              ? <span aria-hidden className="col-span-full truncate px-0.5 text-sm text-ink-soft [font-stretch:88%] min-[100rem]:text-base">{team.name}</span>
+              : <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] rounded-full" style={{ background: team.colour }} />}
             {roomy && (
               <span aria-hidden className="col-span-2 hidden truncate pb-1.5 pl-2.5 text-sm text-chalk-soft @xl:block @7xl:text-lg">
                 {team.name}
@@ -128,7 +144,13 @@ export function DriverGrid({
                   onClick={() => !disabled && onSelect(driver.id)}
                   onFocus={() => setFocused(driver.id)}
                   onKeyDown={(event) => onKeyDown(event, driver.id)}
-                  className={cx(
+                  style={cars && !selected ? { background: `color-mix(in oklab, ${team.colour} 26%, white)` } : undefined}
+                  className={cars ? cx(
+                    "group relative flex h-[5.5rem] min-w-0 scroll-mt-72 select-none flex-col justify-end overflow-hidden rounded-lg px-1.5 pb-1 text-left leading-tight lg:h-[clamp(6.5rem,14.5svh,14rem)] lg:scroll-mt-0 lg:rounded-xl lg:px-[0.55vw] lg:pb-[0.9svh]",
+                    "ease-out-strong transition-[transform,opacity] duration-150 [-webkit-touch-callout:none] focus-visible:outline-ink",
+                    selected ? "bg-ink text-chalk" : "text-ink",
+                    disabled ? "cursor-default! opacity-45" : "active:scale-96",
+                  ) : cx(
                     "flex h-12 min-w-0 scroll-mt-36 select-none flex-col justify-center overflow-hidden px-1.5 text-left leading-[1.15] lg:scroll-mt-4",
                     "ease-out-strong transition-transform duration-100 [-webkit-touch-callout:none]",
                     seat === 0 ? "rounded-l-md" : "rounded-r-md",
@@ -143,12 +165,13 @@ export function DriverGrid({
                     disabled ? "cursor-default!" : "active:scale-95",
                   )}
                 >
-                  <span className={cx("w-full truncate text-sm font-medium [font-stretch:86%]", roomy && "@xl:text-lg @xl:[font-stretch:100%] @7xl:text-2xl")}>
+                  {cars && <CarTile src={carPhoto("tile", team.id, entries.find((e) => e.driverId === driver.id)?.carNumber ?? 0)} />}
+                  <span className={cars ? "relative w-full truncate text-sm font-semibold [font-stretch:80%] lg:text-[clamp(0.875rem,1.1vw,1.625rem)] lg:[font-stretch:92%]" : cx("w-full truncate text-sm font-medium [font-stretch:86%]", roomy && "@xl:text-lg @xl:[font-stretch:100%] @7xl:text-2xl")}>
                     {driver.lastName}
                   </span>
-                  <span className={cx("tabular w-full truncate text-sm", selected ? "font-medium text-night" : "text-chalk-soft", selected && note && roomy && "@xl:text-lg")}>
+                  {cars ? note && <span className="big tabular absolute top-1 right-1.5 text-lg lg:top-[0.7svh] lg:right-[0.6vw] lg:text-[clamp(1.25rem,1.7vw,2.5rem)]">{note}</span> : <span className={cx("tabular w-full truncate text-sm", selected ? "font-medium text-night" : "text-chalk-soft", selected && note && roomy && "@xl:text-lg")}>
                     {note ?? driver.code}
-                  </span>
+                  </span>}
                 </button>
               );
             })}
@@ -156,5 +179,14 @@ export function DriverGrid({
         ))}
       </div>
     </div>
+  );
+}
+
+/** The car fills the tile above the name, nose to the right. */
+function CarTile({ src }: { src: string | null }) {
+  return src && (
+    <span aria-hidden className="absolute inset-x-0 top-0 bottom-[1.55rem] lg:bottom-[clamp(1.75rem,4.2svh,3.5rem)]">
+      <Image src={src} alt="" fill unoptimized draggable={false} className="ease-out-strong scale-108 object-contain object-bottom transition-transform duration-300 lg:group-hover:scale-116 motion-reduce:transition-none" />
+    </span>
   );
 }

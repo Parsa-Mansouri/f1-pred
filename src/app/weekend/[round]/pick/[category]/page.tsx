@@ -79,20 +79,19 @@ export default async function PickPage({ params }: Props) {
   const shared = { weekendId: weekend.id, player: me.slot, draft, locker };
   const lists = { constructors: season.constructors, drivers: season.drivers, entries: weekend.entries };
 
+  const topList = category !== "bold" && category !== "flop" && category !== "surprise";
+  const countdown = (className: string) => (
+    <LockCountdown key={state.deadlineAt} target={state.deadlineAt} serverNow={season.serverNow} label={`${CATEGORY_LABEL[category]} locks`} className={className} />
+  );
+
   return (
     <>
       {/* Picks up a moved deadline or a cancelled session when you come back to the tab. */}
       <LiveRefresh waiting={false} />
-      {header(
+      {topList ? null : header(
         <div className="text-right">
           <p aria-hidden className="text-sm text-chalk-soft">Locks in</p>
-          <LockCountdown
-            key={state.deadlineAt}
-            target={state.deadlineAt}
-            serverNow={season.serverNow}
-            label={`${CATEGORY_LABEL[category]} locks`}
-            className="text-lg lg:text-2xl"
-          />
+          {countdown("text-lg lg:text-2xl")}
         </div>,
       )}
       {category === "bold" ? (
@@ -107,6 +106,15 @@ export default async function PickPage({ params }: Props) {
           category={category}
           size={TOP_LIST_SIZE[category]}
           noun={`top ${TOP_LIST_SIZE[category]}`}
+          title={CATEGORY_LABEL[category]}
+          weekendName={weekend.name}
+          backHref={base}
+          countdown={
+            <div className="flex items-baseline gap-2 lg:block">
+              <p aria-hidden className="text-sm lg:text-base min-[100rem]:text-xl">Locks in</p>
+              {countdown("big text-lg lg:text-[clamp(1.6rem,2.2vw,3.5rem)]")}
+            </div>
+          }
         />
       )}
     </>

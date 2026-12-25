@@ -18,6 +18,15 @@
   --color-flop: #ff8b94;
   --color-surprise: #f2cf63;
 
+  /* The starting grid page: asphalt, with a light ground for the cars to stand on. */
+  --color-asphalt: #434b53;
+  --color-asphalt-deep: #353c43;
+  --color-paper: #f7f9fa;
+  --color-ink: #15191d;
+  --color-ink-soft: #59636c;
+  --color-parsa-ink: #0f8a62;
+  --color-amir-ink: #d2561f;
+
   --font-sans: var(--font-archivo), "Arial", sans-serif;
   --font-display: var(--font-archivo), "Arial", sans-serif;
 
@@ -96,6 +105,11 @@
 
 /* The 3D page fits the screen, so it needs no room for a page scrollbar. */
 @media (width >= 64rem) { html:has([data-fits]) { scrollbar-gutter: auto; } }
+
+/* A chosen car rolls up into its box on the grid. */
+.roll-in { animation: roll-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes roll-in { from { opacity: 0; transform: translateY(35%); } }
+@media (prefers-reduced-motion: reduce) { .roll-in { animation: none; } }
 
 .panels > * { animation: panel-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes panel-in { from { opacity: 0; transform: translateY(0.75rem); } }
