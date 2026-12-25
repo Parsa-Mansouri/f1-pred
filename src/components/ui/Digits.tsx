@@ -6,7 +6,7 @@ import { cx } from "./cx";
  */
 export function Digits({ value }: { value: string | number }) {
   return [...String(value)].map((char, i) => (
-    <span key={i} className={cx("inline-block text-center", /[\d-]/.test(char) && "w-[0.52em]", char === ":" && "w-[0.28em]")}>
+    <span key={i} className={cx("inline-block text-center", /[\d-]/.test(char) && "w-[var(--digit,0.52em)]", char === ":" && "w-[var(--colon,0.28em)]")}>
       {char}
     </span>
   ));

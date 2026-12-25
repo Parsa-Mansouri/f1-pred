@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Big_Shoulders, Public_Sans } from "next/font/google";
+import { Archivo, Big_Shoulders, Public_Sans } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
 import "./globals.css";
 
@@ -12,6 +12,13 @@ const display = Big_Shoulders({
 
 const sans = Public_Sans({
   variable: "--font-public-sans",
+  subsets: ["latin", "latin-ext"],
+});
+
+/** The new look. One family: wide for titles and menus, normal width for everything else. */
+const archivo = Archivo({
+  variable: "--font-archivo",
+  axes: ["wdth"],
   subsets: ["latin", "latin-ext"],
 });
 
@@ -31,7 +38,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${archivo.variable}`}>
       <body>
         <ToastProvider>{children}</ToastProvider>
       </body>

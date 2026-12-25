@@ -16,6 +16,15 @@
   --color-flop: #c81e3a;
   --color-surprise: #0b7a50;
 
+  /* The new look. Pages move over one at a time; the names above go when the last one has. */
+  --color-tarmac: #141a21;
+  --color-tarmac-soft: #4c5865;
+  --color-pit: #dfe4e8;
+  --color-pit-deep: #cbd2d8;
+  --color-parsa: #0b6b4f;
+  --color-amir: #e2622b;
+  --color-amir-ink: #a83c0d; /* the orange, dark enough for text */
+
   --font-display: var(--font-big-shoulders), "Big Shoulders Fallback", "Arial Narrow", sans-serif;
   --font-sans: var(--font-public-sans), system-ui, sans-serif;
 
@@ -106,4 +115,43 @@
   outline: 3px solid var(--color-ink);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--color-white);
+}
+
+/* The new look: Archivo throughout, at its wide setting for titles, menus and big numbers. */
+.look {
+  --digit: 0.74em;
+  --colon: 0.36em;
+  --font-display: var(--font-archivo), "Arial", sans-serif;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  color: var(--color-tarmac);
+}
+.look .display, .look .wide {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-stretch: 122%;
+  font-weight: 640;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+}
+
+/* The menu page fits the screen, so it needs no room for a page scrollbar. */
+@media (width >= 64rem) { html:has(.look) { scrollbar-gutter: auto; } }
+
+/* Laid over the 3D scene: light text, and player colours bright enough to read on dark. */
+.over {
+  --color-tarmac: #fff;
+  --color-tarmac-soft: #cdd5dc;
+  --color-pit-deep: #cbd2d8;
+  --color-parsa: #35c795;
+  --color-amir: #ff8350;
+  color: #fff;
+}
+.over-shade {
+  background: linear-gradient(rgb(16 21 27 / 0.6), transparent 26%), linear-gradient(transparent 38%, rgb(16 21 27 / 0.86) 66%);
+  @media (width >= 64rem) {
+    background:
+      radial-gradient(52rem 24rem at 0 0, rgb(16 21 27 / 0.72), transparent),
+      radial-gradient(44rem 28rem at 100% 0, rgb(16 21 27 / 0.82), transparent),
+      radial-gradient(62rem 36rem at 0 100%, rgb(16 21 27 / 0.9), rgb(16 21 27 / 0.7) 45%, transparent),
+      radial-gradient(58rem 46rem at 100% 100%, rgb(16 21 27 / 0.94), rgb(16 21 27 / 0.78) 50%, transparent);
+  }
 }
