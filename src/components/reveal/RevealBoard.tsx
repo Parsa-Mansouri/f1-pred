@@ -84,7 +84,7 @@ function Card({ position, sides, same }: { position: number; sides: [BoardSide, 
                 <p className="flex max-w-full text-lg font-medium text-chalk-soft lg:text-2xl">
                   <Who slot={sides[at].slot} name={sides[at].name} />
                 </p>
-                <p className={cx(huge, "lg:text-[min(7vw,11svh,11rem)]")}>{name(at)}</p>
+                <p className={cx(huge, "lg:text-[min(7.8vw,16svh,14rem)]")}>{name(at)}</p>
                 <span aria-hidden className="h-1.5 w-16 rounded-full" style={{ background: bar(at) }} />
               </motion.div>
             ))}
