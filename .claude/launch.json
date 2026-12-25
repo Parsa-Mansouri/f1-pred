@@ -12,6 +12,16 @@
         "3100"
       ],
       "port": 3100
+    },
+    {
+      "name": "pit-board-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/demo-server.mjs",
+        "-p",
+        "3100"
+      ],
+      "port": 3100
     }
   ]
 }

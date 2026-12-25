@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { createServer } from "vite";
 
-const env = Object.fromEntries(readFileSync(".env.local", "utf8").split(/\r?\n/).filter(Boolean)
+const env = Object.fromEntries(readFileSync(existsSync(".env.testdb") ? ".env.testdb" : ".env.local", "utf8").split(/\r?\n/).filter(Boolean)
   .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
 const url = env.NEXT_PUBLIC_SUPABASE_URL;
 if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(url)) throw new Error("Demo data is for the local database only");
