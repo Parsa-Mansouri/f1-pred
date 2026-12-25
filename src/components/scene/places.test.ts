@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import outlines from "@/data/outlines.json";
-import { LOCATIONS, placeFor } from "./places";
+import { LOCATIONS, placeFor, setOff } from "./places";
 
 describe("places", () => {
   const demo = JSON.parse(readFileSync("fixtures/demo/season.json", "utf8")) as { weekends: { location: string }[] };
@@ -22,6 +22,12 @@ describe("places", () => {
     expect(data.room.map((side: number[]) => side.length)).toEqual([n, n]);
     expect([...data.centre, ...data.speed, ...data.bend].every(Number.isFinite)).toBe(true);
     expect(Math.min(...data.speed)).toBeGreaterThan(5);
+  });
+
+  it("sets off on the lap wherever the line is", () => {
+    expect(setOff(0, 3300)).toBe(3240);
+    expect(setOff(60, 3300)).toBe(0);
+    expect(setOff(3200, 3300)).toBe(3140);
   });
 
   it("borrows Portimão for an unknown circuit", () => {

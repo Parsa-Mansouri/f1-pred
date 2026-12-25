@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import type { CarDesign, Face } from "@/lib/cars/design";
 import { buildCar, loadCar, WHEEL } from "./car";
-import type { Place } from "./places";
+import { setOff, type Place } from "./places";
 import { buildGarage, buildScenery, buildSky, LIGHTS } from "./scenery";
 import { thickAir } from "./surfaces";
 import { Track, type TrackData } from "./track";
@@ -105,7 +105,7 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
   scene.add(car.group, other.group);
 
   // Driving
-  let s = (scenery.startAt - 60 + data.length) % data.length, still = paused, now: View = view;
+  let s = setOff(scenery.startAt, data.length), still = paused, now: View = view;
   const basis = new THREE.Matrix4(), forward = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), here = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   const mine = { car, lean: 0, dive: 0 }, theirs = { car: other, lean: 0, dive: 0 };
   let speed = 0, duel = 7, apart = 0, side = 1, wasNear = false;

@@ -45,3 +45,5 @@ const PLACES: Record<string, Place> = {
 /** The place for a weekend's location. A circuit nobody has drawn yet borrows Portimão. */
 export const placeFor = (location: string | undefined): Place => PLACES[location ?? ""] ?? PLACES[location === "Sakhir" ? "Bahrain" : "Portimão"];
 export const LOCATIONS = Object.keys(PLACES);
+/** Where the cars set off: 60 m before the line, which is the end of the lap when the data starts at the line. */
+export const setOff = (line: number, length: number) => (line - 60 + length) % length;
