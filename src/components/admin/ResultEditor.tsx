@@ -161,7 +161,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
             <span className="big tabular text-4xl lg:text-6xl">{value.position ?? "–"}</span>
             <span aria-hidden className="mt-1 h-1.5 w-10 rounded-full" style={bar} />
             <span className="block w-full truncate text-[0.9375rem] font-medium lg:text-2xl">{driver.lastName}</span>
-            <span className="block text-sm text-chalk-soft">{driver.code}<span className="max-lg:hidden">, {note}</span></span>
+            <span className="block text-sm text-chalk-soft">{driver.code}, {note}</span>
             {flag && <span className="text-sm font-medium">{flag}</span>}
           </button>
         ) : (
@@ -290,7 +290,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
       )}
 
       {mode === "correct" && Object.keys(changes).length > 0 && (
-        <BottomBar note={clashes.length ? <span className="font-semibold text-flop">Same position twice. {clashes.join(", ")}</span> : ""}>
+        <BottomBar note={clashes.length ? <span className="font-medium text-flop">Same position twice. {clashes.join(", ")}</span> : ""}>
           <Button variant="quiet" onClick={() => setChanges({})}>Discard</Button>
           <Button disabled={clashes.length > 0} onClick={() => setAsk("save")}>
             Save {outgoing.length} {outgoing.length === 1 ? "change" : "changes"}
@@ -308,7 +308,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
             </Button>
           </BottomBar>
         ) : (
-          <BottomBar note={clashes.length ? <span className="font-semibold text-flop">Same position twice. {clashes.join(", ")}</span> : ""}>
+          <BottomBar note={clashes.length ? <span className="font-medium text-flop">Same position twice. {clashes.join(", ")}</span> : ""}>
             <Button variant="quiet" onClick={() => {
               setStep("order");
               toTop();
@@ -401,7 +401,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
         }}
       >
         {mode === "whole" && unplaced.length > 0 && (
-          <p className="font-semibold">
+          <p className="font-medium">
             Saved as not classified: {unplaced.map((r) => driverOf(r.driverId).code).join(", ")}.
           </p>
         )}

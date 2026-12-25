@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { lowerFirst } from "@/components/home/model";
-import { placeFor } from "@/components/scene/places";
 import { calledOff } from "@/components/season/stats";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { Badge } from "@/components/ui/Badge";
@@ -17,7 +16,7 @@ import { RuleButtons } from "@/components/verdict/RuleButtons";
 import { Settled } from "@/components/verdict/Settled";
 import { VoteButton, Voting, type Pending } from "@/components/verdict/Voting";
 import { targetName } from "@/components/verdict/words";
-import outlines from "@/data/outlines.json";
+import { Track } from "@/components/weekend/Track";
 import { getEvidence, getScores, getWeekend } from "@/lib/data/season";
 import { CATEGORY_LABEL } from "@/lib/labels";
 import type { PickTarget, Player, RuledCategory, VerdictCategory, VoteTarget } from "@/lib/types";
@@ -29,20 +28,6 @@ export const metadata: Metadata = { title: "Verdict" };
 const BAND = "px-5 py-10 lg:px-8 lg:py-16";
 const HEADING = "big text-2xl shadow-none! outline-none! lg:text-4xl";
 const SPLIT = "lg:grid lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] xl:gap-20";
-
-/** The weekend's track as a thin line, for a page that has nothing else to show yet. */
-function Track({ location }: { location: string }) {
-  const outline = outlines[placeFor(location).track as keyof typeof outlines];
-  if (!outline) return null;
-  const xs = outline.points.map((p) => p[0]);
-  const ys = outline.points.map((p) => p[1]);
-  const [x, y] = [Math.min(...xs), Math.min(...ys)];
-  return (
-    <svg aria-hidden viewBox={`${x - 20} ${y - 20} ${Math.max(...xs) - x + 40} ${Math.max(...ys) - y + 40}`} className="h-48 w-full text-chalk-soft lg:h-[26rem]">
-      <polygon points={outline.points.map((p) => p.join(",")).join(" ")} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 function Standing({ players, totals }: { players: Player[]; totals: number[] }) {
   const gap = Math.abs(totals[0] - totals[1]);
@@ -94,7 +79,7 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
         <p className="mt-3 max-w-[40ch] text-chalk-soft lg:text-lg">{text}</p>
         {action}
       </div>
-      <Track location={weekend.location} />
+      <Track location={weekend.location} className="h-48 w-full text-chalk lg:h-[min(52svh,40rem)]" />
     </div>
   );
 
@@ -140,7 +125,11 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
   }
 
   const cars = carsFor(season, weekend, "race");
-  const evidence = await getEvidence(weekend.id, "race");
+  // The incidents are extra: voting has to work without them.
+  const evidence = await getEvidence(weekend.id, "race").catch((error: unknown) => {
+    console.error("Verdict: evidence unavailable", error);
+    return [];
+  });
   const name = (target: PickTarget | VoteTarget) => targetName(target, season.drivers, season.constructors);
   const data: ClaimData = {
     cars,
@@ -251,8 +240,8 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
           : voted && current
             ? `Waiting for ${them.name}. Your vote is in: ${name(current.votes[me.id])}.`
             : split
-              ? `You two don't agree, so vote again. ${theyVoted ? `${them.name} has voted.` : `${them.name} hasn't voted yet.`}`
-              : `Who was it really? ${theyVoted ? `${them.name} has voted.` : `${them.name} hasn't voted yet.`}`;
+              ? `Your last votes didn't match. ${theyVoted ? `${them.name} has voted again.` : "Neither of you has voted again yet."}`
+              : `Who was it really? ${theyVoted ? `${them.name} has voted.` : "Neither of you has voted yet."}`;
 
     return (
       <section key={category} aria-labelledby={`verdict-${category}`} className={cx(BAND, SPLIT, index === 0 && "bg-lift")}>
@@ -271,7 +260,7 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
           )}
           {history.map((r) => (
             <dl key={r.round} className="mt-4 text-sm">
-              <dt className="text-chalk-soft">Round {r.round}</dt>
+              <dt className="text-chalk-soft">Vote {r.round}</dt>
               {players.map((p) => (
                 <dd key={p.id} className="mt-1 flex gap-2">
                   <PlayerName player={p} />

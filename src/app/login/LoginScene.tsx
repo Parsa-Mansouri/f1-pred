@@ -27,7 +27,7 @@ export function LoginScene() {
 
   return (
     <>
-      <Scene location="Bahrain" view="picks" design={GREEN} rival={ORANGE} selected={null} label="Two P22 cars racing at night" onMove={nothing} onStart={(still) => { setPaused(still); setStarted(true); }} paused={paused} inset={inset} onWorld={nothing} />
+      <Scene location="Bahrain" view="picks" design={GREEN} rival={ORANGE} selected={null} label="Two P22 cars racing at night" onMove={nothing} onStart={(still) => { if (still) setPaused(true); setStarted(true); }} paused={paused} inset={inset} onWorld={nothing} />
       <button
         type="button"
         onClick={() => setPaused(!paused)}

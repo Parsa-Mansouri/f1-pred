@@ -78,12 +78,12 @@ export function PitMenu({ maps, picks, season, last, foot, cars }: MenuData) {
     };
   }, [menu]);
 
-  const onStart = useCallback((still: boolean) => { setStarted(true); setPaused(still); }, []);
-  // The garage and the season page keep whichever circuit was there.
+  const onStart = useCallback((still: boolean) => { setStarted(true); if (still) setPaused(true); }, []);
+  // The garage and the season page keep whichever circuit was there, until a new weekend replaces it.
   const wanted = (asked === "last" && last ? last : picks).location ?? "";
   const [location, setLocation] = useState(wanted);
-  if (asked !== "garage" && asked !== "season" && wanted !== location) setLocation(wanted);
-  const track = maps[location];
+  if (wanted !== location && (!maps[location] || (asked !== "garage" && asked !== "season"))) setLocation(wanted);
+  const track = maps[location] ?? maps[wanted];
 
   const onMove = useCallback((lap: number) => {
     const [x, y] = track.points[Math.floor(lap * track.points.length) % track.points.length];

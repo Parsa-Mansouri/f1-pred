@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { LocalDate } from "@/components/home/LocalDate";
 import { lowerFirst, raceStart } from "@/components/home/model";
 import { placeFor } from "@/components/scene/places";
-import { Band } from "@/components/season/Band";
+import { Band } from "@/components/ui/Band";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { LockCountdown } from "@/components/shell/LockCountdown";
 import { Badge } from "@/components/ui/Badge";
@@ -12,10 +12,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { DoubleToggle } from "@/components/weekend/DoubleToggle";
 import { Actions, LockMeters, Score, type WeekendAction } from "@/components/weekend/Hero";
 import { Podium, RaceBoard, StartingGrid, type Named, type Pick } from "@/components/weekend/Sessions";
+import { owedVerdict } from "@/components/weekend/owed";
 import { Track } from "@/components/weekend/Track";
 import { getScores, getWeekend } from "@/lib/data/season";
 import { CATEGORY_LABEL, SESSION_LABEL, weekendCategories } from "@/lib/labels";
-import { CATEGORY_SESSION, type Category, type CategoryState, type RuledCategory, type SessionKind } from "@/lib/types";
+import { CATEGORY_SESSION, type Category, type CategoryState, type SessionKind } from "@/lib/types";
 import { driverMap, isOpen, isWaiting, sides, teamOf, weekendDone } from "@/lib/view";
 
 export const metadata: Metadata = { title: "Weekend" };
@@ -51,15 +52,7 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
 
   /* ---------- What is waiting on this player ---------- */
 
-  const vote = weekend.verdicts.find(
-    (v) => v.status === "voting" && !v.rounds.some((r) => r.round === v.round && r.votedBy.includes(me.id)),
-  );
-  const toRule = (["flop", "surprise", "bold"] as RuledCategory[]).find((category) => {
-    const state = weekend.categories.find((s) => s.category === category);
-    const pick = state?.revealed && !state.voided ? state.picks[them.id] : undefined;
-    const needs = pick?.category === "bold" || (pick && "target" in pick && pick.target.type === "other");
-    return needs && !weekend.rulings.some((r) => r.category === category && r.predictorId === them.id && r.ruledBy === me.id);
-  });
+  const { vote, toRule } = owedVerdict(season, weekend);
   const owed = vote
     ? `Your vote on the ${lowerFirst(CATEGORY_LABEL[vote.category])} is waiting.`
     : toRule
@@ -107,6 +100,7 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
       locked: s.lockedBy.includes(player.id),
       points: scoredPoints(player.id, s.category),
       closed: Boolean(s.closedAt),
+      ran: Boolean(weekend.results[CATEGORY_SESSION[s.category]]?.length),
     })),
     cta: s.voided ? "Open" : s.revealed ? "See both picks" : !isOpen(s, season.serverNow) ? "Open" : s.lockedBy.includes(me.id) ? "See your pick" : s.category === "pwhat" ? "Play it" : "Make your pick",
   });
@@ -183,14 +177,12 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
         detail={
           <>
             Round {weekend.round}, {placeFor(weekend.location).name}
-            {start && <>. Race <LocalDate date={start} /></>}
-            {(weekend.cancelled || (score?.provisional && done)) && (
-              <span className="ml-2 inline-block align-middle"><Badge kind={weekend.cancelled ? "cancelled" : "provisional"} /></span>
-            )}
+            {start && <>. <span className="whitespace-nowrap">Race <LocalDate date={start} /></span></>}
           </>
         }
         backHref="/"
         backLabel="Back to the season"
+        aside={weekend.cancelled || (score?.provisional && done) ? <Badge kind={weekend.cancelled ? "cancelled" : "provisional"} /> : undefined}
       />
 
       <div className="grid gap-6 px-5 pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16 lg:px-8 lg:pb-16">
@@ -214,7 +206,7 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
               {allSet && <p className="mt-1 font-medium">You&apos;re all set.</p>}
             </div>
           ) : (
-            <p className="big text-3xl lg:text-5xl">Everything is locked. Waiting for results.</p>
+            <p className="big text-3xl lg:text-5xl">{states.length === 0 ? "Not open yet." : "Everything is locked. Waiting for results."}</p>
           )}
 
           {owed && <p className="text-lg font-medium">{owed}</p>}

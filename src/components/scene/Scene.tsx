@@ -33,10 +33,10 @@ export function Scene({ location, view, design, rival, selected, label, onMove, 
   const world = useRef<World | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const veil = useRef<HTMLDivElement>(null);
-  const latest = useRef({ view, design, rival, selected, onMove, onStart, inset });
+  const latest = useRef({ view, design, rival, selected, onMove, onStart, inset, paused });
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
 
-  useEffect(() => { latest.current = { view, design, rival, selected, onMove, onStart, inset }; });
+  useEffect(() => { latest.current = { view, design, rival, selected, onMove, onStart, inset, paused }; });
 
   const place = placeFor(location), night = place.light === "night";
 
@@ -62,10 +62,12 @@ export function Scene({ location, view, design, rival, selected, label, onMove, 
         if (gone) return made.dispose();
         world.current = made;
         onWorld(made);
+        // Paused while it was loading, by the visitor or by a page on top. First, so what follows draws the still picture.
+        if (latest.current.paused) made.setPaused(true);
         made.setView(latest.current.view);
         made.setDesign(latest.current.design, latest.current.selected);
         made.setInset(latest.current.inset);
-        if (still) setState("ready");
+        if (still || latest.current.paused) setState("ready");
         latest.current.onStart(still);
       } catch (error) {
         console.error("The 3D scene could not start", error);
