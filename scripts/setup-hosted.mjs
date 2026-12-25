@@ -2,7 +2,7 @@
 //   npm run setup                                   creates the two accounts and writes .env.hosted for Vercel
 //   npm run setup -- --url https://your-site.vercel.app   tells Supabase where the site is, so results arrive
 // Nothing typed here is printed or committed.
-import { execFileSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -58,7 +58,7 @@ async function setSite(address) {
   try {
     const file = join(dir, "vault.sql");
     writeFileSync(file, `do $do$ begin ${put("ingest_url", site.origin)} ${put("ingest_secret", saved.INGEST_SECRET)} end $do$;`);
-    execFileSync("supabase", ["db", "query", local ? "--local" : "--linked", "-f", process.platform === "win32" ? `"${file}"` : file], { stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32" });
+    execSync(`supabase db query ${local ? "--local" : "--linked"} -f "${file}"`, { stdio: ["ignore", "ignore", "inherit"] });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
