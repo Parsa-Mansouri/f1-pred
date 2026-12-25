@@ -154,7 +154,8 @@ export function buildCar(parts: Parts, design: CarDesign, pixels: number, onPain
     livery.draw(next, selected);
     trim.color.set(next.accent);
     ring.value.set(next.accent);
-    const [roughness, metalness, clearcoat] = { gloss: [0.42, 0.1, 1], matte: [0.72, 0, 0], metallic: [0.3, 0.7, 1] }[next.finish];
+    // Never quite zero: without any lacquer three.js swaps the shader, which stalls the picture.
+    const [roughness, metalness, clearcoat] = { gloss: [0.42, 0.1, 1], matte: [0.72, 0, 0.01], metallic: [0.3, 0.7, 1] }[next.finish];
     Object.assign(body, { roughness, metalness, clearcoat });
   };
   setDesign(design, null);

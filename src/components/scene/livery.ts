@@ -161,7 +161,7 @@ export function createLivery(pixels: number, onChange: () => void): Livery {
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .014, .017), bare);`)
           .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .5, bare);")
           .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - bare;")
-          .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat *= 1. - bare * .75;");
+          .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1. - bare * .75;\n#endif");
       };
     },
     imageAt(design, face, x, y) {
