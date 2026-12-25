@@ -20,12 +20,12 @@ export interface TargetPickerProps {
   constructors: Constructor[];
   drivers: Driver[];
   entries: Entry[];
-  otherNote: string;
+  locker: string | null;
 }
 
 type Kind = PickTarget["type"];
 
-export function TargetPicker({ weekendId, category, player, otherName, draft, constructors, drivers, entries, otherNote }: TargetPickerProps) {
+export function TargetPicker({ weekendId, category, player, otherName, draft, constructors, drivers, entries, locker }: TargetPickerProps) {
   const [stored, setStored] = useStored(draft);
   const saved = parseStored(stored);
   const kind: Kind = saved.kind === "team" || saved.kind === "other" ? saved.kind : "driver";
@@ -49,7 +49,7 @@ export function TargetPicker({ weekendId, category, player, otherName, draft, co
   const past = category === "flop" ? "flopped" : "surprised";
   const teamOfDriver = driver && teams.find((c) => c.id === entries.find((e) => e.driverId === driver.id)?.constructorId);
   const chosen =
-    kind === "driver" ? driver && `${driver.firstName} ${driver.lastName}` : kind === "team" ? team?.name : target && "Your own call";
+    kind === "driver" ? driver?.lastName : kind === "team" ? team?.name : target && "Your own call";
 
   return (
     <>
@@ -119,7 +119,8 @@ export function TargetPicker({ weekendId, category, player, otherName, draft, co
         player={player}
         label={`Lock ${noun}`}
         ready={Boolean(target)}
-        note={chosen ? `${chosen}, not locked yet. ${otherNote}` : `Nothing chosen yet. ${otherNote}`}
+        note={chosen ? `${chosen}${locker ? "." : ", not locked yet."}` : "Nothing chosen yet."}
+        locker={locker}
         confirmTitle={`Lock your ${noun}?`}
         draft={draft}
         lock={() => lockTarget(weekendId, category, target!)}

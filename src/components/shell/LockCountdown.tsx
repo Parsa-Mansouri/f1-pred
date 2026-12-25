@@ -15,6 +15,6 @@ export function LockCountdown({ target, serverNow, label, className }: {
   // The clock isn't readable while prerendering, and Countdown shows no digits there anyway.
   const [offset] = useState(() => (typeof window === "undefined" ? 0 : Date.parse(serverNow) - Date.now()));
   return (
-    <Countdown target={target} serverOffsetMs={offset} label={label} className={className} onDone={() => router.refresh()} />
+    <Countdown target={target} serverOffsetMs={offset} label={label} className={className} onDone={() => navigator.onLine && router.refresh()} />
   );
 }

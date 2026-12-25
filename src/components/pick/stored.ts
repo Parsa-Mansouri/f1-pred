@@ -38,6 +38,17 @@ function subscribe(notify: () => void) {
   };
 }
 
+let justLocked = false;
+/** Tells the board that replaces the picker to take focus. */
+export const markLocked = () => {
+  justLocked = true;
+};
+export const takeJustLocked = () => {
+  const was = justLocked;
+  justLocked = false;
+  return was;
+};
+
 /** A string kept on this device. `undefined` until the browser has been asked. */
 export function useStored(key: string) {
   const value = useSyncExternalStore(subscribe, () => read(key), () => undefined);

@@ -13,6 +13,10 @@ const weekend = (round: number, extra: Partial<WeekendBundle> = {}) =>
     categories: [{ deadlineAt: `2027-03-${String(round).padStart(2, "0")}T12:00:00Z` }],
     verdicts: [],
     doubledBy: [],
+    sessions: [
+      { kind: "qualifying", cancelled: false },
+      { kind: "race", cancelled: false },
+    ],
     results: { race: [{}] },
     ...extra,
   }) as unknown as WeekendBundle;
@@ -48,6 +52,13 @@ describe("gapSeries", () => {
   it("leaves out cancelled weekends and weekends without a race result", () => {
     const weekends = [weekend(1), weekend(2, { cancelled: true }), weekend(3, { results: {} })];
     expect(gapSeries(weekends, scores(score(1, 1, 0), score(3, 9, 0)), "a", "b")).toHaveLength(1);
+  });
+
+  it("counts a weekend whose race was cancelled after qualifying scored", () => {
+    const sessions = [{ kind: "qualifying", cancelled: false }, { kind: "race", cancelled: true }] as WeekendBundle["sessions"];
+    const results = { qualifying: [{}] } as unknown as WeekendBundle["results"];
+    const series = gapSeries([weekend(1), weekend(2, { sessions, results })], scores(score(1, 1, 0), score(2, 6, 2)), "a", "b");
+    expect(series.at(-1)).toMatchObject({ round: 2, left: 7, right: 2 });
   });
 
   it("holds a full season", () => {

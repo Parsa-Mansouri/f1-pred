@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { lowerFirst } from "@/components/home/model";
+import { calledOff } from "@/components/season/stats";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { Badge } from "@/components/ui/Badge";
 import { cx } from "@/components/ui/cx";
@@ -14,7 +16,7 @@ import { targetName } from "@/components/verdict/words";
 import { getScores, getWeekend } from "@/lib/data/season";
 import { CATEGORY_LABEL } from "@/lib/labels";
 import type { PickTarget, Player, RuledCategory, VerdictCategory, VoteTarget } from "@/lib/types";
-import { isWaiting, sides } from "@/lib/view";
+import { isWaiting, sides, weekendDone } from "@/lib/view";
 
 export const metadata: Metadata = { title: "Verdict" };
 
@@ -40,9 +42,10 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
   const base = `/weekend/${weekend.round}`;
   const score = scores.weekends.find((s) => s.weekendId === weekend.id);
   const raceIn = Boolean(weekend.results.race?.length);
+  const cancelled = calledOff(weekend);
   const race = weekend.sessions.find((s) => s.kind === "race");
   const changed = weekend.sessions.some((s) => s.resultsChangedAt);
-  const badge = weekend.cancelled ? (
+  const badge = cancelled ? (
     <Badge kind="cancelled" />
   ) : changed ? (
     <Badge kind="changed">Changed</Badge>
@@ -51,16 +54,45 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
   ) : undefined;
   const header = <PageHeader title="Verdict" backHref={base} backLabel={`Back to ${weekend.name}`} aside={badge} />;
 
-  if (!raceIn || weekend.cancelled || !score) {
+  const [a, b] = players.map((p) => score?.players[p.id].total ?? 0);
+  const outcome =
+    a === b ? `Round ${weekend.round} is a draw` : `${(a > b ? left : right).name} takes round ${weekend.round}`;
+
+  // No race means nothing to judge, but the other sessions still score.
+  if (!raceIn && race?.cancelled && !cancelled && score) {
+    const counted = weekend.hasSprint ? "Only qualifying and the sprint count." : "Only qualifying counts.";
+    return (
+      <>
+        <LiveRefresh waiting={isWaiting(season, weekend)} />
+        {header}
+        {weekendDone(weekend) ? (
+          <Settled
+            title={outcome}
+            players={players}
+            scores={score.players}
+            note={`The race was cancelled. ${counted}${score.provisional ? " Points can still change after the next-day recheck." : ""}`}
+          />
+        ) : (
+          <EmptyState title="The race was cancelled">There&apos;s nothing to judge. {counted}</EmptyState>
+        )}
+        <section aria-labelledby="points" className="px-4 pt-5 pb-6">
+          <h2 id="points" className="display py-2 text-3xl">Points</h2>
+          <PointsTable players={players} scores={score.players} hasSprint={weekend.hasSprint} />
+        </section>
+      </>
+    );
+  }
+
+  if (!raceIn || cancelled || !score) {
     return (
       <>
         <LiveRefresh waiting={isWaiting(season, weekend)} />
         {header}
         <EmptyState
-          title={weekend.cancelled ? "This weekend was cancelled" : "Results aren't in yet"}
+          title={cancelled ? "This weekend was cancelled" : "Results aren't in yet"}
           action={<Link href={base} className={LINK}>Back to the weekend</Link>}
         >
-          {weekend.cancelled ? "There's nothing to judge and nobody scores." : "Voting opens once the race results arrive."}
+          {cancelled ? "There's nothing to judge and nobody scores." : "Voting opens once the race results arrive."}
         </EmptyState>
       </>
     );
@@ -134,7 +166,7 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
     return (
       <section key={category} aria-labelledby={`verdict-${category}`} className="px-4 pt-5">
         <div className={cx("h-1.5", category === "flop" ? "bg-flop" : "bg-surprise")} />
-        <h2 id={`verdict-${category}`} tabIndex={-1} className="display py-2 text-3xl">
+        <h2 id={`verdict-${category}`} tabIndex={-1} className="display py-2 text-3xl shadow-none! outline-none!">
           {CATEGORY_LABEL[category]}
         </h2>
 
@@ -168,11 +200,14 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
                 <p className="pt-1 text-sm">
                   {players
                     .map((p) => {
-                      const points = score.players[p.id].lines.find((l) => l.category === category);
-                      return points && points.points > 0 ? `${p.name} scores ${points.points}` : null;
+                      const pick = state.picks[p.id];
+                      // An Other pick scores from its ruling, whatever the vote says.
+                      if (!pick || !("target" in pick) || pick.target.type === "other") return null;
+                      const points = score.players[p.id].lines.find((l) => l.category === category)?.points ?? 0;
+                      return points > 0 ? `${p.name} scores ${points}.` : null;
                     })
                     .filter(Boolean)
-                    .join(". ") || "Nobody scores from this vote."}
+                    .join(" ") || "Nobody scores from this vote."}
                 </p>
               </div>
             )}
@@ -228,6 +263,7 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
       return text ? [{ category, predictor, text, cameTrue: rulingOf(category, predictor.id) }] : [];
     });
   });
+  const toJudge = calls.find((c) => c.predictor.id === them.id && c.cameTrue === null);
   const owedToMe = calls.some((c) => c.predictor.id === me.id && c.cameTrue === null);
 
   const agreedAll = (["flop", "surprise"] as VerdictCategory[]).every(
@@ -248,8 +284,14 @@ export default async function VerdictPage({ params }: PageProps<"/weekend/[round
         entries={weekend.entries}
         cars={cars}
         pending={pending}
+        owed={toJudge ? { category: toJudge.category, label: `Judge ${them.name}'s ${lowerFirst(CATEGORY_LABEL[toJudge.category])}` } : null}
+        settled={settled ? outcome : null}
       >
-        {settled && <Settled round={weekend.round} players={players} scores={score.players} provisional={score.provisional} />}
+        {settled && <Settled title={outcome} players={players} scores={score.players} note={
+              score.provisional
+                ? "Everything is judged. Points can still change after the next-day recheck."
+                : "Everything is judged. This one is in the books."
+            } />}
         {sections}
 
         <section aria-labelledby="rulings" className="px-4 pt-7">

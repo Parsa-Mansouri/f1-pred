@@ -40,6 +40,8 @@ export function CategoryReveal({ season, weekend, state, scores, category, repla
   const drivers = driverMap(season);
   const constructors = constructorMap(season);
 
+  // Past the deadline an unlocked side has missed it, even before the server closes the category.
+  const over = !isOpen(state, season.serverNow);
   const both = [left, right].map((player) => {
     const pick = state.revealed ? state.picks[player.id] : state.picks[me.id] && player.id === me.id ? state.picks[me.id] : undefined;
     const lines: ScoreLine[] = score?.players[player.id]?.lines.filter((l) => l.category === category) ?? [];
@@ -48,8 +50,9 @@ export function CategoryReveal({ season, weekend, state, scores, category, repla
     const info: SideInfo = {
       name: player.name,
       slot: player.slot,
-      sealed: !state.revealed && player.id !== me.id,
-      missed: state.revealed && !locked,
+      sealed: !state.revealed && player.id !== me.id && (locked || !over),
+      locked,
+      missed: !locked && (state.revealed || over),
       total: scored.length ? scored.reduce((sum, l) => sum + l.points, 0) : null,
     };
     return { info, pick, lines };

@@ -12,7 +12,7 @@ import { SESSION_LABEL } from "@/lib/labels";
 import type { Driver, EvidenceRow, SessionKind } from "@/lib/types";
 import { ChangeChip } from "./ChangeChip";
 import { DriverDetail } from "./DriverDetail";
-import { byFinish, positionWords, teamCars, teamTotals, type Car, type MainSession } from "./facts";
+import { byFinish, positionWords, teamCars, teamTotals, type Car, type MainSession, type TeamTotals } from "./facts";
 import { CarsTable, TeamSummary } from "./TeamDetail";
 
 export interface EvidenceViewProps {
@@ -23,6 +23,7 @@ export interface EvidenceViewProps {
   evidence: Partial<Record<SessionKind, EvidenceRow[]>>;
   /** Sessions that have results. */
   published: SessionKind[];
+  cancelled: SessionKind[];
   badge: ReactNode;
 }
 
@@ -41,11 +42,18 @@ function hrefWith(params: URLSearchParams, changes: Record<string, string | null
   return `${base}/evidence${query ? `?${query}` : ""}`;
 }
 
+const OFF: Record<MainSession, string> = { race: "The race was cancelled.", sprint: "The sprint was cancelled." };
+
 const modified = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0;
 
-export function EvidenceView({ weekendName, base, drivers, cars, evidence, published, badge }: EvidenceViewProps) {
+export function EvidenceView({ weekendName, base, drivers, cars, evidence, published, cancelled, badge }: EvidenceViewProps) {
   const params = useSearchParams();
-  const session: MainSession = params.get("session") === "sprint" && cars.sprint ? "sprint" : "race";
+  // Without a race the sprint is the better place to start.
+  const fallback: MainSession = cancelled.includes("race") && published.includes("sprint") ? "sprint" : "race";
+  const asked = params.get("session");
+  const session: MainSession = asked === "race" || (asked === "sprint" && cars.sprint) ? asked : fallback;
+  /** This session never ran, so only qualifying has anything to say. */
+  const off = cancelled.includes(session);
   const list = cars[session] ?? [];
   const tab = params.get("tab") === "teams" ? "teams" : "drivers";
   const sort = (["won", "finish"].includes(params.get("sort") ?? "") ? params.get("sort") : "lost") as Sort;
@@ -117,7 +125,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
         label="Session"
         options={[{ value: "race", label: "Race" }, { value: "sprint", label: "Sprint" }]}
         value={session}
-        onValueChange={(value) => replace({ session: value === "race" ? null : value })}
+        onValueChange={(value) => replace({ session: value === fallback ? null : value })}
       />
     </div>
   );
@@ -140,13 +148,14 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
     return (
       <>
         {header(car.driver.lastName)}
-        <div ref={top} tabIndex={-1} className="outline-none">
+        <div ref={top} tabIndex={-1} className="shadow-none! outline-none!">
           {sessionSwitch}
           <DriverDetail
             key={`${car.driver.id}-${session}`}
             car={car}
             mate={mate}
             session={session}
+            cancelled={off}
             drivers={drivers}
             evidence={rows(session)}
             quali={rows("qualifying")}
@@ -167,15 +176,16 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
     return (
       <>
         {header(team[0].team.shortName)}
-        <div ref={top} tabIndex={-1} className="outline-none">
+        <div ref={top} tabIndex={-1} className="shadow-none! outline-none!">
           {sessionSwitch}
           <div className="flex flex-col gap-3 px-4 pb-6">
-            <TeamSummary cars={team} />
+            {off ? <p className="font-semibold">{OFF[session]}</p> : <TeamSummary cars={team} />}
             <CarsTable
               cars={team}
               session={session}
+              cancelled={off}
               heading={(c) => textLink(driverHref(c.driver.id), c.driver.lastName)}
-              extra={[
+              extra={off ? [] : [
                 { label: "Race control messages", cell: (c) => count(c, "incidents") },
                 { label: "Pit stops", cell: (c) => count(c, "pits") },
               ]}
@@ -188,6 +198,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
   }
 
   const nothing = published.length === 0;
+  const allOff = nothing && cancelled.includes("race") && cancelled.includes("qualifying");
   const unpublished = !published.includes(session);
 
   const sorted = [...list].sort((a, b) => {
@@ -199,11 +210,17 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
   });
   const numbered = sort === "finish" ? sorted : sorted.filter((c) => c.change.kind === "moved");
   const others = sort === "finish" ? [] : sorted.filter((c) => c.change.kind !== "moved");
+  // Looking for a flop, a car that went out matters more than one that gained, so it comes straight after the losses.
+  const split = sort === "lost" ? numbered.findIndex((c) => places(c)! >= 0) : -1;
+  const before = split < 0 ? numbered : numbered.slice(0, split);
+  const after = split < 0 ? [] : numbered.slice(split);
 
   const quali = session === "race";
-  const columns = quali
-    ? "grid-cols-[minmax(0,1fr)_2.75rem_2.75rem_2.75rem_4.25rem]"
-    : "grid-cols-[minmax(0,1fr)_2.75rem_2.75rem_4.25rem]";
+  const columns = off
+    ? "grid-cols-[minmax(0,1fr)_4.25rem]"
+    : quali
+      ? "grid-cols-[minmax(0,1fr)_2.75rem_2.75rem_2.75rem_4.25rem]"
+      : "grid-cols-[minmax(0,1fr)_2.75rem_2.75rem_4.25rem]";
   const number = (value: number | null | undefined, missing = "Not published") =>
     value ? (
       <span className="display text-center text-2xl">{value}</span>
@@ -217,7 +234,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
         id={`row-driver-${c.driver.id}`}
         href={driverHref(c.driver.id)}
         onClick={open(driverHref(c.driver.id))}
-        aria-label={`${c.driver.firstName} ${c.driver.lastName}, ${c.team.name}. ${quali ? `Qualified ${positionWords(c.quali, "qualifying")}, ` : ""}grid ${c.result?.grid ?? "not published"}, finished ${positionWords(c.result, session)}${c.change.kind === "moved" ? `, ${c.change.places === 0 ? "held position" : `${c.change.places > 0 ? "won" : "lost"} ${Math.abs(c.change.places)}`}` : ""}`}
+        aria-label={`${c.driver.firstName} ${c.driver.lastName}, ${c.team.name}. ${quali ? `Qualified ${positionWords(c.quali, "qualifying")}${off ? "" : ", "}` : ""}${off ? "" : `grid ${c.result?.grid ?? "not published"}, finished ${positionWords(c.result, session)}${c.change.kind === "moved" ? `, ${c.change.places === 0 ? "held position" : `${c.change.places > 0 ? "won" : "lost"} ${Math.abs(c.change.places)}`}` : ""}`}`}
         className={`grid min-h-12 items-center gap-1 border-b border-slot bg-white pr-2 transition-transform duration-100 active:scale-[0.99] ${columns}`}
       >
         <span className="flex min-w-0 items-center gap-2 self-stretch">
@@ -226,11 +243,15 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
           <span className="truncate text-xs text-ink-soft">{c.driver.lastName}</span>
         </span>
         {quali && number(c.quali?.position, c.quali ? "No time" : "Not published")}
-        {number(c.result?.grid)}
-        {number(c.result?.position, c.result ? (c.change.kind === "out" ? "Out" : "Not classed") : "Not published")}
-        <span className="flex min-w-0 justify-center">
-          <ChangeChip change={c.change} />
-        </span>
+        {!off && (
+          <>
+            {number(c.result?.grid)}
+            {number(c.result?.position, c.result ? (c.change.kind === "out" ? "Out" : "Not classed") : "Not published")}
+            <span className="flex min-w-0 justify-center">
+              <ChangeChip change={c.change} />
+            </span>
+          </>
+        )}
       </a>
     </li>
   );
@@ -239,24 +260,44 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
     <div aria-hidden className={`grid gap-1 pr-2 pb-1 text-center text-xs text-ink-soft ${columns}`}>
       <span className="pl-3.5 text-left">Driver</span>
       {quali && <span>Quali</span>}
-      <span>Grid</span>
-      <span>Finish</span>
-      <span>Places</span>
+      {!off && (
+        <>
+          <span>Grid</span>
+          <span>Finish</span>
+          <span>Places</span>
+        </>
+      )}
     </div>
   );
 
+  const weight = (t: TeamTotals) => t.places ?? (t.points === null ? 99 : -99);
   const teams = [...new Set(list.map((c) => c.team.id))]
     .map((id) => teamCars(list, id))
     .map((pair) => ({ pair, totals: teamTotals(pair) }))
-    .sort((a, b) => (a.totals.places ?? 99) - (b.totals.places ?? 99) || a.pair[0].team.name.localeCompare(b.pair[0].team.name, "en"));
+    // Both cars out is the worst a team can do. No result at all sorts last.
+    .sort((a, b) => weight(a.totals) - weight(b.totals) || a.pair[0].team.name.localeCompare(b.pair[0].team.name, "en"));
 
   return (
     <>
       {header("Evidence")}
       {nothing ? (
-        <EmptyState title="Results aren't in yet">
-          Qualifying and race numbers show up here after each session.
+        <EmptyState title={allOff ? "This weekend was cancelled" : "Results aren't in yet"}>
+          {allOff ? "There's no evidence to go through." : "Qualifying and race numbers show up here after each session."}
         </EmptyState>
+      ) : off ? (
+        <>
+          {sessionSwitch}
+          <p className="px-4 pb-3 font-semibold">
+            {OFF[session]}
+            {quali && published.includes("qualifying") && " This is how qualifying went."}
+          </p>
+          {quali && published.includes("qualifying") && (
+            <div className="px-4 pb-4">
+              {head}
+              <ul>{[...list].sort(byFinish).map(row)}</ul>
+            </div>
+          )}
+        </>
       ) : (
         <>
           {sessionSwitch}
@@ -287,13 +328,19 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
                         />
                       </div>
                       {head}
-                      <ul>{numbered.map(row)}</ul>
+                      <ul>{before.map(row)}</ul>
                       {others.length > 0 && (
                         <>
                           <h2 className="pt-4 pb-1 text-sm font-bold">
-                            {numbered.length ? "Retired or without a place change" : "Places not published"}
+                            {others.some((c) => c.change.kind === "out") ? "Out or not classified" : "Places not published"}
                           </h2>
                           <ul>{others.map(row)}</ul>
+                        </>
+                      )}
+                      {after.length > 0 && (
+                        <>
+                          <h2 className="pt-4 pb-1 text-sm font-bold">Held or won places</h2>
+                          <ul>{after.map(row)}</ul>
                         </>
                       )}
                     </>
@@ -303,38 +350,41 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
                   value: "teams",
                   label: "Teams",
                   content: (
-                    <ul className="flex flex-col gap-1.5">
-                      {teams.map(({ pair, totals }) => (
-                        <li key={pair[0].team.id}>
-                          <a
-                            id={`row-team-${pair[0].team.id}`}
-                            href={teamHref(pair[0].team.id)}
-                            onClick={open(teamHref(pair[0].team.id))}
-                            className="flex min-h-16 items-stretch gap-2 bg-white pr-3 shadow-[inset_0_0_0_1px_var(--color-edge)] transition-transform duration-100 active:scale-[0.99]"
-                          >
-                            <span aria-hidden className="w-1.5 shrink-0" style={{ background: pair[0].team.colour }} />
-                            <span className="min-w-0 flex-1 py-2">
-                              <span className="block truncate font-bold">{pair[0].team.shortName}</span>
-                              <span className="flex flex-wrap gap-1 pt-1">
-                                {pair.map((c) => (
-                                  <ChangeChip key={c.driver.id} change={c.change} prefix={c.driver.code} />
-                                ))}
+                    <>
+                      <p className="pb-2 text-sm text-ink-soft">Worst first: both cars out, then most places lost.</p>
+                      <ul className="flex flex-col gap-1.5">
+                        {teams.map(({ pair, totals }) => (
+                          <li key={pair[0].team.id}>
+                            <a
+                              id={`row-team-${pair[0].team.id}`}
+                              href={teamHref(pair[0].team.id)}
+                              onClick={open(teamHref(pair[0].team.id))}
+                              className="flex min-h-16 items-stretch gap-2 bg-white pr-3 shadow-[inset_0_0_0_1px_var(--color-edge)] transition-transform duration-100 active:scale-[0.99]"
+                            >
+                              <span aria-hidden className="w-1.5 shrink-0" style={{ background: pair[0].team.colour }} />
+                              <span className="min-w-0 flex-1 py-2">
+                                <span className="block truncate font-bold">{pair[0].team.shortName}</span>
+                                <span className="flex flex-wrap gap-1 pt-1">
+                                  {pair.map((c) => (
+                                    <ChangeChip key={c.driver.id} change={c.change} prefix={c.driver.code} />
+                                  ))}
+                                </span>
                               </span>
-                            </span>
-                            <span className="shrink-0 self-center text-right">
-                              {totals.points === null ? (
-                                <span className="text-xs text-ink-soft">Not published</span>
-                              ) : (
-                                <>
-                                  <span className="display block text-3xl">{totals.points}</span>
-                                  <span className="block text-xs text-ink-soft">points</span>
-                                </>
-                              )}
-                            </span>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
+                              <span className="shrink-0 self-center text-right">
+                                {totals.points === null ? (
+                                  <span className="text-xs text-ink-soft">Not published</span>
+                                ) : (
+                                  <>
+                                    <span className="display block text-3xl">{totals.points}</span>
+                                    <span className="block text-xs text-ink-soft">points</span>
+                                  </>
+                                )}
+                              </span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
                   ),
                 },
               ]}

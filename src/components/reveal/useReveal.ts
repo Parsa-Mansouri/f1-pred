@@ -1,7 +1,16 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
-import { useStored } from "@/components/pick/stored";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { takeJustLocked, useStored } from "@/components/pick/stored";
+
+/** Locking swaps the button that had focus for the board, so focus moves to the board. */
+export function useLockedFocus() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (takeJustLocked()) ref.current?.focus({ preventScroll: true });
+  }, []);
+  return ref;
+}
 
 /**
  * Counts up to `steps`, one at a time. Plays once per player on this phone unless `replay`,
@@ -47,5 +56,12 @@ export function useReveal(seenKey: string, steps: number, replay: boolean, ready
     };
   }, [mode, step, steps, setSeen]);
 
-  return { shown, done, still: mode === "still", showAll: () => setStep(steps) };
+  return {
+    shown,
+    done,
+    /** The phone hasn't said yet whether this was seen, so "Show all" would only flash. */
+    asking: ready && mode === null,
+    still: mode === "still",
+    showAll: () => setStep(steps),
+  };
 }

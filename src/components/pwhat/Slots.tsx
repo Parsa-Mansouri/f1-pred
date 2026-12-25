@@ -21,7 +21,7 @@ export function Slots({ slots, plateRef }: {
         <li key={slot.rollNo} className="min-w-0">
           <p className="flex h-6 items-center justify-between gap-1">
             <span className="truncate text-sm text-ink-soft">Roll {slot.rollNo}</span>
-            <span className="display text-2xl leading-none">{slot.position === null ? "" : `P${slot.position}`}</span>
+            <span className="display pr-1 text-2xl leading-none">{slot.position === null ? "" : `P${slot.position}`}</span>
           </p>
           {slot.driver ? (
             <div ref={(node) => plateRef?.(slot.rollNo, node)} className="relative z-10">

@@ -7,9 +7,15 @@ import {
   type VoteTarget,
   type WeekendBundle,
 } from "@/lib/types";
+import { weekendDone } from "@/lib/view";
 
-/** A weekend counts as finished once the race has a result. */
-export const isFinished = (weekend: WeekendBundle) => !weekend.cancelled && Boolean(weekend.results.race?.length);
+/** Finished once the race has a result, or once everything else has when the race was cancelled. */
+export const isFinished = (weekend: WeekendBundle) =>
+  !weekend.cancelled && (Boolean(weekend.results.race?.length) || weekendDone(weekend));
+
+/** Cancelled as a whole, or one session at a time in admin until none was left. */
+export const calledOff = (weekend: WeekendBundle) =>
+  weekend.cancelled || (weekend.sessions.length > 0 && weekend.sessions.every((s) => s.cancelled));
 
 export const calendar = (weekends: WeekendBundle[]) =>
   weekends.filter((w) => !w.cancelled).sort((a, b) => a.round - b.round);

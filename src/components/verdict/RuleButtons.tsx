@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { rulePick } from "@/lib/data/actions";
 import type { RuledCategory } from "@/lib/types";
+import { NO_ANSWER, useActed } from "./Voting";
 
 const CHOICES = [
   { value: true, label: "Came true" },
@@ -20,18 +21,25 @@ export function RuleButtons({ weekendId, category, cameTrue, label }: {
 }) {
   const [saving, setSaving] = useState<boolean | null>(null);
   const [error, setError] = useState("");
+  const acted = useActed();
 
   async function rule(value: boolean) {
     if (saving !== null || value === cameTrue) return;
     setSaving(value);
+    acted();
     setError("");
-    const result = await rulePick(weekendId, category, value);
-    setSaving(null);
-    if (!result.ok) setError(result.message);
+    try {
+      const result = await rulePick(weekendId, category, value);
+      if (!result.ok) setError(result.message);
+    } catch {
+      setError(NO_ANSWER);
+    } finally {
+      setSaving(null);
+    }
   }
 
   return (
-    <div role="group" aria-label={label} className="pt-2">
+    <div id={`judge-${category}`} role="group" aria-label={label} className="pt-2">
       <div className="grid grid-cols-2 gap-1">
         {CHOICES.map((choice) => (
           <Button

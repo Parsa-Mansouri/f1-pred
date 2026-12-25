@@ -1,7 +1,8 @@
 /** What the home screen derives from the season bundle. Pure, so it can run on the server. */
 import { CATEGORY_LABEL, weekendCategories } from "@/lib/labels";
 import type { RuledCategory, SeasonBundle, WeekendBundle } from "@/lib/types";
-import { isOpen, nextLock, sides } from "@/lib/view";
+import { calendar, calledOff, isFinished } from "@/components/season/stats";
+import { isOpen, nextLock, sides, weekendDone } from "@/lib/view";
 
 export const raceIn = (weekend: WeekendBundle) => Boolean(weekend.results.race?.length);
 
@@ -13,7 +14,7 @@ export const lowerFirst = (label: string) => label.replace(/^[A-Z](?!-)/, (c) =>
 export function currentWeekend(season: SeasonBundle): WeekendBundle | undefined {
   const now = Date.parse(season.serverNow);
   return season.weekends
-    .filter((w) => !w.cancelled && !raceIn(w))
+    .filter((w) => !calledOff(w) && !isFinished(w))
     .sort((a, b) => a.round - b.round)
     .find((w) => {
       const start = raceStart(w);
@@ -54,30 +55,54 @@ function waitingOnMe(season: SeasonBundle): Action | null {
   return null;
 }
 
-/** The one main action: a waiting vote or ruling, then the next pick, then the next weekend. */
-export function mainAction(season: SeasonBundle): Action | null {
-  const waiting = waitingOnMe(season);
-  if (waiting) return waiting;
+/** Title picks are open and this player hasn't locked theirs. */
+export function titleToPick({ title, serverNow, viewerId, weekends }: SeasonBundle): boolean {
+  return (
+    title.closedAt === null &&
+    title.deadlineAt !== null &&
+    Date.parse(serverNow) < Date.parse(title.deadlineAt) &&
+    !title.lockedBy.includes(viewerId) &&
+    Boolean(calendar(weekends)[0]?.entries.length)
+  );
+}
 
-  const { me } = sides(season);
+/** The next pick this player still has to lock, on the weekend that locks next. */
+function nextPick(season: SeasonBundle): (Action & { deadlineAt: string }) | null {
   const lock = nextLock(season);
-  if (lock) {
-    const { weekend } = lock;
-    const order = weekendCategories(weekend.hasSprint);
-    const todo = weekend.categories
-      .filter((s) => isOpen(s, season.serverNow) && !s.lockedBy.includes(me.id))
-      .sort((a, b) => Date.parse(a.deadlineAt) - Date.parse(b.deadlineAt) || order.indexOf(a.category) - order.indexOf(b.category))[0];
-    if (todo) {
-      const base = `/weekend/${weekend.round}`;
-      return {
-        href: todo.category === "pwhat" ? `${base}/p-what` : `${base}/pick/${todo.category}`,
-        label: todo.category === "pwhat" ? "Play P-What" : `Pick ${lowerFirst(CATEGORY_LABEL[todo.category])}`,
-        note: weekend.name,
-      };
-    }
-  }
+  if (!lock) return null;
+  const { weekend } = lock;
+  const order = weekendCategories(weekend.hasSprint);
+  const todo = weekend.categories
+    .filter((s) => isOpen(s, season.serverNow) && !s.lockedBy.includes(season.viewerId))
+    .sort((a, b) => Date.parse(a.deadlineAt) - Date.parse(b.deadlineAt) || order.indexOf(a.category) - order.indexOf(b.category))[0];
+  if (!todo) return null;
+  const base = `/weekend/${weekend.round}`;
+  return {
+    href: todo.category === "pwhat" ? `${base}/p-what` : `${base}/pick/${todo.category}`,
+    label: todo.category === "pwhat" ? "Play P-What" : `Pick ${lowerFirst(CATEGORY_LABEL[todo.category])}`,
+    note: weekend.name,
+    deadlineAt: todo.deadlineAt,
+  };
+}
+
+const SOON = 24 * 3_600_000;
+
+/**
+ * The one main action. Title picks first, since they lock with the season's first session. Then a pick that
+ * locks within a day, because a vote can wait and a deadline can't. Then votes and rulings, then other picks.
+ */
+export function mainAction(season: SeasonBundle): Action | null {
+  if (titleToPick(season)) return { href: "/season/title", label: "Pick your champions", note: "They lock before the first session." };
+
+  const pick = nextPick(season);
+  const soon = pick && Date.parse(pick.deadlineAt) - Date.parse(season.serverNow) <= SOON;
+  const action = (soon ? pick : null) ?? waitingOnMe(season) ?? pick;
+  if (action) return { href: action.href, label: action.label, note: action.note };
 
   const next = currentWeekend(season);
   if (next) return { href: `/weekend/${next.round}`, label: `Open the ${next.name}`, note: "Nothing is waiting on you." };
-  return season.weekends.length ? { href: "/season", label: "See the final standings", note: "The season is over." } : null;
+  if (!season.weekends.length) return null;
+  return season.weekends.every((w) => calledOff(w) || weekendDone(w))
+    ? { href: "/season", label: "See the final standings", note: "The season is over." }
+    : { href: "/season", label: "See the standings", note: "Nothing is waiting on you." };
 }

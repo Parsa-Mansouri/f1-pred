@@ -36,6 +36,11 @@ export default async function SeasonPage({ searchParams }: PageProps<"/season">)
   const stats = categoryStats(season.weekends, scores, [left.id, right.id]);
   const { title } = season;
   const titlePoints = [left, right].some((p) => sumPoints(scores.title[p.id] ?? []) > 0);
+  // The header counts every point; the chart stops at the last finished weekend.
+  const underway = weekends.some(
+    (w) => !isFinished(w) && Object.values(scores.weekends.find((s) => s.weekendId === w.id)?.players ?? {}).some((p) => p.total > 0),
+  );
+  const leftOut = [titlePoints && "title pick points", underway && "the weekend still under way"].filter(Boolean).join(" and ");
   const titleOpen =
     title.closedAt === null && title.deadlineAt !== null && Date.parse(season.serverNow) < Date.parse(title.deadlineAt);
   const toPick = titleOpen && !title.lockedBy.includes(me.id);
@@ -61,7 +66,7 @@ export default async function SeasonPage({ searchParams }: PageProps<"/season">)
           <section aria-labelledby="season-gap">
             <h2 id="season-gap" className="display pb-2 text-2xl">The gap</h2>
             <GapChart points={series} slots={Math.max(weekends.length, series.length)} leftName={left.name} rightName={right.name} />
-            {titlePoints && <p className="text-sm text-ink-soft">The chart leaves out title pick points.</p>}
+            {leftOut && <p className="text-sm text-ink-soft">The chart leaves out {leftOut}.</p>}
           </section>
         ) : (
           <EmptyState

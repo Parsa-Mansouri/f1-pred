@@ -8,7 +8,7 @@ import { LockIcon } from "@/components/ui/icons";
 import { FADE } from "@/components/ui/motion";
 import type { Constructor, Driver, Slot } from "@/lib/types";
 import { ActionLink, FILL, TextLink, type NextAction, type SideInfo } from "./shared";
-import { useReveal } from "./useReveal";
+import { useLockedFocus, useReveal } from "./useReveal";
 
 export type Call =
   | { type: "driver"; driver: Driver; team?: Constructor }
@@ -40,41 +40,55 @@ const key = (call: Call | null) => (call?.type === "driver" ? call.driver.id : c
 /** Flop, surprise and bold: both calls land together. */
 export function VerdictReveal({ sides, seenKey, replay = false, me, next, replayHref, verdict }: VerdictRevealProps) {
   const waiting = sides.some((s) => s.sealed);
-  const { shown, done, still, showAll } = useReveal(seenKey, 1, replay, !waiting);
-  const on = waiting || shown > 0;
-  const quiet = waiting || still;
+  const empty = sides.every((s) => s.missed);
+  // With a side sealed or both missed there is nothing to play.
+  const settled = waiting || empty;
+  const { shown, done: played, asking, still, showAll } = useReveal(seenKey, 1, replay, !settled);
+  const done = settled || played;
+  const on = settled || shown > 0;
+  const quiet = settled || still;
+  const sealed = sides.find((s) => s.sealed);
   const reduced = useReducedMotion();
+  const board = useLockedFocus();
   // Sentences need the full width; plates sit side by side.
   const stacked = sides.some((s) => s.call?.type === "text");
   const same = !waiting && key(sides[0].call) !== null && key(sides[0].call) === key(sides[1].call);
 
   return (
     <>
-      <div className="px-4 pt-1 pb-3">
-        <div className={cx("grid gap-1 overflow-x-clip", stacked ? "grid-cols-1" : "grid-cols-2")}>
+      <div ref={board} tabIndex={-1} role="group" aria-label="Both picks" className="px-4 pt-1 pb-3 shadow-none! outline-none!">
+        <div className={cx("grid overflow-x-clip", stacked ? "grid-cols-1 gap-3" : "grid-cols-2 gap-1")}>
           {sides.map((side, at) => {
             const away = { opacity: 0, x: reduced ? 0 : at === 0 ? "-110%" : "110%" };
             const landed = side.sealed || on;
+            const result = done && !waiting && side.call ? side.result : "";
             return (
               <section key={side.slot} aria-label={side.name} className="flex min-w-0 flex-col">
-                <h2 className={cx("rounded-t-plate truncate px-3 py-2 font-bold", FILL[side.slot])}>{side.name}</h2>
+                <div className={cx("rounded-t-plate flex items-center gap-3 px-3 py-2 font-bold", FILL[side.slot])}>
+                  <h2 className="min-w-0 flex-1 truncate">{side.name}</h2>
+                  {stacked && result && <p className="display shrink-0 text-2xl leading-none">{result}</p>}
+                </div>
                 <div className={cx("rounded-b-plate relative flex-1 bg-slot", stacked ? "min-h-28" : "min-h-48")}>
                   <motion.div
                     aria-hidden={!landed}
                     className={cx(
                       "rounded-b-plate flex h-full flex-col justify-center gap-1 p-3 wrap-break-word",
                       stacked ? "min-h-28" : "min-h-48 items-center text-center",
-                      side.sealed ? STRIPES : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]",
+                      side.sealed ? side.locked && STRIPES : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]",
                     )}
                     initial={away}
                     animate={landed ? { opacity: 1, x: 0 } : away}
                     transition={quiet ? { duration: 0 } : reduced ? FADE : SLAM}
                   >
                     {side.sealed ? (
-                      <p className="flex items-center gap-1.5 font-semibold">
-                        <LockIcon />
-                        Locked
-                      </p>
+                      side.locked ? (
+                        <p className="flex items-center gap-1.5 font-semibold">
+                          <LockIcon />
+                          Locked
+                        </p>
+                      ) : (
+                        <p className="font-semibold text-ink-soft">Not locked yet</p>
+                      )
                     ) : side.call === null ? (
                       <p className="font-semibold text-ink-soft">No pick, 0 points</p>
                     ) : side.call.type === "text" ? (
@@ -86,31 +100,35 @@ export function VerdictReveal({ sides, seenKey, replay = false, me, next, replay
                           {side.call.type === "driver" ? <span aria-hidden>{side.call.driver.code}</span> : side.call.team.shortName}
                         </p>
                         <p className="max-w-full font-semibold">
-                          {side.call.type === "driver" ? `${side.call.driver.firstName} ${side.call.driver.lastName}` : "Both cars"}
+                          {side.call.type === "driver" ? `${side.call.driver.firstName} ${side.call.driver.lastName}` : side.call.team.name}
                         </p>
-                        {side.call.type === "driver" && <p className="max-w-full text-sm text-ink-soft">{side.call.team?.name}</p>}
+                        <p className="max-w-full text-sm text-ink-soft">
+                          {side.call.type === "driver" ? side.call.team?.name : "Both cars"}
+                        </p>
                       </>
                     )}
                   </motion.div>
                 </div>
-                <p className="display flex min-h-10 items-center justify-center text-2xl">
-                  {done && !waiting && side.call ? side.result : ""}
-                </p>
+                {!stacked && sides.some((s) => s.result) && (
+                  <p className="display flex min-h-10 items-center justify-center text-2xl">{result}</p>
+                )}
               </section>
             );
           })}
         </div>
 
-        <div className="flex min-h-14 flex-col items-center justify-center text-center">
+        <div className="flex min-h-14 flex-col items-center justify-center pt-3 text-center">
           {waiting ? (
-            <p className="display text-3xl wrap-break-word">Waiting for {sides.find((s) => s.sealed)?.name}</p>
+            <p className="display w-full truncate text-3xl">
+              {sealed?.locked ? "Opening the picks" : `Waiting for ${sealed?.name}`}
+            </p>
           ) : (
             done && (
               <>
                 {same && <p className="display text-2xl">Same pick</p>}
                 <div className="flex flex-wrap justify-center">
                   {verdict && <TextLink href={verdict.href}>{verdict.label}</TextLink>}
-                  {replayHref && <TextLink href={replayHref}>Play the reveal again</TextLink>}
+                  {replayHref && !empty && <TextLink href={replayHref}>Play the reveal again</TextLink>}
                 </div>
               </>
             )
@@ -119,8 +137,8 @@ export function VerdictReveal({ sides, seenKey, replay = false, me, next, replay
       </div>
 
       <BottomBar>
-        {!waiting && !done ? (
-          <Button variant="quiet" size="lg" onClick={showAll}>
+        {!done ? (
+          <Button variant="quiet" size="lg" onClick={showAll} className={asking ? "invisible" : undefined}>
             Show all
           </Button>
         ) : (

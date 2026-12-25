@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DriverGrid } from "@/components/pick/DriverGrid";
 import { Badge } from "@/components/ui/Badge";
 import { BottomBar } from "@/components/ui/BottomBar";
@@ -71,6 +71,13 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
   const [clearing, setClearing] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
+
+  const top = useRef<HTMLDivElement>(null);
+  // The button just pressed is gone in the next step, so the keyboard would be left nowhere.
+  const toTop = () => {
+    window.scrollTo(0, 0);
+    top.current?.focus({ preventScroll: true });
+  };
 
   const driverOf = (id: string) => drivers.find((d) => d.id === id)!;
   const teamOf = (id: string) => constructors.find((c) => c.id === rows.find((r) => r.driverId === id)?.constructorId);
@@ -178,7 +185,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
 
   return (
     <>
-      <div className="px-4 pb-1">
+      <div ref={top} tabIndex={-1} role="group" aria-label="Result" className="px-4 pb-1 shadow-none! outline-none!">
         <Segmented
           label="What to do"
           options={[{ value: "correct", label: "Correct drivers" }, { value: "whole", label: "Enter whole result" }]}
@@ -257,13 +264,19 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
       {mode === "whole" &&
         (step === "order" ? (
           <BottomBar>
-            <Button size="lg" disabled={!order.length} onClick={() => setStep("check")}>
+            <Button size="lg" disabled={!order.length} onClick={() => {
+              setStep("check");
+              toTop();
+            }}>
               Check {order.length} of {entered.length} placed
             </Button>
           </BottomBar>
         ) : (
           <BottomBar note={clashes.length ? <span className="font-semibold text-flop">Same position twice. {clashes.join(", ")}</span> : ""}>
-            <Button variant="quiet" onClick={() => setStep("order")}>Change order</Button>
+            <Button variant="quiet" onClick={() => {
+              setStep("order");
+              toTop();
+            }}>Change order</Button>
             <Button disabled={clashes.length > 0 || !order.length} onClick={() => setAsk("save")}>Save result</Button>
           </BottomBar>
         ))}
@@ -348,6 +361,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
           setReason("");
           setTried(false);
           setMode("correct");
+          setTimeout(toTop, 400); // once the dialog has closed and handed focus back
         }}
       >
         {mode === "whole" && unplaced.length > 0 && (

@@ -3,18 +3,22 @@ import { ChangeChip } from "./ChangeChip";
 import { places, positionWords, teamTotals, type Car, type MainSession } from "./facts";
 
 /** Both cars in two columns with the same rows. Used on the team page and when voting for a team. */
-export function CarsTable({ cars, session, extra = [], heading }: {
+export function CarsTable({ cars, session, cancelled = false, extra = [], heading }: {
   cars: Car[];
   session: MainSession;
+  /** The session never ran, so it has no rows. */
+  cancelled?: boolean;
   extra?: { label: string; cell: (car: Car) => ReactNode }[];
   heading?: (car: Car) => ReactNode;
 }) {
   const rows: { label: string; cell: (car: Car) => ReactNode }[] = [
     ...(session === "race" ? [{ label: "Qualified", cell: (c: Car) => positionWords(c.quali, "qualifying") }] : []),
-    { label: "Grid", cell: (c) => (c.result?.grid ? `P${c.result.grid}` : "Not published") },
-    { label: "Finished", cell: (c) => positionWords(c.result, session) },
-    { label: "Places", cell: (c) => <ChangeChip change={c.change} /> },
-    { label: "Points", cell: (c) => (c.result ? c.result.points : "Not published") },
+    ...(cancelled ? [] : [
+      { label: "Grid", cell: (c: Car) => (c.result?.grid ? `P${c.result.grid}` : "Not published") },
+      { label: "Finished", cell: (c: Car) => positionWords(c.result, session) },
+      { label: "Places", cell: (c: Car) => <ChangeChip change={c.change} /> },
+      { label: "Points", cell: (c: Car) => (c.result ? c.result.points : "Not published") },
+    ]),
     ...extra,
   ];
   return (

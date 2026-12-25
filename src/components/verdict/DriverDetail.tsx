@@ -128,10 +128,12 @@ function Figure({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function DriverDetail({ car, mate, session, drivers, evidence, quali, onDriver, onTeam }: {
+export function DriverDetail({ car, mate, session, cancelled, drivers, evidence, quali, onDriver, onTeam }: {
   car: Car;
   mate: Car | undefined;
   session: MainSession;
+  /** The session never ran, so only qualifying is shown. */
+  cancelled: boolean;
   drivers: Driver[];
   evidence: EvidenceRow | undefined;
   quali: EvidenceRow | undefined;
@@ -156,17 +158,23 @@ export function DriverDetail({ car, mate, session, drivers, evidence, quali, onD
         {result?.overridden && <Badge kind="overridden" />}
       </p>
 
-      <dl className={`mt-3 grid gap-1 ${session === "race" ? "grid-cols-3" : "grid-cols-2"}`}>
+      <dl className={`mt-3 grid gap-1 ${cancelled ? "" : session === "race" ? "grid-cols-3" : "grid-cols-2"}`}>
         {session === "race" && <Figure label="Qualified" value={positionWords(car.quali, "qualifying")} />}
-        <Figure label="Grid" value={result?.grid ? `P${result.grid}` : "Not published"} />
-        <Figure label="Finished" value={positionWords(result, session)} />
+        {!cancelled && <Figure label="Grid" value={result?.grid ? `P${result.grid}` : "Not published"} />}
+        {!cancelled && <Figure label="Finished" value={positionWords(result, session)} />}
       </dl>
-      <div className="flex min-h-11 flex-wrap items-center gap-x-3 pt-2">
-        <ChangeChip change={car.change} />
-        <p className="text-sm font-semibold">{status}</p>
-        {result && <p className="text-sm text-ink-soft">{result.points} points scored</p>}
-      </div>
-      <p className="sr-only">{changeWords(car.change)}</p>
+      {cancelled ? (
+        <p className="pt-3 text-sm font-semibold">The {name.toLowerCase()} was cancelled.</p>
+      ) : (
+        <>
+          <div className="flex min-h-11 flex-wrap items-center gap-x-3 pt-2">
+            <ChangeChip change={car.change} />
+            <p className="text-sm font-semibold">{status}</p>
+            {result && <p className="text-sm text-ink-soft">{result.points} points scored</p>}
+          </div>
+          <p className="sr-only">{changeWords(car.change)}</p>
+        </>
+      )}
 
       <Part title={mate ? `Against ${mate.driver.lastName}` : "Against teammate"}>
         {!mate ? MISSING : (
@@ -177,10 +185,12 @@ export function DriverDetail({ car, mate, session, drivers, evidence, quali, onD
                 <dd className="tabular text-right font-semibold">{qualiGap(car, mate)}</dd>
               </div>
             )}
-            <div className="flex justify-between gap-3 py-0.5">
-              <dt className="text-ink-soft">{name}</dt>
-              <dd className="tabular text-right font-semibold">{resultGap(car, mate)}</dd>
-            </div>
+            {!cancelled && (
+              <div className="flex justify-between gap-3 py-0.5">
+                <dt className="text-ink-soft">{name}</dt>
+                <dd className="tabular text-right font-semibold">{resultGap(car, mate)}</dd>
+              </div>
+            )}
           </dl>
         )}
         <div className="flex flex-wrap gap-x-4">
@@ -189,8 +199,12 @@ export function DriverDetail({ car, mate, session, drivers, evidence, quali, onD
         </div>
       </Part>
 
-      <h2 className="display pt-5 text-3xl">{name}</h2>
-      <SessionEvidence row={evidence} drivers={drivers} driverId={car.driver.id} stops />
+      {!cancelled && (
+        <>
+          <h2 className="display pt-5 text-3xl">{name}</h2>
+          <SessionEvidence row={evidence} drivers={drivers} driverId={car.driver.id} stops />
+        </>
+      )}
 
       {session === "race" && (
         <>

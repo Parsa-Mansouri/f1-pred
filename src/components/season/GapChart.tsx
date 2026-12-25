@@ -48,7 +48,17 @@ export function GapChart({ points, slots, leftName, rightName }: GapChartProps) 
     <div>
       {/* Fixed height, so choosing a weekend moves nothing. */}
       <div className="h-12">
-        <p className="truncate font-bold tabular">{leadText(current.gap, leftName, rightName)}</p>
+        {/* A long name is cut, never the number. */}
+        <p className="flex gap-1 font-bold tabular">
+          {current.gap === 0 ? (
+            "Level"
+          ) : (
+            <>
+              <span className="truncate">{current.gap > 0 ? leftName : rightName}</span>
+              <span className="shrink-0">ahead by {Math.abs(current.gap)}</span>
+            </>
+          )}
+        </p>
         <p className="truncate text-sm text-ink-soft">
           After round {current.round}, {current.name}
           {current.provisional && " (provisional)"}
@@ -58,7 +68,8 @@ export function GapChart({ points, slots, leftName, rightName }: GapChartProps) 
       <p className="flex items-center justify-between gap-2 py-1 text-sm">
         <span className="flex min-w-0 items-center gap-1.5">
           <span aria-hidden className="size-3 shrink-0 bg-cobalt" />
-          <span className="truncate">{leftName} ahead, up</span>
+          <span className="truncate">{leftName}</span>
+          <span className="shrink-0">ahead, up</span>
         </span>
         <span className="shrink-0 text-ink-soft tabular">{scale}</span>
       </p>
@@ -105,7 +116,8 @@ export function GapChart({ points, slots, leftName, rightName }: GapChartProps) 
       <p className="flex items-center justify-between gap-2 py-1 text-sm">
         <span className="flex min-w-0 items-center gap-1.5">
           <span aria-hidden className="size-3 shrink-0 bg-marigold shadow-[inset_0_0_0_1px_var(--color-ink)]" />
-          <span className="truncate">{rightName} ahead, down</span>
+          <span className="truncate">{rightName}</span>
+          <span className="shrink-0">ahead, down</span>
         </span>
         <span className="shrink-0 text-ink-soft tabular">{scale}</span>
       </p>

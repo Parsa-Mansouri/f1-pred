@@ -40,41 +40,44 @@ export function RadioClip({ url, label }: { url: string; label: string }) {
   const action = state === "playing" ? "Pause" : state === "loading" ? "Loading" : state === "failed" ? "Retry" : "Play";
 
   return (
-    <li className="py-1.5">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={`${action} ${label}`}
-          className="rounded-plate ease-out-strong min-h-11 w-20 shrink-0 bg-ink text-sm font-bold text-white transition-transform duration-100 active:scale-[0.97]"
-        >
-          {action}
-        </button>
-        <div className="min-w-0 flex-1">
-          <p className="flex justify-between gap-2 text-sm">
-            <span className="truncate font-semibold">{label}</span>
-            <span className="tabular shrink-0 text-ink-soft">
-              {time.length ? `${clock(time.at)} / ${clock(time.length)}` : ""}
-            </span>
-          </p>
-          <span aria-hidden className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slot">
-            <span
-              className="block h-full origin-left bg-ink"
-              style={{ transform: `scaleX(${time.length ? time.at / time.length : 0})` }}
-            />
-          </span>
-        </div>
-      </div>
-      <p role="status" className="text-sm">
-        {state === "failed" && (
+    <li className="flex items-center gap-3 py-1.5">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={`${action} ${label}`}
+        className="rounded-plate ease-out-strong min-h-11 w-20 shrink-0 bg-ink text-sm font-bold text-white transition-transform duration-100 active:scale-[0.97]"
+      >
+        {action}
+      </button>
+      <div className="min-w-0 flex-1">
+        {state !== "failed" && (
           <>
-            <span className="text-flop">This clip won&apos;t play here. </span>
-            <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-bold underline">
-              Open the clip
-            </a>
+            <p className="flex justify-between gap-2 text-sm">
+              <span className="truncate font-semibold">{label}</span>
+              <span className="tabular shrink-0 text-ink-soft">
+                {time.length ? `${clock(time.at)} / ${clock(time.length)}` : ""}
+              </span>
+            </p>
+            <span aria-hidden className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slot">
+              <span
+                className="block h-full origin-left bg-ink"
+                style={{ transform: `scaleX(${time.length ? time.at / time.length : 0})` }}
+              />
+            </span>
           </>
         )}
-      </p>
+        {/* Takes the label's place, so the clips below stay where they are. */}
+        <p role="status" className="flex flex-wrap items-center gap-x-2 text-sm">
+          {state === "failed" && (
+            <>
+              <span className="text-flop">It won&apos;t play here.</span>
+              <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-bold underline">
+                Open the clip
+              </a>
+            </>
+          )}
+        </p>
+      </div>
     </li>
   );
 }

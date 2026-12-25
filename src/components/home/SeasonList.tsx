@@ -3,7 +3,8 @@ import { Badge } from "@/components/ui/Badge";
 import { cx } from "@/components/ui/cx";
 import { Digits } from "@/components/ui/Digits";
 import type { Player, SeasonBundle, SeasonScore } from "@/lib/types";
-import { currentWeekend, raceIn, raceStart } from "./model";
+import { calledOff, isFinished } from "@/components/season/stats";
+import { currentWeekend, raceStart } from "./model";
 import { LocalDate } from "./LocalDate";
 
 const TAG = "rounded-plate border border-edge px-1.5 text-xs leading-5 font-semibold text-ink";
@@ -23,12 +24,14 @@ export function SeasonList({ season, scores, players }: {
         .toSorted((a, b) => a.round - b.round)
         .map((weekend) => {
           const score = scores.weekends.find((s) => s.weekendId === weekend.id);
+          const cancelled = calledOff(weekend);
           const isCurrent = weekend.id === current?.id;
           const start = raceStart(weekend);
           const started = Boolean(start && Date.parse(start) <= now);
           // The current weekend can already have qualifying or sprint points.
-          const showScores = !weekend.cancelled && (raceIn(weekend) || Object.values(weekend.results).some((r) => r?.length));
-          const provisional = showScores && raceIn(weekend) && score?.provisional;
+          const showScores = !cancelled && (isFinished(weekend) || Object.values(weekend.results).some((r) => r?.length));
+          const provisional = showScores && isFinished(weekend) && score?.provisional;
+          const noRace = !cancelled && weekend.sessions.some((s) => s.kind === "race" && s.cancelled);
           const doubles = players.filter((p) => weekend.doubledBy.includes(p.id));
           const name = weekend.name.replace(/ Grand Prix$/, "");
 
@@ -39,7 +42,7 @@ export function SeasonList({ season, scores, players }: {
                 aria-current={isCurrent ? "step" : undefined}
                 className={cx(
                   "rounded-plate flex min-h-14 items-center gap-2 py-1.5 pr-2 transition-transform duration-100 active:scale-[0.99]",
-                  weekend.cancelled
+                  cancelled
                     ? "bg-slot text-ink-soft"
                     : isCurrent
                       ? "bg-white shadow-[inset_0_0_0_3px_var(--color-ink)]"
@@ -51,17 +54,18 @@ export function SeasonList({ season, scores, players }: {
                   {weekend.round}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className={cx("truncate font-bold leading-snug", weekend.cancelled && "line-through")}>{name}</span>
-                  {(isCurrent || weekend.hasSprint || doubles.length > 0 || provisional || weekend.cancelled) && (
+                  <span className={cx("truncate font-bold leading-snug", cancelled && "line-through")}>{name}</span>
+                  {(isCurrent || weekend.hasSprint || noRace || doubles.length > 0 || provisional || cancelled) && (
                     <span className="flex flex-wrap items-center gap-1">
-                      {weekend.cancelled && <Badge kind="cancelled" />}
+                      {cancelled && <Badge kind="cancelled" />}
                       {isCurrent && (
                         <span className="rounded-plate bg-ink px-1.5 text-xs leading-5 font-semibold text-white">
                           {started ? "Results pending" : "Up next"}
                         </span>
                       )}
-                      {weekend.hasSprint && !weekend.cancelled && <span className={TAG}>Sprint</span>}
-                      {!weekend.cancelled &&
+                      {weekend.hasSprint && !cancelled && <span className={TAG}>Sprint</span>}
+                      {noRace && <span className={TAG}>Race cancelled</span>}
+                      {!cancelled &&
                         doubles.map((p) => (
                           <span
                             key={p.id}
@@ -99,7 +103,7 @@ export function SeasonList({ season, scores, players }: {
                   start && (
                     <LocalDate
                       date={start}
-                      className={cx("tabular w-[6.25rem] shrink-0 pr-1 text-right text-sm", weekend.cancelled && "line-through")}
+                      className={cx("tabular w-[6.25rem] shrink-0 pr-1 text-right text-sm", cancelled && "line-through")}
                     />
                   )
                 )}

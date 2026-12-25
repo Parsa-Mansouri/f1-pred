@@ -10,6 +10,7 @@ import { CategoryReveal } from "@/components/reveal/CategoryReveal";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { LockCountdown } from "@/components/shell/LockCountdown";
 import { Badge } from "@/components/ui/Badge";
+import { BottomBar } from "@/components/ui/BottomBar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getScores, getWeekend } from "@/lib/data/season";
@@ -44,16 +45,17 @@ export default async function PickPage({ params }: Props) {
     return (
       <>
         {header(cancelled ? <Badge kind="cancelled" /> : undefined)}
-        <EmptyState
-          title={cancelled ? "Session cancelled" : "Not open yet"}
-          action={
-            <Link href={base} className="rounded-plate inline-flex min-h-12 items-center bg-ink px-5 font-bold text-white">
-              Back to the weekend
-            </Link>
-          }
-        >
+        <EmptyState title={cancelled ? "Session cancelled" : "Not open yet"}>
           {cancelled ? "Nobody scores this one." : "This pick opens once the session times are in."}
         </EmptyState>
+        <BottomBar>
+          <Link
+            href={base}
+            className="rounded-plate inline-flex min-h-14 items-center justify-center bg-ink px-5 text-lg font-bold text-white transition-transform duration-100 active:scale-[0.97]"
+          >
+            Back to the weekend
+          </Link>
+        </BottomBar>
       </>
     );
   }
@@ -72,8 +74,8 @@ export default async function PickPage({ params }: Props) {
     );
   }
 
-  const otherNote = state.lockedBy.includes(them.id) ? `${them.name} has locked.` : "";
-  const shared = { weekendId: weekend.id, player: me.slot, draft, otherNote };
+  const locker = state.lockedBy.includes(them.id) ? them.name : null;
+  const shared = { weekendId: weekend.id, player: me.slot, draft, locker };
   const lists = { constructors: season.constructors, drivers: season.drivers, entries: weekend.entries };
 
   return (
@@ -86,7 +88,7 @@ export default async function PickPage({ params }: Props) {
           target={state.deadlineAt}
           serverNow={season.serverNow}
           label={`${CATEGORY_LABEL[category]} locks`}
-          className="text-xl"
+          className="text-lg"
         />,
       )}
       {category === "bold" ? (

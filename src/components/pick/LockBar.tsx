@@ -10,7 +10,7 @@ import { Notice } from "@/components/ui/Notice";
 import { useToast } from "@/components/ui/Toast";
 import type { ActionResult } from "@/lib/data/errors";
 import type { Slot } from "@/lib/types";
-import { store } from "./stored";
+import { markLocked, store } from "./stored";
 
 function subscribeOnline(notify: () => void) {
   window.addEventListener("online", notify);
@@ -22,7 +22,7 @@ function subscribeOnline(notify: () => void) {
 }
 
 /** The server has moved on, so the page needs to show what it says now. */
-const STALE = ["closed", "voided", "already_locked"];
+const STALE = ["closed", "too_late", "voided", "already_locked"];
 
 export interface LockBarProps {
   player: Slot;
@@ -30,6 +30,8 @@ export interface LockBarProps {
   ready: boolean;
   /** Said above the button: what is still missing, or what is chosen. */
   note: string;
+  /** The other player's name, once they have locked. */
+  locker: string | null;
   confirmTitle: string;
   /** What is about to be locked, shown in the dialog. */
   summary: ReactNode;
@@ -37,7 +39,7 @@ export interface LockBarProps {
   lock: () => Promise<ActionResult>;
 }
 
-export function LockBar({ player, label, ready, note, confirmTitle, summary, draft, lock }: LockBarProps) {
+export function LockBar({ player, label, ready, note, locker, confirmTitle, summary, draft, lock }: LockBarProps) {
   const router = useRouter();
   const toast = useToast();
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
@@ -54,9 +56,11 @@ export function LockBar({ player, label, ready, note, confirmTitle, summary, dra
     try {
       const result = await lock();
       if (result.ok) {
+        markLocked();
         store(draft, null);
         setOpen(false);
       } else if (STALE.includes(result.code)) {
+        markLocked();
         setOpen(false);
         toast({ title: result.message, tone: "error" });
         router.refresh();
@@ -78,7 +82,24 @@ export function LockBar({ player, label, ready, note, confirmTitle, summary, dra
 
   return (
     <>
-      <BottomBar note={<span className="block truncate">{online ? note : "You're offline. Your choice is kept on this phone."}</span>}>
+      <BottomBar
+        note={
+          online ? (
+            // A long name gives way, never the words around it.
+            <span className="flex justify-center gap-1">
+              <span className="shrink-0">{note}</span>
+              {locker && (
+                <>
+                  <span className="min-w-0 truncate">{locker}</span>
+                  <span className="shrink-0">has locked.</span>
+                </>
+              )}
+            </span>
+          ) : (
+            "You're offline. Your choice is kept on this phone."
+          )
+        }
+      >
         <Button
           player={player}
           size="lg"
@@ -102,7 +123,7 @@ export function LockBar({ player, label, ready, note, confirmTitle, summary, dra
         onConfirm={confirm}
       >
         {/* The error takes the summary's place, so the buttons stay where they are. */}
-        <div className="grid *:col-start-1 *:row-start-1">
+        <div className="grid grid-cols-[minmax(0,1fr)] *:col-start-1 *:row-start-1">
           <div className={error ? "invisible" : undefined}>{summary}</div>
           {error && (
             <div className="self-center">

@@ -12,12 +12,12 @@ import { DoubleToggle } from "@/components/weekend/DoubleToggle";
 import { getScores, getWeekend } from "@/lib/data/season";
 import { CATEGORY_LABEL, SESSION_LABEL, weekendCategories } from "@/lib/labels";
 import { CATEGORY_SESSION, type CategoryState, type SessionKind } from "@/lib/types";
-import { isOpen, isWaiting, sides } from "@/lib/view";
+import { isOpen, isWaiting, sides, weekendDone } from "@/lib/view";
 
 export const metadata: Metadata = { title: "Weekend" };
 
 const ACTION =
-  "rounded-plate inline-flex min-h-12 items-center justify-center px-5 text-center font-bold transition-transform duration-100 active:scale-[0.97]";
+  "rounded-plate inline-flex min-h-12 items-center justify-center px-3 text-center font-bold transition-transform duration-100 active:scale-[0.97]";
 
 export default async function WeekendPage({ params }: PageProps<"/weekend/[round]">) {
   const { season, weekend } = await getWeekend((await params).round);
@@ -26,6 +26,8 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
   const base = `/weekend/${weekend.round}`;
   const score = scores.weekends.find((s) => s.weekendId === weekend.id);
   const raceIn = Boolean(weekend.results.race?.length);
+  const done = weekendDone(weekend);
+  const calledOff = weekend.cancelled ? [] : weekend.sessions.filter((s) => s.cancelled);
 
   const states = weekendCategories(weekend.hasSprint)
     .map((c) => weekend.categories.find((s) => s.category === c))
@@ -38,7 +40,11 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
   const firstDeadline = Math.min(...live.map((s) => Date.parse(s.deadlineAt)));
   const doubled = weekend.doubledBy.includes(me.id);
   const otherDouble = season.weekends.find((w) => w.id !== weekend.id && !w.cancelled && w.doubledBy.includes(me.id));
-  const canDouble = !weekend.cancelled && mine === 0 && Date.parse(season.serverNow) < firstDeadline;
+  // The database refuses once you have played anything there, a single P-What roll included.
+  const played = (s: CategoryState) => s.lockedBy.includes(me.id) || Boolean(s.picks[me.id]);
+  const untouched = !live.some(played);
+  const spent = Boolean(otherDouble?.categories.some((s) => !s.voided && (played(s) || !isOpen(s, season.serverNow))));
+  const canDouble = !weekend.cancelled && untouched && Date.parse(season.serverNow) < firstDeadline;
 
   const href = (s: CategoryState) => (s.category === "pwhat" ? `${base}/p-what` : `${base}/pick/${s.category}`);
   const groups = (["sprint", "qualifying", "race"] as SessionKind[])
@@ -52,7 +58,7 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
         title={weekend.name}
         backHref="/"
         backLabel="Back to the season"
-        aside={weekend.cancelled ? <Badge kind="cancelled" /> : score?.provisional && raceIn ? <Badge kind="provisional" /> : undefined}
+        aside={weekend.cancelled ? <Badge kind="cancelled" /> : score?.provisional && done ? <Badge kind="provisional" /> : undefined}
       />
 
       <div className="grid grid-cols-2 gap-1 px-4">
@@ -67,23 +73,31 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
         ))}
       </div>
 
-      <div className="flex min-h-14 items-center justify-between gap-3 px-4 pt-3">
-        <p className="font-semibold">
-          {mine} of {live.length} locked
+      {calledOff.map((s) => (
+        <p key={s.kind} className="px-4 pt-3 font-semibold">
+          {SESSION_LABEL[s.kind]} cancelled. Its picks score nothing.
         </p>
-        {next && (
-          <p className="flex items-baseline gap-2 text-sm text-ink-soft">
-            {SESSION_LABEL[CATEGORY_SESSION[next.category]]} locks in
+      ))}
+
+      {!done && (
+        <div className="flex min-h-14 items-center justify-between gap-3 px-4 pt-3">
+          <div className="min-w-0">
+            <p className="font-semibold">
+              {mine} of {live.length} locked
+            </p>
+            {next && <p className="text-sm text-ink-soft">{SESSION_LABEL[CATEGORY_SESSION[next.category]]} locks in</p>}
+          </div>
+          {next && (
             <LockCountdown
               key={next.deadlineAt}
               target={next.deadlineAt}
               serverNow={season.serverNow}
               label={`${SESSION_LABEL[CATEGORY_SESSION[next.category]]} locks`}
-              className="text-2xl text-ink"
+              className="shrink-0 text-3xl"
             />
-          </p>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-col gap-5 px-4 py-4">
         {groups.map(({ kind, states: group }) => (
@@ -99,10 +113,11 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
                     className="rounded-plate grid min-h-14 grid-cols-[1fr_auto_auto] items-center gap-2 bg-white px-3 shadow-[inset_0_0_0_1px_var(--color-edge)] transition-transform duration-100 active:scale-[0.99]"
                   >
                     <span className={cx("font-semibold", s.voided && "text-ink-soft line-through")}>{CATEGORY_LABEL[s.category]}</span>
-                    {[left, right].map((player) => {
+                    {s.voided && <span className="col-span-2 text-sm text-ink-soft">Cancelled</span>}
+                    {!s.voided && [left, right].map((player) => {
                       const locked = s.lockedBy.includes(player.id);
                       const lines = score?.players[player.id]?.lines.filter((l) => l.category === s.category) ?? [];
-                      const scored = !s.voided && lines.length > 0 && lines.every((l) => l.outcome !== "pending");
+                      const scored = lines.length > 0 && lines.every((l) => l.outcome !== "pending");
                       const points = lines.reduce((sum, l) => sum + l.points, 0);
                       return (
                         <span
@@ -116,7 +131,7 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
                                 : "bg-marigold text-ink shadow-[inset_0_0_0_1px_var(--color-ink)]",
                           )}
                         >
-                          {scored && raceIn ? (
+                          {scored ? (
                             <span aria-hidden className="display text-2xl">
                               {points}
                             </span>
@@ -124,7 +139,7 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
                             locked && <CheckIcon />
                           )}
                           <span className="sr-only">
-                            {player.name}: {s.voided ? "cancelled" : scored && raceIn ? `${points} points` : locked ? "locked" : s.closedAt ? "missed" : "not locked yet"}
+                            {player.name}: {scored ? `${points} ${points === 1 ? "point" : "points"}` : locked ? "locked" : s.closedAt ? "missed" : "not locked yet"}
                           </span>
                         </span>
                       );
@@ -137,8 +152,8 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
         ))}
       </div>
 
-      {(canDouble || (doubled && mine === 0 && open.length === live.length)) && (
-        <DoubleToggle weekendId={weekend.id} active={doubled} elsewhere={otherDouble?.name ?? null} player={me.slot} />
+      {(canDouble || (doubled && untouched && open.length === live.length)) && (
+        <DoubleToggle weekendId={weekend.id} active={doubled} elsewhere={otherDouble?.name ?? null} spent={spent} />
       )}
 
       {raceIn ? (
@@ -148,6 +163,12 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
           </Link>
           <Link href={`${base}/verdict`} className={cx(ACTION, "bg-ink text-white")}>
             Give your verdict
+          </Link>
+        </BottomBar>
+      ) : done && !weekend.cancelled ? (
+        <BottomBar>
+          <Link href={`${base}/evidence`} className={cx(ACTION, "bg-ink text-white")}>
+            See the evidence
           </Link>
         </BottomBar>
       ) : todo ? (

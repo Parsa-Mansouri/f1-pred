@@ -7,12 +7,12 @@ import type { Slot } from "@/lib/types";
 import { LockBar } from "./LockBar";
 import { parseStored, useStored } from "./stored";
 
-export function BoldPicker({ weekendId, player, otherName, draft, otherNote }: {
+export function BoldPicker({ weekendId, player, otherName, draft, locker }: {
   weekendId: number;
   player: Slot;
   otherName: string;
   draft: string;
-  otherNote: string;
+  locker: string | null;
 }) {
   const [stored, setStored] = useStored(draft);
   const saved = parseStored(stored).text;
@@ -39,7 +39,8 @@ export function BoldPicker({ weekendId, player, otherName, draft, otherNote }: {
         player={player}
         label="Lock prediction"
         ready={ready}
-        note={ready ? `Not locked yet. ${otherNote}` : `Nothing written yet. ${otherNote}`}
+        note={ready ? "Not locked yet." : "Nothing written yet."}
+        locker={locker}
         confirmTitle="Lock your prediction?"
         draft={draft}
         lock={() => lockBold(weekendId, text.trim())}

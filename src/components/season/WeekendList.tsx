@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cx } from "@/components/ui/cx";
 import type { Player, SeasonBundle, SeasonScore, WeekendBundle } from "@/lib/types";
-import { doubleState, isFinished } from "./stats";
+import { calledOff, doubleState, isFinished } from "./stats";
 
 function doubleText(season: SeasonBundle, player: Player): string {
   const state = doubleState(season, player.id);
@@ -38,7 +38,8 @@ export function WeekendList({ season, scores, left, right }: {
       <ul className="flex flex-col gap-1">
         {season.weekends.toSorted((a, b) => a.round - b.round).map((weekend) => {
           const score = scores.weekends.find((s) => s.weekendId === weekend.id);
-          const scored = !weekend.cancelled && hasScore(weekend, scores);
+          const cancelled = calledOff(weekend);
+          const scored = !cancelled && hasScore(weekend, scores);
           return (
             <li key={weekend.id}>
               <Link
@@ -50,15 +51,15 @@ export function WeekendList({ season, scores, left, right }: {
                   {weekend.round}
                 </span>
                 <span className="min-w-0 leading-tight">
-                  <span className={cx("block font-semibold wrap-break-word", weekend.cancelled && "text-ink-soft line-through")}>
+                  <span className={cx("block font-semibold wrap-break-word", cancelled && "text-ink-soft line-through")}>
                     {weekend.name.replace(/ Grand Prix$/, "")}
                   </span>
-                  {(weekend.cancelled || (scored && score?.provisional)) && (
-                    <span className="block text-xs text-ink-soft">{weekend.cancelled ? "Cancelled" : "Provisional"}</span>
+                  {(cancelled || (scored && score?.provisional)) && (
+                    <span className="block text-xs text-ink-soft">{cancelled ? "Cancelled" : "Provisional"}</span>
                   )}
                 </span>
                 {[left, right].map((player) => {
-                  const doubled = !weekend.cancelled && weekend.doubledBy.includes(player.id);
+                  const doubled = !cancelled && weekend.doubledBy.includes(player.id);
                   return (
                     <span
                       key={player.id}

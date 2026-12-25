@@ -25,14 +25,13 @@ export interface TopListPickerProps {
   entries: Entry[];
   /** "top 5", used in the button and the dialog. */
   noun: string;
-  /** Added to the note, such as "Sam has locked." */
-  otherNote: string;
+  locker: string | null;
 }
 
 /** Empty slots need their own ids so they can be reordered around like plates. */
 const isEmpty = (id: string) => id.startsWith("_");
 
-export function TopListPicker({ weekendId, category, size, player, draft, constructors, drivers, entries, noun, otherNote }: TopListPickerProps) {
+export function TopListPicker({ weekendId, category, size, player, draft, constructors, drivers, entries, noun, locker }: TopListPickerProps) {
   const [stored, setStored] = useStored(draft);
   const driverById = new Map(drivers.map((d) => [d.id, d]));
   const entered = new Set(entries.map((e) => e.driverId));
@@ -185,7 +184,8 @@ export function TopListPicker({ weekendId, category, size, player, draft, constr
         player={player}
         label={`Lock ${noun}`}
         ready={complete}
-        note={complete ? `Not locked yet. ${otherNote}` : `${filled.length} of ${size} chosen, not locked yet. ${otherNote}`}
+        note={complete ? "Not locked yet." : `${filled.length} of ${size} chosen${locker ? "." : ", not locked yet."}`}
+        locker={locker}
         confirmTitle={`Lock your ${noun}?`}
         draft={draft}
         lock={() => lockTopList(weekendId, category, slots)}
@@ -256,7 +256,7 @@ function SlotRow({ id, index, size, list, driver, team, onOpen, onMove }: {
               event.preventDefault();
               controls.start(event);
             }}
-            className="rounded-plate grid h-12 w-8 shrink-0 cursor-grab touch-none place-items-center text-ink-soft active:cursor-grabbing active:bg-slot"
+            className="rounded-plate -ml-3 grid h-12 w-11 shrink-0 cursor-grab pl-3 touch-none place-items-center text-ink-soft active:cursor-grabbing active:bg-slot"
           >
             <svg viewBox="0 0 20 20" className="size-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M4 7h12M4 13h12" />

@@ -141,14 +141,11 @@ export function LineupEditor({ weekendId, weekendName, entries, drivers, constru
         }
       >
         <div className="flex flex-col gap-4">
-          {target &&
-            (withResults.includes(target.driverId) ? (
-              <p className="text-sm text-ink-soft">
-                {nameOf(target.driverId)} already has a result this weekend, so they can&apos;t be taken off.
-              </p>
-            ) : (
-              <Button variant="danger" onClick={() => confirm("remove")}>Just remove them</Button>
-            ))}
+          {target && withResults.includes(target.driverId) && (
+            <p className="text-sm text-ink-soft">
+              {nameOf(target.driverId)} already has a result this weekend, so they can&apos;t be taken off.
+            </p>
+          )}
           <Segmented
             label="Which driver"
             options={[{ value: "pick", label: "Existing driver" }, { value: "new", label: "New driver" }]}
@@ -205,6 +202,10 @@ export function LineupEditor({ weekendId, weekendName, entries, drivers, constru
                 hint={codeOwner ? `${codeOwner.firstName} ${codeOwner.lastName} also uses ${fresh.code}.` : "As the timing screens show it. Results are matched on it."}
                 error={tried && !/^[A-Z]{3}$/.test(fresh.code) ? "Three letters." : null} />
             </div>
+          )}
+          {/* Last, so replacing stays the main job of this sheet. */}
+          {target && view === "pick" && !withResults.includes(target.driverId) && (
+            <Button variant="danger" onClick={() => confirm("remove")}>Remove without replacing</Button>
           )}
         </div>
       </Sheet>

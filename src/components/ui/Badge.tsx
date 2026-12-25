@@ -17,7 +17,7 @@ const KIND: Record<BadgeKind, { text: string; look: string }> = {
   overridden: { text: "Overridden", look: "border-ink bg-slot text-ink" },
   locked: { text: "Locked", look: "border-ink bg-ink text-white" },
   missed: { text: "Missed", look: "border-edge bg-slot text-ink-soft" },
-  cancelled: { text: "Cancelled", look: "border-edge bg-slot text-ink-soft line-through" },
+  cancelled: { text: "Cancelled", look: "border-edge bg-slot text-ink-soft" },
 };
 
 export function Badge({ kind, children }: BadgeProps) {

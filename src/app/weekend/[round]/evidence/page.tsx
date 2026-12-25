@@ -30,6 +30,7 @@ export default async function EvidencePage({ params }: PageProps<"/weekend/[roun
         }}
         evidence={Object.fromEntries(kinds.map((kind, i) => [kind, loaded[i]]))}
         published={published}
+        cancelled={kinds.filter((kind) => weekend.cancelled || weekend.sessions.find((s) => s.kind === kind)?.cancelled)}
         badge={changed ? <Badge kind="changed">Changed</Badge> : provisional ? <Badge kind="provisional" /> : undefined}
       />
     </>

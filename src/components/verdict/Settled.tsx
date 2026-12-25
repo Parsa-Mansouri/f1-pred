@@ -1,19 +1,24 @@
+"use client";
+
+import Link from "next/link";
 import { cx } from "@/components/ui/cx";
 import type { Player, PlayerWeekendScore } from "@/lib/types";
+import { usePlay } from "./Voting";
 
 /** The end of a weekend: the two totals slide in from their own sides, once. */
-export function Settled({ round, players, scores, provisional }: {
-  round: number;
+export function Settled({ title, players, scores, note }: {
+  /** Who took the round. */
+  title: string;
   players: Player[];
   scores: Record<string, PlayerWeekendScore>;
-  provisional: boolean;
+  /** What the result rests on. */
+  note: string;
 }) {
   const totals = players.map((p) => scores[p.id]?.total ?? 0);
-  const best = Math.max(...totals);
-  const winners = players.filter((_, i) => totals[i] === best);
+  const play = usePlay();
   return (
     <section aria-labelledby="settled" className="px-4 pb-2">
-      <div className="grid grid-cols-2 gap-1 overflow-hidden">
+      <div key={play} className="grid grid-cols-2 gap-1 overflow-hidden">
         {players.map((p, i) => (
           <div
             key={p.id}
@@ -30,14 +35,11 @@ export function Settled({ round, players, scores, provisional }: {
           </div>
         ))}
       </div>
-      <h2 id="settled" className="display pt-3 text-3xl wrap-break-word">
-        {winners.length === 1 ? `${winners[0].name} takes round ${round}` : `Round ${round} is a draw`}
-      </h2>
-      <p className="text-sm text-ink-soft">
-        {provisional
-          ? "Everything is judged. Points can still change after the next-day recheck."
-          : "Everything is judged. This one is in the books."}
-      </p>
+      <h2 id="settled" tabIndex={-1} className="display pt-3 text-4xl shadow-none! outline-none! wrap-anywhere">{title}</h2>
+      <p className="text-sm text-ink-soft">{note}</p>
+      <Link href="/season" className="inline-flex min-h-11 items-center text-sm font-bold underline">
+        See the season
+      </Link>
     </section>
   );
 }

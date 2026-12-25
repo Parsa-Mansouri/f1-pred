@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Halves } from "@/components/home/Halves";
 import { LocalDate } from "@/components/home/LocalDate";
-import { lowerFirst, mainAction, raceIn } from "@/components/home/model";
+import { lowerFirst, mainAction, titleToPick } from "@/components/home/model";
 import { SeasonList } from "@/components/home/SeasonList";
+import { calledOff, isFinished } from "@/components/season/stats";
 import { SignOut } from "@/components/home/SignOut";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { LockCountdown } from "@/components/shell/LockCountdown";
@@ -12,8 +13,9 @@ import { cx } from "@/components/ui/cx";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { getScores, getSeason } from "@/lib/data/season";
 import { CATEGORY_LABEL, SESSION_LABEL, weekendCategories } from "@/lib/labels";
+import { RULES } from "@/lib/scoring/rules";
 import { CATEGORY_SESSION } from "@/lib/types";
-import { isWaiting, nextLock, sides } from "@/lib/view";
+import { isWaiting, nextLock, sides, weekendDone } from "@/lib/view";
 
 const LINK =
   "rounded-plate inline-flex min-h-12 items-center justify-center px-5 text-center font-bold leading-tight transition-transform duration-100 active:scale-[0.97]";
@@ -27,10 +29,10 @@ export default async function Home() {
   const { me, them, left, right } = sides(season);
   const players = [left, right];
 
-  const running = season.weekends.filter((w) => !w.cancelled);
+  const running = season.weekends.filter((w) => !calledOff(w));
   const started = running.some((w) => Object.values(w.results).some((r) => r?.length));
   const lock = nextLock(season);
-  const over = running.length > 0 && !lock && running.every(raceIn);
+  const over = running.length > 0 && !lock && running.every(weekendDone);
   const action = mainAction(season);
 
   const halves = players.map((player) => ({
@@ -39,7 +41,7 @@ export default async function Home() {
     won: scores.weekends.filter((s) => {
       const weekend = running.find((w) => w.id === s.weekendId);
       const other = players.find((p) => p.id !== player.id)!;
-      return weekend && raceIn(weekend) && s.players[player.id].total > s.players[other.id].total;
+      return weekend && isFinished(weekend) && s.players[player.id].total > s.players[other.id].total;
     }).length,
   }));
   const gap = halves[0].total - halves[1].total;
@@ -47,11 +49,15 @@ export default async function Home() {
   const provisional = scores.weekends.some(
     (s) => s.provisional && running.some((w) => w.id === s.weekendId && Object.values(w.results).some((r) => r?.length)),
   );
+  // Nobody has won while title picks can still score.
+  const { title } = season;
+  const toScore = over && title.lockedBy.length > 0 && !(title.championDriverId && title.championConstructorId);
+  const final = over && !toScore;
   const standing = !started
     ? "No points yet."
     : gap === 0
-      ? over ? "The season ends level." : "All level."
-      : `${leader.name} ${over ? "wins the season by" : "leads by"} ${Math.abs(gap).toLocaleString("en-US")}.`;
+      ? final ? "The season ends level." : "All level."
+      : `${leader.name} ${final ? "wins by" : "leads by"} ${Math.abs(gap).toLocaleString("en-US")}.`;
 
   // Everything that locks at the same moment as the next lock.
   const order = lock ? weekendCategories(lock.weekend.hasSprint) : [];
@@ -60,6 +66,7 @@ export default async function Home() {
         lock.weekend.categories.some((s) => s.category === c && !s.voided && s.deadlineAt === lock.state.deadlineAt),
       )
     : [];
+  const lockList = together.map((c, i) => (i ? lowerFirst(CATEGORY_LABEL[c]) : CATEGORY_LABEL[c]));
   const locks =
     together.length > 1
       ? `${SESSION_LABEL[CATEGORY_SESSION[together[0]]]} picks lock`
@@ -81,15 +88,11 @@ export default async function Home() {
       <p className="bg-ink px-4 py-2 text-center text-sm font-semibold text-white wrap-break-word">
         {standing}
         {provisional && " Some points are provisional."}
+        {toScore && " The title picks still have to score."}
       </p>
 
       {season.weekends.length === 0 ? (
-        <EmptyState
-          title="No weekends yet"
-          action={me.isAdmin ? <Link href="/admin" className={QUIET}>Open admin</Link> : undefined}
-        >
-          The calendar shows up here once it has loaded.
-        </EmptyState>
+        <EmptyState title="No weekends yet">The calendar shows up here once it has loaded.</EmptyState>
       ) : (
         <>
           {lock ? (
@@ -105,8 +108,11 @@ export default async function Home() {
                 label={`${lock.weekend.name}: ${locks}`}
                 className="text-6xl"
               />
-              {together.length > 1 && (
-                <p className="text-sm text-ink-soft">{list.format(together.map((c, i) => (i ? lowerFirst(CATEGORY_LABEL[c]) : CATEGORY_LABEL[c])))}</p>
+              {together.length > 1 && <p className="text-sm text-ink-soft">{list.format(lockList)}</p>}
+              {titleToPick(season) && (
+                <p className="text-sm font-semibold">
+                  You still have to pick your champions, worth {RULES.season.driversChampion + RULES.season.constructorsChampion} points.
+                </p>
               )}
               <p className="flex items-start gap-2 pt-1 text-sm wrap-break-word">
                 <span
@@ -116,6 +122,8 @@ export default async function Home() {
                 <span className="min-w-0">{theirLocks}</span>
               </p>
             </section>
+          ) : final && gap !== 0 ? (
+            <p className="display px-4 pt-5 text-5xl text-balance wrap-break-word">{leader.name} wins the {season.season} season</p>
           ) : (
             <p className="px-4 pt-4 text-lg font-bold">{over ? "That's the season." : "Nothing left to lock right now."}</p>
           )}
