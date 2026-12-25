@@ -38,7 +38,7 @@ export function Segmented<T extends string>({ label, options, value, onValueChan
             key={option.value}
             value={option.value}
             className={cx(
-              "rounded-plate relative grid min-h-11 min-w-0 cursor-pointer select-none place-items-center px-2 text-center text-sm leading-tight font-medium wrap-break-word",
+              "rounded-full relative grid min-h-11 min-w-0 cursor-pointer select-none place-items-center px-2 text-center text-sm leading-tight font-medium wrap-break-word",
               "text-chalk-soft data-checked:text-night data-disabled:cursor-default",
             )}
           >

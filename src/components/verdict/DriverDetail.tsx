@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { SESSION_LABEL } from "@/lib/labels";
 import type { Driver, EvidenceRow } from "@/lib/types";
 import { ChangeChip } from "./ChangeChip";
 import { changeWords, lapTime, positionWords, qualiGap, resultGap, type Car, type MainSession } from "./facts";
 import { readIncidents, type Incident } from "./incidents";
+import { Movement } from "./Movement";
 import { RadioClip } from "./RadioClip";
 import { StintBar } from "./StintBar";
 
@@ -14,8 +15,8 @@ const MISSING = <p className="text-sm text-chalk-soft">Not published</p>;
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="pt-3">
-      <h3 className="pb-1 text-sm font-bold">{title}</h3>
+    <div className="pt-6">
+      <h3 className="pb-2 text-chalk-soft">{title}</h3>
       {children}
     </div>
   );
@@ -24,12 +25,12 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 function IncidentItem({ incident }: { incident: Incident }) {
   const [open, setOpen] = useState(false);
   return (
-    <li className="border-t border-rule py-2 first:border-t-0">
+    <li className="py-2">
       <div className="flex gap-3">
         <p className="tabular w-14 shrink-0 text-sm text-chalk-soft">{incident.lap === null ? "No lap" : `Lap ${incident.lap}`}</p>
         <div className="min-w-0 flex-1 wrap-break-word">
-          <p className="font-semibold leading-snug">
-            {incident.penalty && <span className="rounded-plate mr-1.5 bg-chalk px-1.5 text-xs text-night">Penalty</span>}
+          <p className="font-medium leading-snug">
+            {incident.penalty && <span className="mr-1.5 rounded-full bg-chalk px-2 text-sm text-night">Penalty</span>}
             {incident.title}
           </p>
           <p className="text-sm text-chalk-soft">
@@ -39,12 +40,12 @@ function IncidentItem({ incident }: { incident: Incident }) {
             type="button"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="min-h-11 text-sm font-semibold underline"
+            className="min-h-11 text-sm underline decoration-current/40 underline-offset-4"
           >
             {open ? "Hide original wording" : "Original wording"}
           </button>
           {open && (
-            <ul className="flex flex-col gap-1 text-xs text-chalk-soft">
+            <ul className="flex flex-col gap-1 text-sm text-chalk-soft">
               {incident.original.map((m, i) => (
                 <li key={i}>
                   {m.lap === null ? "" : `Lap ${m.lap}: `}
@@ -94,15 +95,15 @@ function SessionEvidence({ row, drivers, driverId, stops }: {
           {!row?.pits.length ? MISSING : (
             <table className="tabular w-full text-sm">
               <thead>
-                <tr className="text-left text-chalk-soft">
-                  <th className="py-1 font-semibold">Lap</th>
-                  <th className="py-1 font-semibold">Stationary</th>
-                  <th className="py-1 font-semibold">Pit lane</th>
+                <tr className="text-left text-chalk-soft [&>th]:font-normal">
+                  <th className="py-1">Lap</th>
+                  <th className="py-1">Stationary</th>
+                  <th className="py-1">Pit lane</th>
                 </tr>
               </thead>
               <tbody>
                 {row.pits.map((stop, i) => (
-                  <tr key={i} className="border-t border-rule">
+                  <tr key={i} className="border-t border-white/10">
                     <td className="py-1">{stop.lap}</td>
                     <td className="py-1">{stop.stopSeconds === null ? "Not published" : `${stop.stopSeconds.toFixed(1)} s`}</td>
                     <td className="py-1">{stop.laneSeconds === null ? "Not published" : `${stop.laneSeconds.toFixed(1)} s`}</td>
@@ -121,15 +122,17 @@ function SessionEvidence({ row, drivers, driverId, stops }: {
 function Figure({ label, value }: { label: string; value: string }) {
   const short = value.length <= 3;
   return (
-    <div className="min-w-0 bg-lift px-1 py-2 text-center">
-      <dt className="text-xs text-chalk-soft">{label}</dt>
-      <dd className={short ? "display text-4xl" : "pt-1 text-xs font-bold leading-tight wrap-break-word"}>{value}</dd>
+    <div className="min-w-0">
+      <dt className="text-sm text-chalk-soft">{label}</dt>
+      <dd className={short ? "big tabular text-4xl" : "pt-1 text-sm font-medium leading-tight wrap-break-word"}>{value}</dd>
     </div>
   );
 }
 
-export function DriverDetail({ car, mate, session, cancelled, drivers, evidence, quali, onDriver, onTeam }: {
+export function DriverDetail({ car, field, mate, session, cancelled, drivers, evidence, quali, onDriver, onTeam }: {
   car: Car;
+  /** How many places the picture of the race spans. */
+  field: number;
   mate: Car | undefined;
   session: MainSession;
   /** The session never ran, so only qualifying is shown. */
@@ -148,28 +151,35 @@ export function DriverDetail({ car, mate, session, cancelled, drivers, evidence,
       ? `${car.change.label}${result.laps === null ? "" : ` after ${result.laps} ${result.laps === 1 ? "lap" : "laps"}`}${result.position === null ? "" : `, classified P${result.position}`}`
       : `Finished${result.laps === null ? "" : `, ${result.laps} laps`}`;
 
+  // A different driver or session starts at the top of the panel.
+  const top = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (top.current?.parentElement) top.current.parentElement.scrollTop = 0;
+  }, []);
+
   return (
-    <div className="px-4 pb-6">
+    <div ref={top} className="pb-4">
       <p className="flex items-center gap-2">
         <span aria-hidden className="h-5 w-1.5 rounded-full" style={{ background: car.team.colour }} />
-        <span className="min-w-0 flex-1 font-semibold wrap-break-word">
+        <span className="min-w-0 flex-1 wrap-break-word">
           {car.driver.firstName} {car.driver.lastName}, {car.team.name}
         </span>
         {result?.overridden && <Badge kind="overridden" />}
       </p>
 
-      <dl className={`mt-3 grid gap-1 ${cancelled ? "" : session === "race" ? "grid-cols-3" : "grid-cols-2"}`}>
+      <dl className={`mt-4 grid gap-3 ${cancelled ? "" : session === "race" ? "grid-cols-3" : "grid-cols-2"}`}>
         {session === "race" && <Figure label="Qualified" value={positionWords(car.quali, "qualifying")} />}
         {!cancelled && <Figure label="Grid" value={result?.grid ? `P${result.grid}` : "Not published"} />}
         {!cancelled && <Figure label="Finished" value={positionWords(result, session)} />}
       </dl>
+      {!cancelled && <Movement car={car} field={field} className="mt-5" />}
       {cancelled ? (
-        <p className="pt-3 text-sm font-semibold">The {name.toLowerCase()} was cancelled.</p>
+        <p className="pt-3 font-medium">The {name.toLowerCase()} was cancelled.</p>
       ) : (
         <>
           <div className="flex min-h-11 flex-wrap items-center gap-x-3 pt-2">
             <ChangeChip change={car.change} />
-            <p className="text-sm font-semibold">{status}</p>
+            <p className="text-sm">{status}</p>
             {result && <p className="text-sm text-chalk-soft">{result.points} points scored</p>}
           </div>
           <p className="sr-only">{changeWords(car.change)}</p>
@@ -182,13 +192,13 @@ export function DriverDetail({ car, mate, session, cancelled, drivers, evidence,
             {session === "race" && (
               <div className="flex justify-between gap-3 py-0.5">
                 <dt className="text-chalk-soft">Qualifying</dt>
-                <dd className="tabular text-right font-semibold">{qualiGap(car, mate)}</dd>
+                <dd className="tabular text-right">{qualiGap(car, mate)}</dd>
               </div>
             )}
             {!cancelled && (
               <div className="flex justify-between gap-3 py-0.5">
                 <dt className="text-chalk-soft">{name}</dt>
-                <dd className="tabular text-right font-semibold">{resultGap(car, mate)}</dd>
+                <dd className="tabular text-right">{resultGap(car, mate)}</dd>
               </div>
             )}
           </dl>
@@ -201,23 +211,23 @@ export function DriverDetail({ car, mate, session, cancelled, drivers, evidence,
 
       {!cancelled && (
         <>
-          <h2 className="display pt-5 text-3xl">{name}</h2>
+          <h2 className="big pt-10 text-2xl">{name}</h2>
           <SessionEvidence row={evidence} drivers={drivers} driverId={car.driver.id} stops />
         </>
       )}
 
       {session === "race" && (
         <>
-          <h2 className="display pt-6 text-3xl">Qualifying</h2>
+          <h2 className="big pt-10 text-2xl">Qualifying</h2>
           <Part title="Times">
             {!car.quali?.qualifyingTimes ? MISSING : (
-              <dl className="tabular grid grid-cols-3 gap-1 text-center">
+              <dl className="tabular grid grid-cols-3 gap-3">
                 {[0, 1, 2].map((i) => {
                   const t = car.quali?.qualifyingTimes?.[i];
                   return (
-                    <div key={i} className="bg-lift px-1 py-1.5">
-                      <dt className="text-xs text-chalk-soft">Q{i + 1}</dt>
-                      <dd className="text-sm font-semibold">{t == null ? "No time" : lapTime(t)}</dd>
+                    <div key={i}>
+                      <dt className="text-sm text-chalk-soft">Q{i + 1}</dt>
+                      <dd className="text-lg font-medium">{t == null ? "No time" : lapTime(t)}</dd>
                     </div>
                   );
                 })}

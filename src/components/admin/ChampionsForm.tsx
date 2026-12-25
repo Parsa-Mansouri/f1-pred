@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { DriverGrid } from "@/components/pick/DriverGrid";
+import { Band } from "@/components/season/Band";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
@@ -25,15 +26,13 @@ export function ChampionsForm({ entries, drivers, constructors, driverId, constr
 
   return (
     <>
-      <div className="flex flex-col gap-5 px-4 py-2">
-        <p className="text-sm text-chalk-soft">
-          Set these when the season is over. They score both players&apos; title picks.
-          {driverId ? " Champions are already set; saving replaces them." : ""}
-        </p>
-        <section aria-labelledby="champion-driver">
-          <h2 id="champion-driver" className="pb-1.5 font-bold wrap-break-word">
-            Drivers&apos; champion: {d ? `${d.firstName} ${d.lastName}` : "not chosen"}
-          </h2>
+      {/* The band's own top space would leave a hole under the page title. */}
+      <div className="-mt-8 lg:-mt-16">
+      <Band
+        title="Drivers' champion"
+        answer={<span className="big block text-3xl text-chalk wrap-break-word lg:text-6xl">{d ? `${d.firstName} ${d.lastName}` : "Not chosen"}</span>}
+      >
+        <div className="max-w-5xl">
           <DriverGrid
             label="Drivers' champion"
             constructors={constructors}
@@ -42,30 +41,32 @@ export function ChampionsForm({ entries, drivers, constructors, driverId, constr
             selectedIds={driver ? [driver] : []}
             onSelect={setDriver}
           />
-        </section>
-        <section aria-labelledby="champion-team">
-          <h2 id="champion-team" className="pb-1.5 font-bold wrap-break-word">
-            Constructors&apos; champion: {c?.name ?? "not chosen"}
-          </h2>
-          <div role="group" aria-labelledby="champion-team" className="grid grid-cols-2 gap-1">
-            {constructors.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                aria-pressed={team === x.id}
-                onClick={() => setTeam(x.id)}
-                className={cx(
-                  "rounded-plate flex min-h-11 min-w-0 items-center gap-2 px-2 text-left text-sm font-semibold leading-tight wrap-break-word",
-                  team === x.id ? "bg-chalk text-night" : "bg-lift shadow-[inset_0_0_0_1px_var(--color-rule)]",
-                )}
-              >
-                <span aria-hidden className="h-6 w-1.5 shrink-0 rounded-full" style={{ background: x.colour }} />
-                {x.name}
-              </button>
-            ))}
-          </div>
-        </section>
+        </div>
+      </Band>
       </div>
+      <Band
+        raised
+        title="Constructors' champion"
+        answer={<span className="big block text-3xl text-chalk wrap-break-word lg:text-6xl">{c?.name ?? "Not chosen"}</span>}
+      >
+        <div role="group" aria-label="Constructors' champion" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 min-[100rem]:grid-cols-6">
+          {constructors.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              aria-pressed={team === x.id}
+              onClick={() => setTeam(x.id)}
+              className={cx(
+                "flex min-h-24 min-w-0 flex-col items-start justify-between gap-3 rounded-2xl p-4 text-left font-medium leading-tight wrap-break-word transition-[transform,background-color] duration-150 active:scale-[0.98]",
+                team === x.id ? "bg-chalk text-night" : "bg-lift-2 hover:bg-white/18",
+              )}
+            >
+              <span aria-hidden className="h-1.5 w-12 rounded-full" style={{ background: x.colour }} />
+              {x.name}
+            </button>
+          ))}
+        </div>
+      </Band>
       <BottomBar>
         <Button size="lg" disabled={!d || !c || !changed} onClick={() => setAsk(true)}>Save champions</Button>
       </BottomBar>

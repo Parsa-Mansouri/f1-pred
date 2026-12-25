@@ -37,7 +37,7 @@ export default async function PickPage({ params }: Props) {
   const state = weekend.categories.find((s) => s.category === category);
   const { me, them } = sides(season);
   const header = (aside?: React.ReactNode) => (
-    <PageHeader title={CATEGORY_LABEL[category]} backHref={base} backLabel={`Back to the ${weekend.name}`} aside={aside} />
+    <PageHeader title={CATEGORY_LABEL[category]} detail={weekend.name} backHref={base} backLabel={`Back to the ${weekend.name}`} aside={aside} />
   );
 
   if (weekend.cancelled || state?.voided || !state) {
@@ -51,7 +51,7 @@ export default async function PickPage({ params }: Props) {
         <BottomBar>
           <Link
             href={base}
-            className="rounded-plate inline-flex min-h-14 items-center justify-center bg-chalk px-5 text-lg font-bold text-night transition-transform duration-100 active:scale-[0.97]"
+            className="inline-flex min-h-12 items-center justify-center rounded-full bg-chalk px-5 text-lg font-medium text-night transition-transform duration-100 active:scale-[0.97]"
           >
             Back to the weekend
           </Link>

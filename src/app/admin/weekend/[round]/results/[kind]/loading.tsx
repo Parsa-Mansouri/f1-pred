@@ -1,10 +1,5 @@
-import { PageSkeleton } from "@/components/shell/PageSkeleton";
-import { Screen } from "@/components/shell/Screen";
+import { AdminLoading } from "@/components/admin/Loading";
 
 export default function Loading() {
-  return (
-    <Screen>
-      <PageSkeleton halves={false} rows={6} />
-    </Screen>
-  );
+  return <AdminLoading blocks={12} grid="sm:grid-cols-2 lg:grid-cols-3" block="h-14" />;
 }

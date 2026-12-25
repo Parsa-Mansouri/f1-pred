@@ -27,7 +27,7 @@ export function CarsTable({ cars, session, cancelled = false, extra = [], headin
         <tr>
           <td className="w-20" />
           {cars.map((car) => (
-            <th key={car.driver.id} scope="col" className="border-b-4 px-1 py-1 align-bottom font-bold wrap-break-word" style={{ borderColor: car.team.colour }}>
+            <th key={car.driver.id} scope="col" className="border-b-4 px-1 py-1 align-bottom text-base font-medium wrap-break-word" style={{ borderColor: car.team.colour }}>
               {heading ? heading(car) : car.driver.lastName}
             </th>
           ))}
@@ -35,10 +35,10 @@ export function CarsTable({ cars, session, cancelled = false, extra = [], headin
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.label} className="border-b border-rule">
-            <th scope="row" className="py-1.5 text-left font-semibold text-chalk-soft">{row.label}</th>
+          <tr key={row.label} className="border-b border-white/10">
+            <th scope="row" className="py-2 text-left font-normal text-chalk-soft">{row.label}</th>
             {cars.map((car) => (
-              <td key={car.driver.id} className="px-1 py-1.5 font-semibold wrap-break-word">{row.cell(car)}</td>
+              <td key={car.driver.id} className="px-1 py-2 font-medium wrap-break-word">{row.cell(car)}</td>
             ))}
           </tr>
         ))}
@@ -50,14 +50,14 @@ export function CarsTable({ cars, session, cancelled = false, extra = [], headin
 export function TeamSummary({ cars }: { cars: Car[] }) {
   const totals = teamTotals(cars);
   return (
-    <div className="bg-lift p-3 shadow-[inset_0_0_0_1px_var(--color-rule)]">
-      <p className="font-bold">{totals.verdict}</p>
-      <dl className="tabular grid grid-cols-2 gap-2 pt-1 text-sm">
+    <div className="rounded-2xl bg-lift-2 p-4">
+      <p className="text-lg font-medium">{totals.verdict}</p>
+      <dl className="tabular grid grid-cols-2 gap-2 pt-2 text-sm">
         <div>
           <dt className="text-chalk-soft">
             {totals.counted > 0 && totals.counted < cars.length ? "Places, one car only" : "Places, both cars"}
           </dt>
-          <dd className="font-bold">
+          <dd className="text-base font-medium">
             {totals.places === null
               ? "No number to add up"
               : totals.places === 0
@@ -67,7 +67,7 @@ export function TeamSummary({ cars }: { cars: Car[] }) {
         </div>
         <div>
           <dt className="text-chalk-soft">Points, both cars</dt>
-          <dd className="font-bold">{totals.points ?? "Not published"}</dd>
+          <dd className="text-base font-medium">{totals.points ?? "Not published"}</dd>
         </div>
       </dl>
     </div>

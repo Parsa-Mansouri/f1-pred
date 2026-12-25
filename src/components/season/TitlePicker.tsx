@@ -1,12 +1,12 @@
 "use client";
 
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { DriverGrid } from "@/components/pick/DriverGrid";
-import { BottomBar } from "@/components/ui/BottomBar";
+import { PickLayout } from "@/components/pick/PickLayout";
+import { TeamGrid } from "@/components/pick/TeamGrid";
 import { Button } from "@/components/ui/Button";
+import { cx } from "@/components/ui/cx";
 import { Dialog } from "@/components/ui/Dialog";
 import { Notice } from "@/components/ui/Notice";
 import { Plate } from "@/components/ui/Plate";
@@ -19,6 +19,20 @@ export interface TitlePickerProps {
   drivers: Driver[];
   entries: Entry[];
   player: Slot;
+}
+
+/** One of your two champions: the name big, under its team's edge. */
+function Champion({ title, name, about, colour }: { title: string; name?: string; about?: string; colour?: string }) {
+  return (
+    <div className="relative min-w-0 py-1 pl-3.5 lg:py-3 lg:pl-6">
+      <span aria-hidden className="absolute inset-y-1 left-0 w-1 rounded-full bg-rule lg:w-1.5" style={{ background: colour }} />
+      <p className="truncate text-sm text-chalk-soft lg:text-base">{title}</p>
+      <p className={cx("big truncate text-2xl lg:mt-2 lg:whitespace-normal lg:wrap-break-word lg:text-5xl", !name && "text-chalk-soft")}>
+        {name ?? "Nobody yet"}
+      </p>
+      <p className="hidden min-h-6 text-chalk-soft lg:block">{about}</p>
+    </div>
+  );
 }
 
 export function TitlePicker({ constructors, drivers, entries, player }: TitlePickerProps) {
@@ -42,7 +56,6 @@ export function TitlePicker({ constructors, drivers, entries, player }: TitlePic
   const driver = drivers.find((d) => d.id === driverId);
   const team = constructors.find((c) => c.id === teamId);
   const driverTeam = constructors.find((c) => c.id === entries.find((e) => e.driverId === driverId)?.constructorId);
-  const sorted = constructors.toSorted((a, b) => a.name.localeCompare(b.name, "en"));
 
   function lock() {
     if (!driverId || !teamId) return;
@@ -70,10 +83,43 @@ export function TitlePicker({ constructors, drivers, entries, player }: TitlePic
 
   return (
     <>
-      <div className="flex flex-col gap-5 px-4 py-3">
+      <PickLayout
+        lead={
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-6">
+            <Champion title="Drivers' champion" name={driver?.lastName} about={driver && `${driver.firstName}, ${driverTeam?.name}`} colour={driverTeam?.colour} />
+            <Champion title="Constructors' champion" name={team?.shortName} about={team?.name} colour={team?.colour} />
+          </div>
+        }
+        lock={
+          <div className="sticky bottom-0 z-30 mt-auto bg-night px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:mt-0 lg:px-0 lg:pt-4 lg:pb-8">
+            <p className="min-h-5 pb-1 text-center text-sm text-chalk-soft">
+              {driver && team
+                ? "Not locked yet."
+                : !driver && !team
+                  ? "Choose a driver and a team."
+                  : driver
+                    ? "Now choose a team."
+                    : "Now choose a driver."}
+            </p>
+            <Button
+              player={player}
+              size="lg"
+              fullWidth
+              disabled={!driver || !team}
+              onClick={() => {
+                setError(null);
+                setOpen(true);
+              }}
+            >
+              Lock title picks
+            </Button>
+          </div>
+        }
+      >
         <section aria-labelledby="title-driver">
-          <h2 id="title-driver" className="pb-1.5 font-bold">Drivers&apos; champion</h2>
+          <h2 id="title-driver" className="big px-2.5 pt-2 pb-3 text-2xl lg:px-0 lg:pt-0 lg:text-4xl">Who wins the drivers&apos; title?</h2>
           <DriverGrid
+            roomy
             label="Drivers' champion"
             constructors={constructors}
             drivers={drivers}
@@ -82,51 +128,11 @@ export function TitlePicker({ constructors, drivers, entries, player }: TitlePic
             onSelect={setDriverId}
           />
         </section>
-        <section aria-labelledby="title-team">
-          <h2 id="title-team" className="pb-1.5 font-bold">Constructors&apos; champion</h2>
-          <RadioGroup
-            aria-labelledby="title-team"
-            value={teamId ?? ""}
-            onValueChange={(next) => setTeamId(next as string)}
-            className="grid grid-cols-2 gap-1"
-          >
-            {sorted.map((c) => (
-              <Radio.Root
-                key={c.id}
-                value={c.id}
-                className="rounded-plate ease-out-strong flex min-h-11 min-w-0 cursor-pointer select-none items-center gap-2 bg-lift px-2 text-sm leading-tight font-semibold shadow-[inset_0_0_0_1px_var(--color-rule)] transition-transform duration-100 active:scale-95 data-checked:bg-chalk data-checked:text-night"
-              >
-                <span aria-hidden className="h-6 w-1.5 shrink-0 rounded-full" style={{ background: c.colour }} />
-                <span className="min-w-0 wrap-break-word">{c.name}</span>
-              </Radio.Root>
-            ))}
-          </RadioGroup>
+        <section aria-labelledby="title-team" className="pt-8 lg:pt-14">
+          <h2 id="title-team" className="big px-2.5 pb-3 text-2xl lg:px-0 lg:text-4xl">Which team wins it?</h2>
+          <TeamGrid label="Constructors' champion" teams={constructors} drivers={drivers} entries={entries} value={teamId} onValueChange={setTeamId} />
         </section>
-      </div>
-
-      <BottomBar
-        note={
-          driver && team
-            ? `${driver.lastName} and ${team.shortName}`
-            : !driver && !team
-              ? "Choose a driver and a team"
-              : driver
-                ? `${driver.lastName}. Now choose a team`
-                : `${team?.shortName}. Now choose a driver`
-        }
-      >
-        <Button
-          player={player}
-          size="lg"
-          disabled={!driver || !team}
-          onClick={() => {
-            setError(null);
-            setOpen(true);
-          }}
-        >
-          Lock title picks
-        </Button>
-      </BottomBar>
+      </PickLayout>
 
       <Dialog
         open={open}

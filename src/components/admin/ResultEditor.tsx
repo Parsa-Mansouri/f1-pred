@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { DriverGrid } from "@/components/pick/DriverGrid";
-import { Badge } from "@/components/ui/Badge";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
@@ -145,31 +144,63 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
     setEditing(null);
   }
 
-  function line(r: EditorRow, value: OverrideRow | EditorRow, changed: boolean) {
+  function line(r: EditorRow, value: OverrideRow | EditorRow, changed: boolean, look: "podium" | "row" | "out" = "row") {
     const driver = driverOf(r.driverId);
+    const note = [
+      value.status ? STATUS[value.status] : "No result",
+      value.grid ? `grid ${value.grid}` : "",
+      mode === "correct" && !changed && !r.overridden && r.source ? `from ${SOURCE[r.source]}` : "",
+    ].filter(Boolean).join(", ");
+    const flag = changed ? "Not saved" : mode === "correct" && r.overridden ? "Overridden" : null;
+    const ring = changed && "shadow-[inset_0_0_0_3px_var(--color-chalk)]";
+    const bar = { background: teamOf(r.driverId)?.colour };
     return (
-      <li key={r.driverId}>
-        <button type="button" className={cx(ROW, changed && "shadow-[inset_0_0_0_3px_var(--color-chalk)]!")} onClick={() => open(r.driverId)}>
-          <span className="display w-8 shrink-0 text-center text-2xl">{value.position ?? "–"}</span>
-          <span aria-hidden className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: teamOf(r.driverId)?.colour }} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">
-              <span className="display mr-1.5 text-xl">{driver.code}</span>
-              {driver.lastName}
+      <li key={r.driverId} className={cx("min-w-0", look === "row" && "mb-1.5 break-inside-avoid")}>
+        {look === "podium" ? (
+          <button type="button" className={cx(ROW, "h-full flex-col items-start! justify-start gap-1! px-2! py-3! lg:p-6!", ring)} onClick={() => open(r.driverId)}>
+            <span className="big tabular text-4xl lg:text-6xl">{value.position ?? "–"}</span>
+            <span aria-hidden className="mt-1 h-1.5 w-10 rounded-full" style={bar} />
+            <span className="block w-full truncate text-[0.9375rem] font-medium lg:text-2xl">{driver.lastName}</span>
+            <span className="block text-sm text-chalk-soft">{driver.code}<span className="max-lg:hidden">, {note}</span></span>
+            {flag && <span className="text-sm font-medium">{flag}</span>}
+          </button>
+        ) : (
+          <button type="button" className={cx(ROW, look === "out" && "bg-transparent! shadow-[inset_0_0_0_1px_var(--color-rule)] hover:bg-lift-2!", ring)} onClick={() => open(r.driverId)}>
+            <span className="big tabular w-8 shrink-0 text-center text-2xl">{value.position ?? "–"}</span>
+            <span aria-hidden className="h-9 w-1.5 shrink-0 rounded-full" style={bar} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">
+                {driver.lastName}
+                <span className="ml-2 text-sm font-normal text-chalk-soft">{driver.code}</span>
+              </span>
+              <span className="block truncate text-sm text-chalk-soft">{note}</span>
             </span>
-            <span className="block truncate text-sm text-chalk-soft">
-              {value.status ? STATUS[value.status] : "No result"}
-              {value.grid ? `, grid ${value.grid}` : ""}
-              {mode === "correct" && !changed && !r.overridden && r.source ? `, from ${SOURCE[r.source]}` : ""}
-            </span>
-          </span>
-          {changed ? (
-            <span className="shrink-0 text-sm font-semibold">Not saved</span>
-          ) : (
-            mode === "correct" && r.overridden && <Badge kind="overridden" />
-          )}
-        </button>
+            {flag && <span className="shrink-0 text-sm font-medium">{flag}</span>}
+          </button>
+        )}
       </li>
+    );
+  }
+
+  /** The podium large, the rest of the order in columns, and the unplaced apart. */
+  function board(list: EditorRow[], shown: (r: EditorRow) => [OverrideRow | EditorRow, boolean], place: (r: EditorRow) => number | null) {
+    const podium = list.filter((r) => (place(r) ?? 99) <= 3);
+    const rest = list.filter((r) => (place(r) ?? 0) > 3);
+    const out = list.filter((r) => place(r) === null);
+    const draw = (r: EditorRow, look: "podium" | "row" | "out") => line(r, ...shown(r), look);
+    return (
+      <>
+        {podium.length > 0 && <ul className="grid grid-cols-3 gap-2 lg:gap-3">{podium.map((r) => draw(r, "podium"))}</ul>}
+        {rest.length > 0 && (
+          <ul className="mt-3 gap-3 sm:columns-2 lg:columns-3 min-[100rem]:columns-4">{rest.map((r) => draw(r, "row"))}</ul>
+        )}
+        {out.length > 0 && (
+          <section aria-labelledby="unplaced" className={cx(podium.length + rest.length > 0 && "mt-8")}>
+            <h2 id="unplaced" className="big pb-3 text-2xl">No position</h2>
+            <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3 min-[100rem]:grid-cols-4">{out.map((r) => draw(r, "out"))}</ul>
+          </section>
+        )}
+      </>
     );
   }
 
@@ -177,7 +208,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
 
   if (!started) {
     return (
-      <div className="p-4">
+      <div className="max-w-xl px-5 pb-10 lg:px-8">
         <Notice title="Not started yet">A result can be entered once the session has started.</Notice>
       </div>
     );
@@ -185,70 +216,75 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
 
   return (
     <>
-      <div ref={top} tabIndex={-1} role="group" aria-label="Result" className="px-4 pb-1 shadow-none! outline-none!">
-        <Segmented
-          label="What to do"
-          options={[{ value: "correct", label: "Correct drivers" }, { value: "whole", label: "Enter whole result" }]}
-          value={mode}
-          onValueChange={(next) => {
-            setMode(next);
-            setChanges({});
-            setOrder([]);
-            setStatuses({});
-            setStep("order");
-          }}
-        />
+      <div ref={top} tabIndex={-1} role="group" aria-label="Result" className="px-5 pb-5 shadow-none! outline-none! lg:px-8">
+        <div className="max-w-md">
+          <Segmented
+            label="What to do"
+            options={[{ value: "correct", label: "Correct drivers" }, { value: "whole", label: "Enter whole result" }]}
+            value={mode}
+            onValueChange={(next) => {
+              setMode(next);
+              setChanges({});
+              setOrder([]);
+              setStatuses({});
+              setStep("order");
+            }}
+          />
+        </div>
       </div>
 
       {mode === "correct" && (
-        <>
-          {!hasResult && <p className="px-4 pb-2 text-chalk-soft">No result yet. Enter the whole result, or add drivers one by one.</p>}
-          <ul className="flex flex-col gap-1.5 px-4 pb-4">
-            {rows.map((r) => {
-              const change = changes[r.driverId];
-              return line(r, change ? { ...r, ...change } : r, Boolean(change));
-            })}
-          </ul>
-        </>
+        <div className="px-5 pb-10 lg:px-8">
+          {!hasResult && <p className="pb-4 text-chalk-soft">No result yet. Enter the whole result, or add drivers one by one.</p>}
+          {board(rows, (r) => (changes[r.driverId] ? [{ ...r, ...changes[r.driverId] }, true] : [r, false]), (r) => r.position)}
+        </div>
       )}
 
       {mode === "whole" && step === "order" && (
-        <div className="px-4 pb-2">
-          <div className="flex min-h-13 items-center justify-between gap-2 py-0.5">
-            <p role="status" className="font-semibold">
-              {order.length === entered.length ? "Everyone is placed" : `Tap who finished P${order.length + 1}`}
+        <div className="grid gap-8 px-5 pb-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12 lg:px-8">
+          <div className="min-w-0">
+            <div className="flex min-h-14 items-center justify-between gap-3 pb-2">
+              <p role="status" className="big text-2xl lg:text-4xl">
+                {order.length === entered.length ? "Everyone is placed" : `Tap who finished P${order.length + 1}`}
+              </p>
+              <Button variant="quiet" disabled={!order.length} onClick={() => setOrder((o) => o.slice(0, -1))}>Undo</Button>
+            </div>
+            <DriverGrid
+              label="Finishing order"
+              constructors={constructors}
+              drivers={drivers}
+              entries={entries}
+              selectedIds={order}
+              notes={Object.fromEntries(order.map((id, i) => [id, `P${i + 1}`]))}
+              onSelect={(id) => setOrder((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))}
+            />
+            <p className="max-w-[60ch] pt-3 text-sm text-chalk-soft">
+              Place every classified driver, then check the rest. Tap a placed driver again to take them out.
             </p>
-            <Button variant="quiet" disabled={!order.length} onClick={() => setOrder((o) => o.slice(0, -1))}>Undo</Button>
           </div>
-          <DriverGrid
-            label="Finishing order"
-            constructors={constructors}
-            drivers={drivers}
-            entries={entries}
-            selectedIds={order}
-            notes={Object.fromEntries(order.map((id, i) => [id, `P${i + 1}`]))}
-            onSelect={(id) => setOrder((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))}
-          />
-          <p className="pt-2 text-sm text-chalk-soft">
-            Place every classified driver, then check the rest. Tap a placed driver again to take them out.
-          </p>
+          <section aria-labelledby="so-far" className="min-w-0 self-start rounded-2xl bg-lift p-5 max-lg:hidden">
+            <h2 id="so-far" className="big text-2xl">Order so far</h2>
+            {order.length === 0 && <p className="mt-2 text-chalk-soft">Nobody placed yet.</p>}
+            <ol className="mt-3 columns-2 gap-6">
+              {order.map((id, i) => (
+                <li key={id} className="flex min-h-8 min-w-0 break-inside-avoid items-center gap-3">
+                  <span className="tabular w-6 text-right text-sm text-chalk-soft">{i + 1}</span>
+                  <span aria-hidden className="h-5 w-1 shrink-0 rounded-full" style={{ background: teamOf(id)?.colour }} />
+                  <span className="truncate">{driverOf(id).lastName}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
       )}
 
       {mode === "whole" && step === "check" && (
-        <div className="flex flex-col gap-4 px-4 pb-4">
-          <p className="text-sm text-chalk-soft">Tap a driver to change their status or grid place.</p>
-          <ul className="flex flex-col gap-1.5">
-            {order.map((id) => {
-              const r = rows.find((x) => x.driverId === id)!;
-              return line(r, wholeRow(r), false);
-            })}
-          </ul>
-          {unplaced.length > 0 && (
-            <section aria-labelledby="unplaced">
-              <h2 id="unplaced" className="pb-1.5 font-bold">Not classified</h2>
-              <ul className="flex flex-col gap-1.5">{unplaced.map((r) => line(r, wholeRow(r), false))}</ul>
-            </section>
+        <div className="px-5 pb-10 lg:px-8">
+          <p className="pb-4 text-chalk-soft">Tap a driver to change their status or grid place.</p>
+          {board(
+            [...order.map((id) => rows.find((x) => x.driverId === id)!), ...unplaced],
+            (r) => [wholeRow(r), false],
+            (r) => wholeRow(r).position,
           )}
         </div>
       )}
@@ -300,7 +336,7 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
               <p className="text-sm text-chalk-soft">{STATUS[draft.status]} means no finishing position.</p>
             ) : (
               <div role="group" aria-label="Finishing position">
-                <p className="pb-1 text-sm font-semibold">Finishing position</p>
+                <p className="pb-1 text-sm font-medium">Finishing position</p>
                 <div className="grid grid-cols-6 gap-1">
                   {[null, ...Array.from({ length: Math.max(entries.length, rows.length) }, (_, i) => i + 1)].map((n) => (
                     <button
@@ -309,9 +345,9 @@ export function ResultEditor({ weekendId, kind, started, rows, entries, drivers,
                       aria-pressed={draft.position === n}
                       onClick={() => setDraft((d) => ({ ...d, position: n }))}
                       className={cx(
-                        "rounded-plate display h-11 text-xl",
+                        "rounded-plate tabular h-11 text-lg font-medium",
                         n === null && "col-span-2 text-base",
-                        draft.position === n ? "bg-chalk text-night" : "bg-lift shadow-[inset_0_0_0_1px_var(--color-rule)]",
+                        draft.position === n ? "bg-chalk text-night" : "bg-lift-2 hover:bg-white/18",
                       )}
                     >
                       {n ?? "None"}

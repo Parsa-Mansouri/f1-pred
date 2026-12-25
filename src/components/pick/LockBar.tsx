@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { BottomBar } from "@/components/ui/BottomBar";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Notice } from "@/components/ui/Notice";
@@ -82,12 +81,13 @@ export function LockBar({ player, label, ready, note, locker, confirmTitle, summ
 
   return (
     <>
-      <BottomBar
-        note={
-          online ? (
+      {/* In thumb reach on a phone; on a wide screen it sits under the picks it locks. */}
+      <div className="sticky bottom-0 z-30 mt-auto bg-night px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:mt-0 lg:px-0 lg:pt-4 lg:pb-8">
+        <p className="min-h-5 pb-1 text-center text-sm text-chalk-soft">
+          {online ? (
             // A long name gives way, never the words around it.
             <span className="flex justify-center gap-1">
-              <span className="shrink-0">{note}</span>
+              <span className="min-w-0 truncate">{note}</span>
               {locker && (
                 <>
                   <span className="min-w-0 truncate">{locker}</span>
@@ -97,12 +97,12 @@ export function LockBar({ player, label, ready, note, locker, confirmTitle, summ
             </span>
           ) : (
             "You're offline. Your choice is kept on this phone."
-          )
-        }
-      >
+          )}
+        </p>
         <Button
           player={player}
           size="lg"
+          fullWidth
           disabled={!ready || !online}
           onClick={() => {
             setError(null);
@@ -111,7 +111,7 @@ export function LockBar({ player, label, ready, note, locker, confirmTitle, summ
         >
           {label}
         </Button>
-      </BottomBar>
+      </div>
       <Dialog
         open={open}
         onOpenChange={setOpen}
@@ -132,7 +132,7 @@ export function LockBar({ player, label, ready, note, locker, confirmTitle, summ
                 title={error.message}
                 action={
                   error.signIn ? (
-                    <Link href="/login" className="rounded-plate inline-flex min-h-11 items-center font-bold text-chalk underline">
+                    <Link href="/login" className="inline-flex min-h-11 items-center rounded-full font-medium text-chalk underline">
                       Sign in again
                     </Link>
                   ) : undefined

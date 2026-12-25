@@ -1,5 +1,8 @@
+/** A whole row that is one button. */
 export const ROW =
-  "rounded-plate flex min-h-14 w-full items-center gap-3 bg-lift px-3 py-2 text-left shadow-[inset_0_0_0_1px_var(--color-rule)] transition-transform duration-100 active:scale-[0.99]";
+  "rounded-plate flex min-h-14 w-full min-w-0 items-center gap-3 bg-lift px-3 py-2 text-left transition-[transform,background-color] duration-150 hover:bg-lift-2 active:scale-[0.99]";
+/** A link dressed as a button. */
 export const ACTION =
-  "rounded-plate inline-flex min-h-12 items-center justify-center px-3 text-center font-bold leading-tight transition-transform duration-100 active:scale-[0.97]";
-export const QUIET = "bg-lift text-chalk shadow-[inset_0_0_0_1px_var(--color-rule)]";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-center font-medium leading-tight transition-[transform,background-color] duration-150 active:scale-[0.97]";
+export const PRIMARY = "bg-chalk text-night hover:bg-chalk-soft";
+export const QUIET = "bg-white/10 text-chalk hover:bg-white/18";

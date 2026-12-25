@@ -89,7 +89,7 @@ export function Scene({ location, view, design, rival, selected, label, onMove, 
         aria-label={label}
         className={cx("absolute inset-0 size-full transition-opacity duration-700", state === "ready" ? "opacity-100" : "opacity-0")}
       />
-      <div ref={veil} aria-hidden className="pointer-events-none absolute inset-0 bg-tarmac opacity-0" />
+      <div ref={veil} aria-hidden className="pointer-events-none absolute inset-0 bg-night opacity-0" />
     </div>
   );
 }

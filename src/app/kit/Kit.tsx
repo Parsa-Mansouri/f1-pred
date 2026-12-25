@@ -3,12 +3,15 @@
 import { useRef, useState, type ReactNode } from "react";
 import { DriverGrid } from "@/components/pick/DriverGrid";
 import { Badge, type BadgeKind } from "@/components/ui/Badge";
+import { Band } from "@/components/season/Band";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Countdown } from "@/components/ui/Countdown";
 import { Dialog } from "@/components/ui/Dialog";
+import { Digits } from "@/components/ui/Digits";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Mark } from "@/components/ui/Mark";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Plate, type PlateProps } from "@/components/ui/Plate";
@@ -30,12 +33,33 @@ function car(id: string): Pick<PlateProps, "driver" | "team"> {
   };
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, raised, children }: { title: string; raised?: boolean; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 px-4 py-5">
-      <h2 className="display text-2xl">{title}</h2>
-      {children}
-    </section>
+    <Band title={title} raised={raised}>
+      <div className="flex max-w-2xl flex-col gap-3">{children}</div>
+    </Band>
+  );
+}
+
+const COLOURS = ["bg-night", "bg-lift", "bg-lift-2", "bg-rule", "bg-chalk", "bg-chalk-soft", "bg-parsa", "bg-amir", "bg-flop", "bg-surprise"];
+
+function Basics() {
+  return (
+    <Section title="Brand and type" raised>
+      <Mark className="h-10 self-start" />
+      <p className="big text-[2.75rem]">
+        Parsa <Digits value={209} />
+      </p>
+      <p className="text-chalk-soft">Body text is Archivo at 1rem, and small text is never under 0.875rem.</p>
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {COLOURS.map((name) => (
+          <li key={name} className="text-sm">
+            <span className={`rounded-plate mb-1 block h-12 shadow-[inset_0_0_0_1px_var(--color-rule)] ${name}`} />
+            {name.slice(3)}
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
@@ -54,33 +78,19 @@ function Board() {
   const [shown, setShown] = useState(0);
 
   return (
-    <Section title="Two boards">
-      <div className="grid grid-cols-2 gap-1">
-        <div className="bg-parsa p-2 text-night">
-          <p className="display pb-2 text-2xl">You</p>
-          <div className="flex flex-col gap-1">
-            {picks.map((id, i) => (
-              <Plate
-                key={i}
-                position={i + 1}
-                showName={false}
-                {...(id ? car(id) : {})}
-                onPress={() => {
-                  setShown(i);
-                  setSlot(i);
-                }}
-              />
-            ))}
-          </div>
-        </div>
-        <div className="bg-amir p-2 text-night">
-          <p className="display pb-2 text-2xl">Cousin</p>
-          <div className="flex flex-col gap-1">
-            {TOP5.map((id, i) => (
-              <Plate key={id} position={i + 1} state="sealed" />
-            ))}
-          </div>
-        </div>
+    <Section title="Plates to pick from">
+      <div className="flex flex-col gap-1">
+        {picks.map((id, i) => (
+          <Plate
+            key={i}
+            position={i + 1}
+            {...(id ? car(id) : {})}
+            onPress={() => {
+              setShown(i);
+              setSlot(i);
+            }}
+          />
+        ))}
       </div>
       <Button player={1} fullWidth disabled={taken.length < 5} onClick={() => setConfirm(true)}>
         {taken.length < 5 ? `Lock race top 5 (${taken.length} of 5)` : "Lock race top 5"}
@@ -178,7 +188,7 @@ function Controls() {
 
   return (
     <>
-      <Section title="Buttons">
+      <Section title="Buttons" raised>
         <div className="grid grid-cols-2 gap-2">
           <Button>Primary</Button>
           <Button variant="quiet">Quiet</Button>
@@ -244,7 +254,7 @@ function Controls() {
         </div>
       </Section>
 
-      <Section title="Choosing">
+      <Section title="Choosing" raised>
         <Segmented
           label="Flop type"
           value={kind}
@@ -281,7 +291,7 @@ function Controls() {
         <TextField label="Disabled" value="Locked at the start" onValueChange={() => {}} disabled />
       </Section>
 
-      <Section title="Countdown">
+      <Section title="Countdown" raised>
         <Countdown label="Race locks" target="2027-03-14T15:00:00Z" className="text-5xl" />
         <Countdown label="Qualifying locks" target={soon ?? 0} doneLabel={soon ? "Locked" : "Not started"} className="text-4xl" />
         <Button variant="quiet" onClick={() => setSoon(Date.now() + 65_000)}>
@@ -315,8 +325,9 @@ function Controls() {
 export function Kit() {
   return (
     <ToastProvider>
-      <main className="mx-auto flex min-h-svh w-full max-w-lg flex-col">
+      <main className="flex min-h-svh w-full flex-col">
         <PageHeader title="Bahrain Grand Prix" backHref="/" backLabel="Back to home" aside={<Badge kind="provisional" />} />
+        <Basics />
         <Board />
         <Section title="Driver pad inline">
           <InlineGrid />

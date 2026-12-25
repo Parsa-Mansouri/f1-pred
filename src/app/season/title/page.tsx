@@ -27,37 +27,43 @@ export default async function TitlePage() {
   return (
     <Screen>
       <LiveRefresh waiting={!title.revealed && (locked || closed)} />
-      <PageHeader title="Title picks" backHref="/?view=season" backLabel="Back to the season" />
-
-      {!closed && !title.revealed && title.deadlineAt && (
-        <p className="flex min-h-9 flex-wrap items-baseline gap-x-2 px-4 text-sm text-chalk-soft">
-          Title picks lock in
-          <LockCountdown
-            key={title.deadlineAt}
-            target={title.deadlineAt}
-            serverNow={season.serverNow}
-            label="Title picks lock"
-            className="text-2xl text-chalk"
-          />
-        </p>
-      )}
+      <PageHeader
+        title="Title picks"
+        backHref="/?view=season"
+        backLabel="Back to the season"
+        detail={picking ? "Your champions for the year." : undefined}
+        aside={
+          !closed && !title.revealed && title.deadlineAt ? (
+            <LockCountdown
+              key={title.deadlineAt}
+              target={title.deadlineAt}
+              serverNow={season.serverNow}
+              label="Title picks lock"
+              className="text-lg"
+            />
+          ) : undefined
+        }
+      />
 
       {picking ? (
         <TitlePicker constructors={season.constructors} drivers={season.drivers} entries={entries} player={me.slot} />
       ) : !locked && !closed ? (
         <EmptyState title="Not open yet">Title picks open once the calendar and drivers for the season are in.</EmptyState>
       ) : (
-        <div className="flex flex-col gap-3 px-4 py-3">
-          {!locked && (
-            <Notice title="You missed the deadline">Title picks are closed, so there are no title points for you this season.</Notice>
-          )}
-          {locked && !title.revealed && (
-            <Notice title="Your picks are locked">
-              {them.name}&apos;s stay hidden until they lock too, or the deadline passes.
-            </Notice>
+        <>
+          {(!locked || !title.revealed) && (
+            <div className="gutter pb-3">
+              {!locked ? (
+                <Notice title="You missed the deadline">Title picks are closed, so there are no title points for you this season.</Notice>
+              ) : (
+                <Notice title="Your picks are locked">
+                  {them.name}&apos;s stay hidden until they lock too, or the deadline passes.
+                </Notice>
+              )}
+            </div>
           )}
           <TitleBoard season={season} />
-        </div>
+        </>
       )}
     </Screen>
   );

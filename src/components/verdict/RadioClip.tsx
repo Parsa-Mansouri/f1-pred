@@ -45,7 +45,7 @@ export function RadioClip({ url, label }: { url: string; label: string }) {
         type="button"
         onClick={toggle}
         aria-label={`${action} ${label}`}
-        className="rounded-plate ease-out-strong min-h-11 w-20 shrink-0 bg-chalk text-sm font-bold text-night transition-transform duration-100 active:scale-[0.97]"
+        className="ease-out-strong min-h-11 w-20 shrink-0 rounded-full bg-white/10 text-sm font-medium text-chalk transition-transform duration-100 active:scale-[0.97]"
       >
         {action}
       </button>
@@ -53,7 +53,7 @@ export function RadioClip({ url, label }: { url: string; label: string }) {
         {state !== "failed" && (
           <>
             <p className="flex justify-between gap-2 text-sm">
-              <span className="truncate font-semibold">{label}</span>
+              <span className="truncate">{label}</span>
               <span className="tabular shrink-0 text-chalk-soft">
                 {time.length ? `${clock(time.at)} / ${clock(time.length)}` : ""}
               </span>
@@ -71,7 +71,7 @@ export function RadioClip({ url, label }: { url: string; label: string }) {
           {state === "failed" && (
             <>
               <span className="text-flop">It won&apos;t play here.</span>
-              <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-bold underline">
+              <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">
                 Open the clip
               </a>
             </>

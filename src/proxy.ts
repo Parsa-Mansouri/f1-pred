@@ -39,6 +39,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // The ingest route checks its own secret. The UI kit page only exists in development.
-  matcher: ["/((?!api/ingest|kit|_next/static|_next/image|favicon.ico|icon|apple-icon|manifest).*)"],
+  // The ingest route checks its own secret. The UI kit page only exists in development. The sign-in page shows the car.
+  matcher: ["/((?!api/ingest|kit|models|_next/static|_next/image|favicon.ico|icon|apple-icon|manifest).*)"],
 };

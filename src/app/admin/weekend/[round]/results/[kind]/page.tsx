@@ -40,6 +40,7 @@ export default async function AdminResultPage({ params }: PageProps<"/admin/week
     <Screen>
       <PageHeader
         title={`${weekend.name.replace(" Grand Prix", "")} ${SESSION_LABEL[session.kind].toLowerCase()}`}
+        detail={`${results.length ? "Correct a few drivers, or enter the whole result." : "No result yet. Enter it here."}${rows.some((r) => r.overridden) ? ` ${rows.filter((r) => r.overridden).length} overridden.` : ""}`}
         backHref={`/admin/weekend/${weekend.round}`}
         backLabel={`Back to ${weekend.name}`}
       />

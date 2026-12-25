@@ -1,10 +1,10 @@
 "use client";
 
-import { TextArea } from "@/components/ui/TextArea";
 import { lockBold } from "@/lib/data/actions";
 import { RULES } from "@/lib/scoring/rules";
 import type { Slot } from "@/lib/types";
 import { LockBar } from "./LockBar";
+import { Statement } from "./Statement";
 import { parseStored, useStored } from "./stored";
 
 export function BoldPicker({ weekendId, player, otherName, draft, locker }: {
@@ -20,32 +20,34 @@ export function BoldPicker({ weekendId, player, otherName, draft, locker }: {
   const ready = text.trim().length >= 3;
 
   return (
-    <>
-      <div className="px-4 pt-1 pb-3">
-        <p className="pb-3 text-sm">
-          {RULES.bold} points if it comes true. {otherName} judges it after the race.
+    <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28%)] lg:grid-rows-[auto_1fr] lg:content-start lg:items-start lg:gap-x-16 lg:px-8">
+      <div className="flex items-center gap-4 px-5 pb-4 lg:col-start-2 lg:row-start-1 lg:block lg:px-0 lg:pt-8">
+        <p className="big tabular shrink-0 text-5xl lg:text-8xl">+{RULES.bold}</p>
+        <p className="min-w-0 wrap-break-word text-chalk-soft lg:mt-3 lg:text-lg">
+          points if it comes true. {otherName} judges it after the race.
         </p>
-        <TextArea
+      </div>
+      <div className="min-w-0 px-5 pb-3 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:px-0 lg:pb-10">
+        <Statement
           label="Your bold prediction"
           value={text}
           onValueChange={(next) => setStored(next ? JSON.stringify({ text: next }) : null)}
-          maxLength={280}
-          rows={6}
           placeholder="Someone starting outside the top ten finishes on the podium"
-          hint="At least 3 characters."
         />
       </div>
-      <LockBar
-        player={player}
-        label="Lock prediction"
-        ready={ready}
-        note={ready ? "Not locked yet." : "Nothing written yet."}
-        locker={locker}
-        confirmTitle="Lock your prediction?"
-        draft={draft}
-        lock={() => lockBold(weekendId, text.trim())}
-        summary={<p className="rounded-plate bg-night p-3 wrap-break-word whitespace-pre-line">{text.trim()}</p>}
-      />
-    </>
+      <div className="contents lg:col-start-2 lg:row-start-2 lg:block">
+        <LockBar
+          player={player}
+          label="Lock prediction"
+          ready={ready}
+          note={ready ? "Not locked yet." : "Nothing written yet."}
+          locker={locker}
+          confirmTitle="Lock your prediction?"
+          draft={draft}
+          lock={() => lockBold(weekendId, text.trim())}
+          summary={<p className="rounded-plate bg-night p-3 wrap-break-word whitespace-pre-line">{text.trim()}</p>}
+        />
+      </div>
+    </div>
   );
 }

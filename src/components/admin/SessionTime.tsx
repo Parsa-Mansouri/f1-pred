@@ -63,7 +63,7 @@ export function SessionTime({
     <>
       <Button
         variant="quiet"
-        className="col-span-2"
+        className="col-span-2 bg-transparent! hover:bg-white/10!"
         onClick={() => {
           setTime(current);
           setOpen(true);
@@ -79,7 +79,7 @@ export function SessionTime({
                 You can only bring a session forward, and never to less than an hour from now, because you play too.
                 A postponement arrives from the calendar on its own.
               </p>
-              <p className="rounded-plate bg-lift p-3 text-center shadow-[inset_0_0_0_1px_var(--color-rule)]">
+              <p className="rounded-2xl bg-lift-2 p-4 text-center">
                 <span className="display block text-3xl">{formatTime(time)}</span>
                 <span className="block text-sm text-chalk-soft">
                   Your phone&apos;s time. In UTC: {formatTime(time, "UTC")}

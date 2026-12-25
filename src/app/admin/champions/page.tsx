@@ -13,7 +13,7 @@ export default async function AdminChampionsPage() {
 
   return (
     <Screen>
-      <PageHeader title="Champions" backHref="/admin" backLabel="Back to admin" />
+      <PageHeader title="Champions" detail={`Set these when the season is over. They score both players' title picks.${season.title.championDriverId ? " Champions are already set; saving replaces them." : ""}`} backHref="/admin" backLabel="Back to admin" />
       <ChampionsForm
         entries={entries}
         drivers={season.drivers}

@@ -99,7 +99,7 @@ export interface Scenery { group: THREE.Group; ground(x: number, z: number): num
 const GROUND = {
   grass: { land: ["#6d8a3a", "#b09a52", "#47632c"], verge: "#7d9842", tufts: ["#7f9c42", "#c0ab62"], grown: 1 },
   dry: { land: ["#8a8a45", "#bda262", "#6b7338"], verge: "#9a9850", tufts: ["#a09a4c", "#cdb46d"], grown: 0.9 },
-  sand: { land: ["#c9a877", "#d8bd90", "#b08e60"], verge: "#cdb084", tufts: ["#b3a062", "#c4a970"], grown: 0.05 },
+  sand: { land: ["#c9a877", "#d8bd90", "#b08e60"], verge: "#cdb084", tufts: ["#b3a062", "#c4a970"], grown: 0 },
   city: { land: ["#8d8f8c", "#9b9a94", "#7c7f7c"], verge: "#8f9296", tufts: ["#7f9c42", "#c0ab62"], grown: 0 },
 };
 
@@ -129,8 +129,9 @@ export async function buildScenery(track: Track, detail: number, light: Light, p
   const sea = place.sea && from(place.sea[0], 0, place.sea[1]);
   let shore = -Infinity, lowest = Infinity;
   for (let i = 0; i < n; i++) { if (sea) shore = Math.max(shore, c[i * 3] * sea.x + c[i * 3 + 2] * sea.z); lowest = Math.min(lowest, c[i * 3 + 1]); }
-  const wet = (x: number, z: number) => (sea ? x * sea.x + z * sea.z - shore - 55 : -1);
+  const wet = (x: number, z: number) => (sea ? x * sea.x + z * sea.z - shore - 55 : -Infinity);
   const under = data.bridge === undefined ? null : c.slice(data.bridge * 3, data.bridge * 3 + 3);
+  let away = 0; // how far the last point asked about was from the track
   const ground = (x: number, z: number) => {
     let sum = 0, weight = 0, near = Infinity;
     for (let i = 0; i < n; i += 3) {
@@ -140,10 +141,13 @@ export async function buildScenery(track: Track, detail: number, light: Light, p
       if (d2 < near) near = d2;
     }
     const d = Math.sqrt(near), out = wet(x, z);
+    away = d;
     let y = sum / weight - 1.5 * (1 - ramp(20, 34, d)) - 0.25 + (hills(x, z) * 26 * ramp(50, 620, d) + ramp(500, 1500, d) * 34) * place.relief * (sea ? 1 - ramp(-250, 0, out) : 1);
     if (under) y -= 7 * (1 - ramp(22, 60, Math.hypot(x - under[0], z - under[2])));
     return sea ? y + (lowest - 14 - y) * ramp(0, 40, out) : y;
   };
+  // After dark the floodlights only reach so far.
+  const lit = (d: number) => (light.high === LIGHTS.night.high ? 1 - 0.9 * ramp(24, 150, d) : 1);
   const cell = 13, margin = 1100, cols = Math.ceil((maxX - minX + margin * 2) / cell), rows = Math.ceil((maxZ - minZ + margin * 2) / cell);
   const land = new THREE.PlaneGeometry(cols * cell, rows * cell, cols >> 1, rows >> 1);
   land.rotateX(-Math.PI / 2);
@@ -155,7 +159,7 @@ export async function buildScenery(track: Track, detail: number, light: Light, p
     spots.setY(i, ground(x, z));
     const patch = Math.sin(x * 0.021 + Math.sin(z * 0.017) * 2) * 0.5 + 0.5;
     tone.copy(green).lerp(dry, patch * 0.75).lerp(scrub, roll() * 0.35);
-    tone.toArray(shade, i * 3);
+    tone.multiplyScalar(lit(away)).toArray(shade, i * 3);
   }
   land.setAttribute("color", new THREE.BufferAttribute(shade, 3));
   land.computeVertexNormals();
@@ -189,11 +193,11 @@ export async function buildScenery(track: Track, detail: number, light: Light, p
       pen.fillRect(x, 0, 1, 256);
     }
   });
-  put(strip(track, { from: -2.4, to: 2.4, yFrom: 0.012, yTo: 0.012, tile: 20, onLine: true }), new THREE.MeshStandardMaterial({ map: rubber, transparent: true, depthWrite: false, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2 })).renderOrder = 7;
+  put(strip(track, { from: -2.4, to: 2.4, yFrom: 0.012, yTo: 0.012, tile: 20, onLine: true }), new THREE.MeshStandardMaterial({ map: rubber, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 })).renderOrder = 7;
 
   await breathe();
   const kerb = painted(64, 256, (pen) => { pen.fillStyle = "#c8202b"; pen.fillRect(0, 0, 64, 256); pen.fillStyle = "#f3f3f0"; pen.fillRect(0, 128, 64, 128); });
-  const kerbs = new THREE.MeshStandardMaterial({ map: kerb, roughness: 0.6 });
+  const kerbs = new THREE.MeshStandardMaterial({ map: kerb, roughness: 0.9 });
   const verge = new THREE.MeshStandardMaterial({ ...tiled(turf, 1.4, 1), color: look.verge, roughness: 1, ...(city && { map: stones.map.clone() }) });
   const sand = new THREE.MeshStandardMaterial({ ...tiled(stones, 2.6, 2), color: "#d1b27a", roughness: 1, normalScale: new THREE.Vector2(1.6, 1.6) });
   const wall = painted(256, 64, (pen) => {
@@ -319,7 +323,7 @@ export async function buildScenery(track: Track, detail: number, light: Light, p
 
   await breathe();
   // Trees and low scrub, in clumps.
-  const count = Math.round(({ pine: 1500, round: 1700, fir: 2600, palm: 420, none: 0 })[place.trees] * detail * (city ? 0.35 : 1)), at = new THREE.Object3D();
+  const count = Math.round(({ pine: 1500, round: 1700, fir: 2600, palm: 420, none: 0 })[place.trees] * detail * (city ? 0.35 : THREE.MathUtils.clamp(((maxX - minX) * (maxZ - minZ)) / 900_000, 0.9, 1.7))), at = new THREE.Object3D();
   // A crown is a cluster of leafy cards, lit as if it were one round shape.
   const cards = detail < 1 ? 9 : 17, cv: number[] = [], cn: number[] = [], cu: number[] = [], ci: number[] = [];
   for (let k = 0; k < cards; k++) {
@@ -344,10 +348,12 @@ export async function buildScenery(track: Track, detail: number, light: Light, p
   const leaf = (place.trees === "fir" ? ["#24402a", "#42603a"] : ["#4a6b2f", "#7d9a45"]).map((x) => new THREE.Color(x));
   let made = 0;
   for (let tries = 0; made < count && tries < count * 14; tries++) {
-    const x = minX - 420 + roll() * (maxX - minX + 840), z = minZ - 420 + roll() * (maxZ - minZ + 840);
+    let x = minX - 420 + roll() * (maxX - minX + 840), z = minZ - 420 + roll() * (maxZ - minZ + 840);
+    // Half of them stand along the track, where the cameras are.
+    if (tries % 2) [x, , z] = track.beside(Math.floor(roll() * n), (roll() < 0.5 ? -1 : 1) * (30 + roll() ** 1.6 * 170));
     if (Math.sin(x * 0.019 + 2) + Math.cos(z * 0.023 - x * 0.007) + roll() * 1.1 < 0.75) continue;
     const { d, i } = track.nearest(x, z);
-    if (d < (city ? 16 : 40) || wet(x, z) > -8 || (d < 75 && Math.abs(((i - start + n * 1.5) % n) - n / 2) < 60)) continue;
+    if (d < (city ? 16 : 32) || wet(x, z) > -8 || (d < 75 && Math.abs(((i - start + n * 1.5) % n) - n / 2) < 60)) continue;
     const tall = roll() > (place.trees === "pine" ? 0.45 : place.trees === "palm" ? 0 : 0.2), y = ground(x, z);
     // Trunk height, crown width, crown height as a share of its width.
     const [h, w, squash] = !tall ? [0.4, 1.2 + roll() * 1.3, 0.7] : ({
@@ -359,7 +365,7 @@ export async function buildScenery(track: Track, detail: number, light: Light, p
     at.scale.set(w, w * squash, w);
     at.updateMatrix();
     crowns.setMatrixAt(made, at.matrix);
-    crowns.setColorAt(made, tone.copy(leaf[0]).lerp(leaf[1], roll()));
+    crowns.setColorAt(made, tone.copy(leaf[0]).lerp(leaf[1], roll()).multiplyScalar(lit(d)));
     at.position.y = y + h / 2;
     at.scale.set(1, h, 1);
     at.updateMatrix();

@@ -69,7 +69,10 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
   scene.add(scenery.group, garage, sky);
 
   const prefilter = new THREE.PMREMGenerator(renderer), outside = new THREE.Scene();
-  outside.add(buildSky(light));
+  // The sun lights the car by itself, so its reflection here is only a hint.
+  const mirror = buildSky(light);
+  (mirror.material as THREE.ShaderMaterial).uniforms.sunColour.value.multiplyScalar(0.15);
+  outside.add(mirror);
   // Floodlights to reflect in the paint.
   if (light.dark) for (let k = 0; k < 10; k++) {
     const lamp = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.9), new THREE.MeshBasicMaterial({ color: new THREE.Color(26, 27, 30), side: THREE.DoubleSide }));
@@ -138,8 +141,8 @@ export async function createWorld({ canvas, data, place, design, rival, view, pa
     speed = track.at(s).speed;
     s = (s + speed * dt) % data.length;
     duel += dt;
-    // The lead swings back and forth by up to half a second, so they close up in corners and pass now and then.
-    const behind = (0.3 * Math.sin(duel * 0.11) + 0.16 * Math.sin(duel * 0.27 + 1)) * speed;
+    // The lead swings back and forth by up to a third of a second, so they close up in corners and pass now and then.
+    const behind = (0.2 * Math.sin(duel * 0.17) + 0.11 * Math.sin(duel * 0.41 + 1) - 0.05) * speed;
     const near = 1 - THREE.MathUtils.smoothstep(Math.abs(behind), 6.5, 17);
     if (near > 0 && !wasNear) side = track.line(s) > 0 ? -1 : 1;
     wasNear = near > 0;

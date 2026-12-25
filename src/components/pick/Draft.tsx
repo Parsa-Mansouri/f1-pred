@@ -30,7 +30,7 @@ export function UnsentDraft({ draft, drivers, constructors }: { draft: string; d
 
   if (!words) return null;
   return (
-    <div className="px-4 pb-3">
+    <div className="gutter pb-3">
       <Notice title="Chosen on this phone, but never locked">
         <span className="wrap-break-word">{words}</span>
       </Notice>

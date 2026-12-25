@@ -12,7 +12,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { castVote } from "@/lib/data/actions";
 import { CATEGORY_LABEL } from "@/lib/labels";
-import type { Constructor, Driver, Entry, RuledCategory, Slot, VerdictCategory, VoteTarget } from "@/lib/types";
+import type { Constructor, Driver, Entry, RuledCategory, VerdictCategory, VoteTarget } from "@/lib/types";
 import { teamCars, type Car } from "./facts";
 import { CarsTable, TeamSummary } from "./TeamDetail";
 
@@ -55,9 +55,8 @@ export function VoteButton(pending: Pending) {
   );
 }
 
-export function Voting({ weekendId, player, drivers, teams, entries, cars, pending, owed, settled, children }: {
+export function Voting({ weekendId, drivers, teams, entries, cars, pending, owed, settled, children }: {
   weekendId: number;
-  player: Slot;
   drivers: Driver[];
   teams: Constructor[];
   entries: Entry[];
@@ -174,14 +173,14 @@ export function Voting({ weekendId, player, drivers, teams, entries, cars, pendi
       </Acted>
       {pending.length > 0 ? (
         <BottomBar>
-          <Button player={player} onClick={() => start(pending[0])}>
+          <Button size="lg" onClick={() => start(pending[0])}>
             {voteLabel(pending[0])}
           </Button>
         </BottomBar>
       ) : (
         owed && (
           <BottomBar>
-            <Button player={player} onClick={judge}>
+            <Button size="lg" onClick={judge}>
               <span className="min-w-0 wrap-anywhere">{owed.label}</span>
             </Button>
           </BottomBar>
@@ -198,10 +197,10 @@ export function Voting({ weekendId, player, drivers, teams, entries, cars, pendi
                 {error}
               </p>
             )}
-            <Button player={player} fullWidth disabled={!vote} loading={saving} onClick={cast}>
+            <Button size="lg" fullWidth disabled={!vote} loading={saving} onClick={cast}>
               <span className="min-w-0">
                 <span className="block truncate">{name ? `Vote ${name}` : type === "driver" ? "Choose a driver" : "Choose a team"}</span>
-                <span className="block text-xs font-normal">
+                <span className="block text-sm font-normal">
                   {type === "team" && teamId && !bothSides ? `Tick that both sides ${verb(category)}` : "Final for this round"}
                 </span>
               </span>
@@ -243,8 +242,8 @@ export function Voting({ weekendId, player, drivers, teams, entries, cars, pendi
                       setBothSides(false);
                     }}
                     className={cx(
-                      "rounded-plate relative min-h-12 min-w-0 overflow-hidden px-1 pb-1 text-sm font-semibold leading-tight transition-transform duration-100 active:scale-95",
-                      team.id === teamId ? "bg-chalk text-night" : "bg-lift shadow-[inset_0_0_0_1px_var(--color-rule)]",
+                      "rounded-plate relative min-h-12 min-w-0 overflow-hidden px-1 pb-1 text-sm font-medium leading-tight transition-transform duration-100 active:scale-95",
+                      team.id === teamId ? "bg-chalk text-night" : "bg-lift-2",
                     )}
                   >
                     {team.shortName}
