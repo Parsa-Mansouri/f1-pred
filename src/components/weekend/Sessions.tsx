@@ -17,6 +17,8 @@ export interface Mark {
   /** Null until every line in the category has been decided. */
   points: number | null;
   closed: boolean;
+  /** The session has a result, so a missing score is waiting on a vote or a ruling. */
+  ran: boolean;
 }
 
 export interface Pick {
@@ -33,13 +35,15 @@ function Marks({ pick, className }: { pick: Pick; className?: string }) {
   if (pick.voided) return <span className={cx("block text-chalk-soft", className)}>Cancelled, nobody scores</span>;
   return (
     <span className={cx("flex flex-col gap-1", className)}>
-      {pick.marks.map(({ player, locked, points, closed }) => (
+      {pick.marks.map(({ player, locked, points, closed, ran }) => (
         <span key={player.id} className="flex items-center gap-2">
           <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", player.slot === 1 ? "bg-parsa" : "bg-amir")} />
           <span className="min-w-0 truncate">{player.name}</span>
           <span className={cx("tabular ml-auto flex shrink-0 items-center gap-1.5 pl-3", points === null && !locked && "text-chalk-soft")}>
             {points !== null ? (
               `${points} ${points === 1 ? "point" : "points"}`
+            ) : locked && ran ? (
+              "Pending"
             ) : locked ? (
               <>
                 <LockIcon />
@@ -113,7 +117,7 @@ export function Podium({ pick, caption, slots }: { pick: Pick; caption: string; 
 export function StartingGrid({ pick, caption, slots }: { pick: Pick; caption: string; slots: (Named | null)[] }) {
   return (
     <ListLink pick={pick} caption={caption}>
-      <span className="grid max-w-4xl min-[120rem]:max-w-7xl grid-cols-2 gap-x-6 gap-y-3 pb-5 lg:grid-cols-5 lg:gap-x-3 lg:pb-10">
+      <span className="grid max-w-4xl min-[120rem]:max-w-none grid-cols-2 gap-x-6 gap-y-3 pb-5 lg:grid-cols-5 lg:gap-x-3 lg:pb-10">
         {slots.map((slot, i) => (
           <span
             key={i}

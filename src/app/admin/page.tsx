@@ -5,7 +5,7 @@ import { LocalTime } from "@/components/admin/LocalTime";
 import { logEntries } from "@/components/admin/logText";
 import { ACTION, QUIET } from "@/components/admin/styles";
 import { TrackOutline } from "@/components/admin/TrackOutline";
-import { Band } from "@/components/season/Band";
+import { Band } from "@/components/ui/Band";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { Screen } from "@/components/shell/Screen";
 import { cx } from "@/components/ui/cx";
@@ -13,8 +13,6 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { getAdmin, getAudit, getRuns } from "./data";
 
 export const metadata: Metadata = { title: "Admin" };
-
-const short = (name: string) => name.replace(/ Grand Prix$/, "");
 
 export default async function AdminPage() {
   const season = await getAdmin();
@@ -44,19 +42,19 @@ export default async function AdminPage() {
                 <Link key={w.id} href={`/admin/weekend/${w.round}`} className="flex min-h-32 items-center gap-4 rounded-2xl bg-lift-2 p-5 transition-[transform,filter] duration-150 hover:brightness-115 active:scale-[0.99] lg:p-7">
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm text-chalk-soft">{w === last ? "Latest" : "Next"}, round {w.round}</span>
-                    <span className="big mt-1 block text-2xl wrap-break-word lg:text-4xl">{short(w.name)}</span>
+                    <span className="big mt-1 block text-2xl wrap-break-word lg:text-4xl">{w.name}</span>
                   </span>
                   <TrackOutline location={w.location} className="size-20 shrink-0 lg:size-28" />
                 </Link>
               ),
           )}
         </div>
-        <ul className="mt-6 grid grid-cols-3 gap-x-2 gap-y-1 sm:grid-cols-4 lg:grid-cols-6 min-[100rem]:grid-cols-8">
+        <ul className="mt-6 grid grid-cols-2 gap-x-2 gap-y-1 sm:grid-cols-3 lg:grid-cols-6 min-[120rem]:grid-cols-8">
           {season.weekends.map((w) => (
             <li key={w.id} className="min-w-0">
               <Link href={`/admin/weekend/${w.round}`} className={cx("flex min-h-14 flex-col rounded-plate px-3 py-2 transition-colors duration-150 hover:bg-white/10", w.cancelled && "text-chalk-soft")}>
                 <span className="tabular text-sm text-chalk-soft">{w.round}{w.cancelled && ", cancelled"}</span>
-                <span className="leading-snug wrap-break-word">{short(w.name)}</span>
+                <span className="leading-snug wrap-break-word">{w.name}</span>
               </Link>
             </li>
           ))}

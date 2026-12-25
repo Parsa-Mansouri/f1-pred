@@ -22,6 +22,8 @@ export interface DriverGridProps {
   focusRef?: Ref<HTMLButtonElement>;
   /** For a page with room: larger cells and team names once the list is wide enough. */
   roomy?: boolean;
+  /** On a sheet, where the usual cell colour would disappear. */
+  raised?: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export function DriverGrid({
   notes,
   focusRef,
   roomy = false,
+  raised = false,
 }: DriverGridProps) {
   const byId = new Map(drivers.map((driver) => [driver.id, driver]));
   const pairs = [...constructors]
@@ -134,7 +137,9 @@ export function DriverGrid({
                       ? "bg-chalk text-night"
                       : disabled
                         ? "bg-lift/50 text-chalk-soft/60"
-                        : "bg-lift text-chalk hover:bg-lift-2 active:bg-lift-2",
+                        : raised
+                          ? "bg-lift-2 text-chalk hover:bg-rule active:bg-rule"
+                          : "bg-lift text-chalk hover:bg-lift-2 active:bg-lift-2",
                     disabled ? "cursor-default!" : "active:scale-95",
                   )}
                 >

@@ -40,7 +40,7 @@ export function RuleButtons({ weekendId, category, cameTrue, label }: {
 
   return (
     <div id={`judge-${category}`} role="group" aria-label={label} className="pt-2">
-      <div className="grid grid-cols-2 gap-1">
+      <div className="grid grid-cols-2 gap-2">
         {CHOICES.map((choice) => (
           <Button
             key={choice.label}

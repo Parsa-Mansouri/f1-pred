@@ -201,7 +201,7 @@ export function Voting({ weekendId, drivers, teams, entries, cars, pending, owed
               <span className="min-w-0">
                 <span className="block truncate">{name ? `Vote ${name}` : type === "driver" ? "Choose a driver" : "Choose a team"}</span>
                 <span className="block text-sm font-normal">
-                  {type === "team" && teamId && !bothSides ? `Tick that both sides ${verb(category)}` : "Final for this round"}
+                  {type === "team" && teamId && !bothSides ? `Tick that both sides ${verb(category)}` : "You can't change it after this"}
                 </span>
               </span>
             </Button>
@@ -221,6 +221,7 @@ export function Voting({ weekendId, drivers, teams, entries, cars, pending, owed
           />
           {type === "driver" && (
             <DriverGrid
+              raised
               label={`Who ${verb(category)}`}
               constructors={teams}
               drivers={drivers}
@@ -243,7 +244,7 @@ export function Voting({ weekendId, drivers, teams, entries, cars, pending, owed
                     }}
                     className={cx(
                       "rounded-plate relative min-h-12 min-w-0 overflow-hidden px-1 pb-1 text-sm font-medium leading-tight transition-transform duration-100 active:scale-95",
-                      team.id === teamId ? "bg-chalk text-night" : "bg-lift-2",
+                      team.id === teamId ? "bg-chalk text-night" : "bg-lift-2 hover:bg-rule",
                     )}
                   >
                     {team.shortName}

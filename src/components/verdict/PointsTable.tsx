@@ -63,7 +63,7 @@ export function PointsTable({ players, scores, hasSprint }: {
   };
 
   return (
-    <table className="tabular w-full max-w-5xl table-fixed">
+    <table className="tabular w-full max-w-5xl table-fixed min-[120rem]:max-w-none">
       <caption className="sr-only">Points this weekend</caption>
       <colgroup>
         <col className="w-[7.25rem] sm:w-48 lg:w-56" />

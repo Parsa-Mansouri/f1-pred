@@ -76,7 +76,7 @@ export function Plate({
         <span className={cx("display w-[1.4em] shrink-0 text-center", CODE[size])}>{position}</span>
       )}
       {hidden ? (
-        <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+        <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
           <LockIcon />
           <span className="truncate">Locked</span>
         </span>

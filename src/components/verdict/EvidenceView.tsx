@@ -6,6 +6,7 @@ import { useLayoutEffect, useState, type MouseEvent, type ReactNode } from "reac
 import { BottomBar } from "@/components/ui/BottomBar";
 import { cx } from "@/components/ui/cx";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { MAIN_LINK } from "@/components/ui/links";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
 import { SESSION_LABEL } from "@/lib/labels";
@@ -25,6 +26,8 @@ export interface EvidenceViewProps {
   /** Sessions that have results. */
   published: SessionKind[];
   cancelled: SessionKind[];
+  /** The way on to the verdict: to give it, or to read it. */
+  verdictLabel: string;
   badge: ReactNode;
 }
 
@@ -68,7 +71,7 @@ function Axis({ field, className }: { field: number; className?: string }) {
   );
 }
 
-export function EvidenceView({ weekendName, base, drivers, cars, evidence, published, cancelled, badge }: EvidenceViewProps) {
+export function EvidenceView({ weekendName, base, drivers, cars, evidence, published, cancelled, verdictLabel, badge }: EvidenceViewProps) {
   const params = useSearchParams();
   // Without a race the sprint is the better place to start.
   const fallback: MainSession = cancelled.includes("race") && published.includes("sprint") ? "sprint" : "race";
@@ -134,9 +137,9 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
   const verdictLink = published.includes("race") && (
     <Link
       href={`${base}/verdict`}
-      className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-chalk px-6 font-medium text-night transition-transform duration-100 active:scale-[0.97]"
+      className={cx(MAIN_LINK, "w-full")}
     >
-      Give your verdict
+      {verdictLabel}
     </Link>
   );
 
@@ -234,7 +237,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
             id={`row-team-${pair[0].team.id}`}
             href={teamHref(pair[0].team.id)}
             onClick={show(teamHref(pair[0].team.id))}
-            className="block h-full rounded-2xl bg-lift p-4 transition-transform duration-100 active:scale-[0.99] lg:p-5"
+            className="block h-full rounded-2xl bg-lift p-4 transition-[transform,filter] duration-150 hover:brightness-115 active:scale-[0.99] lg:p-5"
           >
             <span aria-hidden className="block h-1.5 w-12 rounded-full" style={{ background: pair[0].team.colour }} />
             <span className="mt-3 flex items-baseline justify-between gap-3">
@@ -265,7 +268,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
         </EmptyState>
       ) : (
         <div className="px-5 pb-8 lg:px-8 lg:pb-16">
-          <div className="flex flex-col gap-2 empty:hidden lg:flex-row lg:items-center lg:gap-4 [&>*]:lg:w-64">
+          <div className={cx("grid gap-2 empty:hidden lg:flex lg:items-center lg:gap-4 [&>*]:lg:w-64", cars.sprint && !off && "grid-cols-2")}>
             {sessionSwitch}
             {!off && (
               <Segmented
@@ -276,7 +279,7 @@ export function EvidenceView({ weekendName, base, drivers, cars, evidence, publi
               />
             )}
             {!off && tab === "drivers" && (
-              <div className="lg:ml-auto lg:w-[26rem]!">
+              <div className="col-span-full lg:ml-auto lg:w-[26rem]!">
                 <Segmented
                   label="Sort by"
                   options={[

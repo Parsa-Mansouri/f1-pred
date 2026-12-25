@@ -12,6 +12,7 @@ import { LockCountdown } from "@/components/shell/LockCountdown";
 import { Badge } from "@/components/ui/Badge";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { MAIN_LINK } from "@/components/ui/links";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getScores, getWeekend } from "@/lib/data/season";
 import { CATEGORY_LABEL, weekendCategories } from "@/lib/labels";
@@ -51,7 +52,7 @@ export default async function PickPage({ params }: Props) {
         <BottomBar>
           <Link
             href={base}
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-chalk px-5 text-lg font-medium text-night transition-transform duration-100 active:scale-[0.97]"
+            className={MAIN_LINK}
           >
             Back to the weekend
           </Link>
@@ -83,13 +84,16 @@ export default async function PickPage({ params }: Props) {
       {/* Picks up a moved deadline or a cancelled session when you come back to the tab. */}
       <LiveRefresh waiting={false} />
       {header(
-        <LockCountdown
-          key={state.deadlineAt}
-          target={state.deadlineAt}
-          serverNow={season.serverNow}
-          label={`${CATEGORY_LABEL[category]} locks`}
-          className="text-lg"
-        />,
+        <div className="text-right">
+          <p aria-hidden className="text-sm text-chalk-soft">Locks in</p>
+          <LockCountdown
+            key={state.deadlineAt}
+            target={state.deadlineAt}
+            serverNow={season.serverNow}
+            label={`${CATEGORY_LABEL[category]} locks`}
+            className="text-lg lg:text-2xl"
+          />
+        </div>,
       )}
       {category === "bold" ? (
         <BoldPicker key={draft} {...shared} otherName={them.name} />

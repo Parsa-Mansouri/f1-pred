@@ -176,13 +176,15 @@ export default async function WeekendPage({ params }: PageProps<"/weekend/[round
         title={weekend.name}
         detail={
           <>
-            Round {weekend.round}, {placeFor(weekend.location).name}
+            Round {weekend.round}, <span className="whitespace-nowrap">{placeFor(weekend.location).name}</span>
             {start && <>. <span className="whitespace-nowrap">Race <LocalDate date={start} /></span></>}
+            {(weekend.cancelled || (score?.provisional && done)) && (
+              <span className="ml-2 inline-block align-middle"><Badge kind={weekend.cancelled ? "cancelled" : "provisional"} /></span>
+            )}
           </>
         }
         backHref="/"
         backLabel="Back to the season"
-        aside={weekend.cancelled || (score?.provisional && done) ? <Badge kind={weekend.cancelled ? "cancelled" : "provisional"} /> : undefined}
       />
 
       <div className="grid gap-6 px-5 pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16 lg:px-8 lg:pb-16">

@@ -71,7 +71,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
                   <Dialog.Title className="big min-w-0 flex-1 py-2 text-xl">{title}</Dialog.Title>
                   <Dialog.Close
                     aria-label="Close"
-                    className="rounded-plate -mr-2 grid size-11 shrink-0 place-items-center active:bg-lift-2"
+                    className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full transition-colors duration-150 hover:bg-white/10 active:bg-white/16"
                   >
                     <CloseIcon />
                   </Dialog.Close>

@@ -56,7 +56,7 @@ export function Health({ runs, weekends, serverNow }: { runs: Run[]; weekends: W
   const verdict = stuck
     ? `${count(stuck, "session needs", "sessions need")} you`
     : calendarFailed ? "The calendar check failed"
-    : stale ? "Nothing fetched for more than two days"
+    : stale ? (newest ? "Nothing fetched for more than two days" : "Nothing fetched yet")
     : sessions.length ? `Still trying ${count(sessions.length, "session", "sessions")}`
     : "Everything is fine";
   // The line under the verdict explains that verdict. Staleness is added if it isn't the headline.
@@ -64,7 +64,7 @@ export function Health({ runs, weekends, serverNow }: { runs: Run[]; weekends: W
   const answer = stuck
     ? `Fix the result, or fetch it again.${stale ? ` ${old}` : ""}`
     : calendarFailed ? `It tries again on its own.${stale ? ` ${old}` : ""}`
-    : stale ? (newest ? "Check the sources, or enter results by hand." : old)
+    : stale ? (newest ? "Check the sources, or enter results by hand." : "The first calendar check and result show up here.")
     : sessions.length ? "Nothing for you to do yet."
     : "Data is coming in and no session needs you.";
 

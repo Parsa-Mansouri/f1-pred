@@ -19,7 +19,7 @@ export function Actions({ actions, className }: { actions: WeekendAction[]; clas
           key={a.href}
           href={a.href}
           className={cx(
-            "ease-out-strong inline-flex min-h-12 items-center justify-center rounded-full px-4 text-center lg:px-6 font-medium leading-tight transition-[transform,background-color] duration-150 active:scale-[0.97]",
+            "ease-out-strong inline-flex min-h-12 items-center justify-center rounded-full px-3 text-center min-[24rem]:px-4 lg:px-6 font-medium leading-tight transition-[transform,background-color] duration-150 active:scale-[0.97]",
             a.primary ? "bg-chalk text-night hover:bg-chalk-soft" : "bg-white/10 hover:bg-white/18",
           )}
         >

@@ -2,13 +2,24 @@
 
 import { useState } from "react";
 import { DriverGrid } from "@/components/pick/DriverGrid";
-import { Band } from "@/components/season/Band";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
 import { setChampions } from "@/lib/data/actions";
 import type { Constructor, Driver, Entry } from "@/lib/types";
 import { Confirm } from "./Confirm";
+
+const SPLIT = "grid gap-6 px-5 py-8 lg:grid-cols-[minmax(20rem,30%)_minmax(0,1fr)] lg:gap-16 lg:px-8 lg:py-14";
+
+/** Which title, small, over who takes it, big. */
+function Chosen({ id, title, name }: { id: string; title: string; name?: string }) {
+  return (
+    <div>
+      <h2 id={id} className="text-chalk-soft lg:text-lg">{title}</h2>
+      <p role="status" className={cx("big mt-1 text-3xl wrap-break-word lg:mt-2 lg:text-5xl", !name && "text-chalk-soft")}>{name ?? "Not chosen"}</p>
+    </div>
+  );
+}
 
 export function ChampionsForm({ entries, drivers, constructors, driverId, constructorId }: {
   entries: Entry[];
@@ -26,30 +37,21 @@ export function ChampionsForm({ entries, drivers, constructors, driverId, constr
 
   return (
     <>
-      {/* The band's own top space would leave a hole under the page title. */}
-      <div className="-mt-8 lg:-mt-16">
-      <Band
-        title="Drivers' champion"
-        answer={<span className="big block text-3xl text-chalk wrap-break-word lg:text-6xl">{d ? `${d.firstName} ${d.lastName}` : "Not chosen"}</span>}
-      >
-        <div className="max-w-5xl">
-          <DriverGrid
-            label="Drivers' champion"
-            constructors={constructors}
-            drivers={drivers}
-            entries={entries}
-            selectedIds={driver ? [driver] : []}
-            onSelect={setDriver}
-          />
-        </div>
-      </Band>
-      </div>
-      <Band
-        raised
-        title="Constructors' champion"
-        answer={<span className="big block text-3xl text-chalk wrap-break-word lg:text-6xl">{c?.name ?? "Not chosen"}</span>}
-      >
-        <div role="group" aria-label="Constructors' champion" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 min-[100rem]:grid-cols-6">
+      <section aria-labelledby="champion-driver" className={SPLIT}>
+        <Chosen id="champion-driver" title="Drivers' champion" name={d && `${d.firstName} ${d.lastName}`} />
+        <DriverGrid
+          roomy
+          label="Drivers' champion"
+          constructors={constructors}
+          drivers={drivers}
+          entries={entries}
+          selectedIds={driver ? [driver] : []}
+          onSelect={setDriver}
+        />
+      </section>
+      <section aria-labelledby="champion-team" className={cx(SPLIT, "bg-lift")}>
+        <Chosen id="champion-team" title="Constructors' champion" name={c?.name} />
+        <div role="group" aria-label="Constructors' champion" className="grid grid-cols-2 gap-2 sm:grid-cols-3 min-[100rem]:grid-cols-4">
           {constructors.map((x) => (
             <button
               key={x.id}
@@ -66,7 +68,7 @@ export function ChampionsForm({ entries, drivers, constructors, driverId, constr
             </button>
           ))}
         </div>
-      </Band>
+      </section>
       <BottomBar>
         <Button size="lg" disabled={!d || !c || !changed} onClick={() => setAsk(true)}>Save champions</Button>
       </BottomBar>

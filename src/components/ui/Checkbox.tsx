@@ -32,7 +32,7 @@ export function Checkbox({ label, description, checked, onCheckedChange, disable
         </BaseCheckbox.Indicator>
       </BaseCheckbox.Root>
       <span className="min-w-0 wrap-break-word">
-        <span id={`${id}-label`} className="block font-semibold leading-6">
+        <span id={`${id}-label`} className="block font-medium leading-6">
           {label}
         </span>
         {description && (

@@ -6,7 +6,8 @@ import { LocalTime } from "@/components/admin/LocalTime";
 import { SessionTime } from "@/components/admin/SessionTime";
 import { ACTION, QUIET } from "@/components/admin/styles";
 import { TrackOutline } from "@/components/admin/TrackOutline";
-import { Band } from "@/components/season/Band";
+import { placeFor } from "@/components/scene/places";
+import { Band } from "@/components/ui/Band";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { Screen } from "@/components/shell/Screen";
 import { Badge } from "@/components/ui/Badge";
@@ -38,7 +39,7 @@ export default async function AdminWeekendPage({ params }: PageProps<"/admin/wee
       <LiveRefresh waiting={false} />
       <PageHeader
         title={weekend.name}
-        detail={`Round ${weekend.round}, ${weekend.location}`}
+        detail={`Round ${weekend.round}, ${placeFor(weekend.location).name}`}
         backHref="/admin"
         backLabel="Back to admin"
         aside={weekend.cancelled ? <Badge kind="cancelled" /> : <TrackOutline location={weekend.location} className="size-16 lg:size-24" />}
