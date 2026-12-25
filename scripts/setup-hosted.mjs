@@ -58,7 +58,8 @@ async function setSite(address) {
   try {
     const file = join(dir, "vault.sql");
     writeFileSync(file, `do $do$ begin ${put("ingest_url", site.origin)} ${put("ingest_secret", saved.INGEST_SECRET)} end $do$;`);
-    execSync(`supabase db query ${local ? "--local" : "--linked"} -f "${file}"`, { stdio: ["ignore", "ignore", "inherit"] });
+    // The latest version sends this over HTTPS, so it works on networks that block database connections.
+    execSync(local ? `supabase db query --local -f "${file}"` : `npx --yes supabase@latest db query --remote --yes -f "${file}"`, { stdio: ["ignore", "ignore", "inherit"] });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

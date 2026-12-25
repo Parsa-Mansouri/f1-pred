@@ -9,14 +9,16 @@ You need a free [Supabase](https://supabase.com/dashboard) project and a [Vercel
 **1. Load the database.** Create an empty Supabase project, then run these in this folder. `link` asks which project.
 
 ```powershell
-supabase login
+npx supabase@latest login
 ```
 ```powershell
-supabase link
+npx supabase@latest link
 ```
 ```powershell
-supabase db push
+npx supabase@latest db push --remote
 ```
+
+If the last one hangs at "Initialising login role", the network is blocking database connections. Try another one, such as a phone hotspot.
 
 Never add `--include-seed`: that file holds test accounts with a public password.
 
