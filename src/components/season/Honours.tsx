@@ -1,44 +1,45 @@
-import Link from "next/link";
+import { cx } from "@/components/ui/cx";
 import type { SeasonBundle } from "@/lib/types";
 import { constructorMap, driverMap, teamOf } from "@/lib/view";
-import { honours, type Honour } from "./stats";
+import { honourBoard, honours, type Honour } from "./stats";
 
-export const HEADING = "mb-4 text-lg font-semibold lg:text-xl";
-
+/** Fame and shame side by side, each on its own colour. Anyone named more than once stands out. */
 export function Honours({ season }: { season: SeasonBundle }) {
   const { fame, shame } = honours(season.weekends);
   const drivers = driverMap(season);
   const teams = constructorMap(season);
 
-  const list = (title: string, empty: string, items: Honour[]) => (
-    <section>
-      <h2 className={HEADING}>{title}</h2>
+  const hall = (title: string, about: string, tone: string, items: Honour[]) => (
+    <section className={cx("px-5 py-12 lg:px-8 lg:py-20", tone)}>
+      <h2 className="big text-3xl lg:text-[2.75rem]">{title}</h2>
+      <p className="mt-2 text-white/80 lg:mt-3 lg:text-lg">{about}</p>
       {items.length === 0 ? (
-        <p className="text-tarmac-soft">{empty}</p>
+        <p className="mt-7 lg:mt-10">Nobody yet.</p>
       ) : (
-        <ul>
-          {items.map(({ weekend, target }) => {
+        <ol className="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:mt-10 lg:gap-y-7">
+          {honourBoard(items).map(({ target, weekends }) => {
             const driver = target.type === "driver" ? drivers.get(target.driverId) : undefined;
-            const team = target.type === "team" ? teams.get(target.constructorId) : teamOf(season, weekend, target.driverId);
+            const team = target.type === "team" ? teams.get(target.constructorId) : teamOf(season, weekends[0], target.driverId);
+            const again = weekends.length > 1;
             return (
-              <li key={weekend.id} className="border-t border-white/10">
-                <Link href={`/weekend/${weekend.round}`} className="-mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 py-1 transition-colors duration-150 hover:bg-white/6 active:bg-white/10">
-                  <span aria-hidden className="h-5 w-1 shrink-0 rounded-full" style={{ background: team?.colour }} />
-                  <span className="min-w-0 flex-1 leading-tight wrap-break-word">{driver ? `${driver.firstName} ${driver.lastName}` : team?.name}</span>
-                  <span className="max-w-[45%] text-right text-sm leading-tight text-tarmac-soft">{weekend.name.replace(/ Grand Prix$/, "")}</span>
-                </Link>
+              <li key={target.type === "driver" ? target.driverId : target.constructorId} className={cx("min-w-0", again && "pb-2 sm:col-span-full lg:pb-3")}>
+                <p className={cx("flex items-center gap-2.5", again ? "big text-3xl lg:text-5xl" : "text-lg font-medium")}>
+                  <span className="min-w-0 wrap-break-word">{driver ? `${driver.firstName} ${driver.lastName}` : team?.name}</span>
+                  <span aria-hidden className="size-2.5 shrink-0 rounded-full shadow-[0_0_0_1.5px_rgb(255_255_255/0.5)]" style={{ background: team?.colour }} />
+                </p>
+                <p className={cx("text-white/80", again && "mt-1.5 lg:text-lg")}>{again && `${weekends.length} times: `}{weekends.map((w) => w.name.replace(/ Grand Prix$/, "")).join(", ")}</p>
               </li>
             );
           })}
-        </ul>
+        </ol>
       )}
     </section>
   );
 
   return (
-    <>
-      {list("Hall of fame", "Good surprises you both agree on go here.", fame)}
-      {list("Hall of shame", "Big flops you both agree on go here.", shame)}
-    </>
+    <div className="grid lg:grid-cols-2">
+      {hall("Hall of fame", "The good surprises you both agreed on.", "bg-[#4a3f16]", fame)}
+      {hall("Hall of shame", "The big flops you both agreed on.", "bg-[#571d27]", shame)}
+    </div>
   );
 }

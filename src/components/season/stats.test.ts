@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SeasonBundle, SeasonScore, ScoreLine, WeekendBundle } from "@/lib/types";
 import { sampleGap } from "./fixture";
-import { axisTicks, categoryStats, doubleState, gapSeries, hitRate, honours, leadText, strongest } from "./stats";
+import { axisTicks, categoryStats, doubleState, gapSeries, hitRate, honourBoard, honours, leadText, strongest } from "./stats";
 
 const weekend = (round: number, extra: Partial<WeekendBundle> = {}) =>
   ({
@@ -131,5 +131,13 @@ describe("honours", () => {
     ]);
     expect(shame.map((h) => h.weekend.round)).toEqual([2, 1]);
     expect(fame).toEqual([]);
+  });
+});
+
+describe("honourBoard", () => {
+  it("counts each driver or team once, most often named first", () => {
+    const named = (round: number, driverId: string) => ({ weekend: weekend(round), target: { type: "driver" as const, driverId } });
+    const board = honourBoard([named(4, "x"), named(3, "y"), named(2, "y")]);
+    expect(board.map((b) => b.weekends.map((w) => w.round))).toEqual([[3, 2], [4]]);
   });
 });

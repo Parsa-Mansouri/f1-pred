@@ -152,3 +152,15 @@ export function honours(weekends: WeekendBundle[]): { fame: Honour[]; shame: Hon
       });
   return { fame: agreed("surprise"), shame: agreed("flop") };
 }
+
+/** One line per driver or team, most often named first, then most recent. Expects newest first. */
+export function honourBoard(items: Honour[]): { target: Honour["target"]; weekends: WeekendBundle[] }[] {
+  const board = new Map<string, { target: Honour["target"]; weekends: WeekendBundle[] }>();
+  for (const { target, weekend } of items) {
+    const key = target.type === "driver" ? `driver ${target.driverId}` : `team ${target.constructorId}`;
+    const entry = board.get(key);
+    if (entry) entry.weekends.push(weekend);
+    else board.set(key, { target, weekends: [weekend] });
+  }
+  return [...board.values()].sort((a, b) => b.weekends.length - a.weekends.length);
+}

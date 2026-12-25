@@ -5,8 +5,9 @@ import { RULES } from "@/lib/scoring/rules";
 import { sumPoints } from "@/lib/scoring/score";
 import type { SeasonBundle, SeasonScore } from "@/lib/types";
 import { constructorMap, driverMap, sides } from "@/lib/view";
+import { Band } from "./Band";
 import { CategoryTable } from "./CategoryTable";
-import { HEADING, Honours } from "./Honours";
+import { Honours } from "./Honours";
 import { SeasonChart } from "./SeasonChart";
 import { calendar, categoryStats, isFinished, type GapPoint } from "./stats";
 import { WeekendList } from "./WeekendList";
@@ -21,9 +22,8 @@ function TitlePicks({ season }: { season: SeasonBundle }) {
   const teamName = (id: string | null | undefined) => (id ? teams.get(id)?.name : undefined);
   const result = [driverName(title.championDriverId), teamName(title.championConstructorId)].filter(Boolean).join(" and ");
   return (
-    <section>
-      <h2 className={HEADING}>Title picks</h2>
-      <dl>
+    <Band raised title="Title picks" answer={result ? `Champions: ${result}.` : `Your champions for the year. Each right one is worth ${RULES.season.driversChampion} points.`}>
+      <dl className="grid gap-8 lg:grid-cols-2 lg:gap-16">
         {[left, right].map((player) => {
           const pick = title.picks[player.id];
           const parts = pick && [
@@ -31,25 +31,21 @@ function TitlePicks({ season }: { season: SeasonBundle }) {
             { text: teamName(pick.constructorId), hit: title.championConstructorId === pick.constructorId },
           ];
           return (
-            <div key={player.id} className="flex min-h-11 items-center justify-between gap-4 border-t border-white/10 py-2">
-              <dt className="flex min-w-0 items-center gap-2.5">
-                <span aria-hidden className={cx("size-2 shrink-0 rounded-full", player.slot === 1 ? "bg-parsa" : "bg-amir")} />
-                <span className="truncate">{player.name}</span>
-              </dt>
-              <dd className="text-right leading-snug">
+            <div key={player.id} className={cx("border-l-4 pl-5 lg:pl-7", player.slot === 1 ? "border-parsa" : "border-amir")}>
+              <dt className="text-tarmac-soft">{player.name}</dt>
+              <dd className="mt-1">
                 {parts
-                  ? parts.map(({ text, hit }) => <span key={text} className="block">{text}{hit && <span className="text-tarmac-soft">, right</span>}</span>)
-                  : <span className="text-tarmac-soft">{title.lockedBy.includes(player.id) ? "Locked" : title.closedAt ? "Missed the deadline" : "Not locked yet"}</span>}
+                  ? parts.map(({ text, hit }, i) => (
+                      <span key={text} className={cx("block", i === 0 ? "big text-3xl lg:text-5xl" : "mt-1.5 text-lg lg:text-xl")}>{text}{hit && <span className="text-tarmac-soft">, right</span>}</span>
+                    ))
+                  : <span className="big block text-3xl text-tarmac-soft lg:text-5xl">{title.lockedBy.includes(player.id) ? "Locked" : title.closedAt ? "Missed the deadline" : "Not locked yet"}</span>}
               </dd>
             </div>
           );
         })}
       </dl>
-      <p className="border-t border-white/10 pt-3 text-sm text-tarmac-soft">
-        {result ? `Champions: ${result}.` : `Each right champion is worth ${RULES.season.driversChampion} points.`}
-      </p>
-      <Link href="/season/title" className={cx(LINK, "text-sm")}>{titleToPick(season) ? "Pick your champions" : "Open title picks"}</Link>
-    </section>
+      <Link href="/season/title" className={cx(LINK, "mt-6")}>{titleToPick(season) ? "Pick your champions" : "Open title picks"}</Link>
+    </Band>
   );
 }
 
@@ -68,7 +64,8 @@ export function SeasonOverview({ season, scores, points }: { season: SeasonBundl
   const leftOut = [titlePoints && "title pick points", underway && "the weekend still under way"].filter(Boolean).join(" and ");
 
   return (
-    <div className="px-5 pt-1 pb-12 lg:px-8 lg:pt-5">
+    <>
+      <div className="px-5 pt-1 pb-10 lg:px-8 lg:pt-5 lg:pb-12">
       {points.length > 0 ? (
         <SeasonChart title={title} detail={detail} points={points} leftName={left.name} rightName={right.name} />
       ) : (
@@ -82,21 +79,12 @@ export function SeasonOverview({ season, scores, points }: { season: SeasonBundl
         </div>
       )}
       {points.length > 0 && leftOut && <p className="mt-4 text-sm text-tarmac-soft">The graph leaves out {leftOut}.</p>}
-
-      <div className="mt-12 grid gap-x-16 gap-y-12 lg:mt-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] 2xl:gap-x-24 min-[100rem]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <section className="lg:row-span-2 min-[100rem]:row-span-1">
-          <h2 className={HEADING}>Every weekend</h2>
-          <WeekendList season={season} scores={scores} points={points} left={left} right={right} />
-        </section>
-        <section>
-          <h2 className={HEADING}>Where the points come from</h2>
-          <CategoryTable rows={stats.rows} overall={stats.overall} left={left} right={right} />
-        </section>
-        <div className="flex flex-col gap-12">
-          <TitlePicks season={season} />
-          <Honours season={season} />
-        </div>
       </div>
-    </div>
+
+      <WeekendList season={season} scores={scores} left={left} right={right} />
+      {points.length > 0 && <CategoryTable rows={stats.rows} overall={stats.overall} left={left} right={right} />}
+      <TitlePicks season={season} />
+      <Honours season={season} />
+    </>
   );
 }

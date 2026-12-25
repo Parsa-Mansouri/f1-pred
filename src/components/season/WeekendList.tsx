@@ -1,82 +1,88 @@
 import Link from "next/link";
 import { cx } from "@/components/ui/cx";
 import type { Player, SeasonBundle, SeasonScore, WeekendBundle } from "@/lib/types";
-import { calledOff, doubleState, isFinished, type GapPoint } from "./stats";
-
-function doubleText(season: SeasonBundle, player: Player): string {
-  const state = doubleState(season, player.id);
-  if (state.kind === "unused") return `${player.name} still has their double to play.`;
-  return state.kind === "set"
-    ? `${player.name} has their double set on the ${state.weekend.name}.`
-    : `${player.name} played their double on the ${state.weekend.name}.`;
-}
+import { Band } from "./Band";
+import { calledOff, doubleState, isFinished } from "./stats";
 
 /** A weekend has a score to show once anything in it has been decided. */
 const hasScore = (weekend: WeekendBundle, scores: SeasonScore) =>
-  isFinished(weekend) ||
+  !calledOff(weekend) && (isFinished(weekend) ||
   Object.values(scores.weekends.find((s) => s.weekendId === weekend.id)?.players ?? {}).some((p) =>
     p.lines.some((l) => l.outcome === "exact" || l.outcome === "near" || l.outcome === "miss"),
-  );
+  ));
 
-const COLUMNS = "grid grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_3.25rem_3.25rem] items-center gap-x-2 lg:grid-cols-[2.25rem_minmax(0,1fr)_4.5rem_4.5rem_4.5rem]";
+const short = (weekend: WeekendBundle) => weekend.name.replace(/ Grand Prix$/, "");
 
-/** Every weekend of the year with its points, and the running gap in the leader's colour. */
-export function WeekendList({ season, scores, points, left, right }: {
-  season: SeasonBundle;
-  scores: SeasonScore;
-  points: GapPoint[];
-  left: Player;
-  right: Player;
-}) {
+/** Scored weekends as tiles in the winner's colour; the rest of the calendar stays small below them. */
+export function WeekendList({ season, scores, left, right }: { season: SeasonBundle; scores: SeasonScore; left: Player; right: Player }) {
+  const weekends = season.weekends.toSorted((a, b) => a.round - b.round);
+  const tiles = weekends.filter((w) => hasScore(w, scores)).map((weekend) => {
+    const score = scores.weekends.find((s) => s.weekendId === weekend.id);
+    const won = [left, right].map((p) => score?.players[p.id]?.total ?? 0);
+    const notes = [
+      !isFinished(weekend) ? "Under way" : score?.provisional && "Provisional",
+      ...[left, right].filter((p) => weekend.doubledBy.includes(p.id)).map((p) => `${p.name}'s double`),
+    ].filter(Boolean);
+    return { weekend, won, lead: won[0] - won[1], notes };
+  });
+  const rest = weekends.filter((w) => !hasScore(w, scores));
+
+  const done = tiles.filter((t) => isFinished(t.weekend));
+  const count = { left: done.filter((t) => t.lead > 0).length, right: done.filter((t) => t.lead < 0).length };
+  const level = done.length - count.left - count.right;
+  const doubles = [left, right].flatMap((player) => {
+    const state = doubleState(season, player.id);
+    if (state.kind === "played") return [];
+    return [state.kind === "set" ? `${player.name}'s double is set for the ${state.weekend.name}.` : `${player.name} still has a double to play.`];
+  });
+
   return (
-    <>
-      <div aria-hidden className={cx(COLUMNS, "pb-2 text-right text-sm text-tarmac-soft")}>
-        <span className="col-span-2" />
-        <span className="truncate">{left.name}</span>
-        <span className="truncate">{right.name}</span>
-        <span>Gap</span>
-      </div>
-      <ul>
-        {season.weekends.toSorted((a, b) => a.round - b.round).map((weekend) => {
-          const score = scores.weekends.find((s) => s.weekendId === weekend.id);
-          const cancelled = calledOff(weekend);
-          const scored = !cancelled && hasScore(weekend, scores);
-          const won = [left, right].map((p) => score?.players[p.id]?.total ?? 0);
-          const gap = points.find((p) => p.round === weekend.round)?.gap;
-          const doubled = cancelled ? [] : [left, right].filter((p) => weekend.doubledBy.includes(p.id));
-          const note = cancelled
-            ? "Cancelled"
-            : [scored && score?.provisional && "Provisional", ...doubled.map((p) => `${p.name}'s double`)].filter(Boolean).join(", ");
-          return (
-            <li key={weekend.id} className="border-t border-white/10">
-              <Link href={`/weekend/${weekend.round}`} className={cx(COLUMNS, "tabular -mx-2 min-h-11 rounded-md px-2 py-1 text-right transition-colors duration-150 hover:bg-white/6 active:bg-white/10")}>
-                <span className="text-left text-tarmac-soft"><span className="sr-only">Round </span>{weekend.round}</span>
-                <span className={cx("min-w-0 text-left leading-tight wrap-break-word", !scored && "text-tarmac-soft")}>
-                  {weekend.name.replace(/ Grand Prix$/, "")}
-                  {note && <span className="block text-sm text-tarmac-soft lg:ml-3 lg:inline">{note}</span>}
-                </span>
-                {[left, right].map((player, i) => (
-                  <span key={player.id} className={scored && won[i] >= won[1 - i] ? "font-semibold" : "text-tarmac-soft"}>
-                    <span className="sr-only">{player.name}: {!scored && "no score yet"}</span>
-                    {scored && won[i]}
+    <Band
+      raised
+      title="Weekends"
+      answer={done.length > 0 && `${left.name} has won ${count.left}, ${right.name} ${count.right}${level ? `, and ${level} ${level === 1 ? "was" : "were"} level` : ""}. ${doubles.join(" ")}`}
+    >
+      {tiles.length > 0 && (
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:gap-3 min-[100rem]:grid-cols-8">
+          {tiles.map(({ weekend, won, lead, notes }) => (
+            <li key={weekend.id}>
+              <Link
+                href={`/weekend/${weekend.round}`}
+                className={cx(
+                  "flex h-full min-h-32 flex-col rounded-xl p-4 transition-[transform,filter] duration-150 hover:brightness-115 active:scale-[0.98] lg:min-h-40",
+                  lead > 0 ? "bg-[#1f5a47]" : lead < 0 ? "bg-[#8a4120]" : "bg-[#46525e]",
+                )}
+              >
+                <span className="font-medium"><span className="sr-only">Round {weekend.round}, </span>{short(weekend)}</span>
+                {notes.length > 0 && <span className="text-sm leading-snug text-white/85">{notes.join(", ")}</span>}
+                <span className="mt-auto pt-3">
+                  <span className="big tabular block text-3xl lg:text-4xl" aria-hidden>
+                    {won[0]}<span className="font-normal text-white/60">–</span>{won[1]}
                   </span>
-                ))}
-                <span className={gap ? (gap > 0 ? "text-parsa" : "text-amir") : "text-tarmac-soft"}>
-                  {gap !== undefined && (
-                    <>
-                      <span className="sr-only">{gap === 0 ? "Level" : `${gap > 0 ? left.name : right.name} ahead by`} </span>
-                      {Math.abs(gap)}
-                    </>
-                  )}
+                  <span aria-hidden className="mt-1 block text-sm text-white/85">{lead === 0 ? "Level" : `${lead > 0 ? left.name : right.name} by ${Math.abs(lead)}`}</span>
+                  <span className="sr-only">{left.name} {won[0]}, {right.name} {won[1]}</span>
                 </span>
               </Link>
             </li>
-          );
-        })}
-      </ul>
-      {[left, right].map((player, i) => (
-        <p key={player.id} className={cx("text-sm text-tarmac-soft wrap-break-word", i === 0 && "border-t border-white/10 pt-4")}>{doubleText(season, player)}</p>
-      ))}
-    </>
+          ))}
+        </ul>
+      )}
+      {rest.length > 0 && (
+        <>
+          <h3 className={cx("font-medium", tiles.length > 0 && "mt-9 lg:mt-12")}>Still to come</h3>
+          <ul className="mt-2 grid grid-cols-2 gap-x-2 sm:grid-cols-4 lg:gap-x-3 min-[100rem]:grid-cols-8">
+            {rest.map((weekend) => (
+              <li key={weekend.id}>
+                <Link href={`/weekend/${weekend.round}`} className="tabular flex min-h-11 items-center gap-2.5 text-tarmac-soft transition-colors duration-150 hover:text-white">
+                  <span className="w-5 text-sm">{weekend.round}</span>
+                  <span className="truncate">{short(weekend)}</span>
+                  {calledOff(weekend) && <span className="text-sm">cancelled</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Band>
   );
 }
