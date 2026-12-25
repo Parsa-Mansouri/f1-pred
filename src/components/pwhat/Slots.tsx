@@ -1,4 +1,4 @@
-import { Plate } from "@/components/ui/Plate";
+import { cx } from "@/components/ui/cx";
 import type { Constructor, Driver } from "@/lib/types";
 
 export interface Slot {
@@ -9,35 +9,33 @@ export interface Slot {
   state: "waiting" | "current" | "sending" | "done" | "missed";
 }
 
-/** Three slots on the board, one per roll. Every state is the same height. */
+/** The three rolls, each led by its position. Every state is the same height. */
 export function Slots({ slots, plateRef }: {
   slots: Slot[];
-  /** Hands out each filled plate, so it can travel in from the pad. */
+  /** Hands out each filled answer, so it can travel in from the pad. */
   plateRef?: (rollNo: number, node: HTMLElement | null) => void;
 }) {
   return (
-    <ol className="grid grid-cols-3 gap-1.5 px-4">
+    <ol className="grid grid-cols-3 gap-3 lg:gap-8">
       {slots.map((slot) => (
         <li key={slot.rollNo} className="min-w-0">
-          <p className="flex h-6 items-center justify-between gap-1">
-            <span className="truncate text-sm text-chalk-soft">Roll {slot.rollNo}</span>
-            <span className="display pr-1 text-2xl leading-none">{slot.position === null ? "" : `P${slot.position}`}</span>
+          <p className="truncate text-sm text-chalk-soft lg:text-base">Roll {slot.rollNo}</p>
+          <p className={cx("big tabular py-1 text-[min(14vw,3.5rem)] leading-none lg:text-[clamp(4rem,7vw,10rem)]", slot.position === null && "text-rule")}>
+            {slot.position === null ? (
+              <>
+                <span aria-hidden>P?</span>
+                <span className="sr-only">Position not rolled yet</span>
+              </>
+            ) : (
+              `P${slot.position}`
+            )}
           </p>
-          {slot.driver ? (
-            <div ref={(node) => plateRef?.(slot.rollNo, node)} className="relative z-10">
-              <Plate driver={slot.driver} team={slot.team} size="sm" showName={false} />
-            </div>
-          ) : (
-            <span
-              className={
-                slot.state === "current"
-                  ? "rounded-plate grid h-11 place-items-center bg-lift text-sm font-semibold shadow-[inset_0_0_0_2px_var(--color-chalk)]"
-                  : "rounded-plate grid h-11 place-items-center bg-lift-2 text-sm text-chalk-soft shadow-[inset_0_2px_3px_rgb(20_22_31/0.14)]"
-              }
-            >
-              {slot.state === "missed" ? "Missed" : slot.state === "current" ? "Now" : "Empty"}
-            </span>
-          )}
+          <div ref={slot.driver ? (node) => plateRef?.(slot.rollNo, node) : undefined} className="relative z-10">
+            <span aria-hidden className="block h-1 w-full rounded-full" style={{ background: slot.driver ? (slot.team?.colour ?? "var(--color-rule)") : "var(--color-lift-2)" }} />
+            <p className={cx("truncate pt-1.5 leading-6 lg:text-2xl lg:leading-8", slot.driver ? "font-medium" : "text-chalk-soft")}>
+              {slot.driver ? slot.driver.lastName : slot.state === "missed" ? "Missed" : "Not yet"}
+            </p>
+          </div>
         </li>
       ))}
     </ol>

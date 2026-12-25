@@ -1,4 +1,3 @@
-import { Plate } from "@/components/ui/Plate";
 import { cx } from "@/components/ui/cx";
 import type { PlayerWeekendScore, SeasonBundle, WeekendBundle } from "@/lib/types";
 import { driverMap, sides, teamOf } from "@/lib/view";
@@ -19,29 +18,41 @@ export function Compare({ season, weekend, scores }: {
     const pick = picks[id];
     return pick?.category === "pwhat" ? pick.rolls : [];
   };
+  const linesOf = (id: string) => scores[id]?.lines.filter((l) => l.category === "pwhat") ?? [];
+  const totalOf = (id: string) => linesOf(id).reduce((sum, l) => sum + l.points, 0);
+  const scored = players.some((p) => linesOf(p.id).some((l) => ["exact", "near", "miss"].includes(l.outcome)));
+  const dot = (slot: 1 | 2) => <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", slot === 1 ? "bg-parsa" : "bg-amir")} />;
 
   return (
-    <div className="flex flex-col gap-4 px-4">
-      <div aria-hidden className="grid grid-cols-2 gap-1">
+    <div>
+      <dl className="gutter grid grid-cols-2 gap-4 pb-8 lg:max-w-3xl">
         {players.map((p) => (
-          <p key={p.id} className={cx("truncate px-3 py-2 font-bold", p.slot === 1 ? "bg-parsa text-night" : "bg-amir text-night")}>
-            {p.name}
-          </p>
+          <div key={p.id} className="min-w-0">
+            <dt className="flex items-center gap-2 font-medium">
+              {dot(p.slot)}
+              <span className="truncate">{p.name}</span>
+            </dt>
+            <dd className="flex items-baseline gap-1.5">
+              <span className="big tabular text-6xl lg:text-8xl">{scored ? totalOf(p.id) : "0"}</span>
+              <span className="text-sm text-chalk-soft">{scored ? "points" : "points so far"}</span>
+            </dd>
+          </div>
         ))}
-      </div>
-      {[1, 2, 3].map((rollNo) => {
-        const position = players.flatMap((p) => rollsOf(p.id)).find((r) => r.rollNo === rollNo)?.position;
-        const lines = players.map((p) => scores[p.id]?.lines.find((l) => l.category === "pwhat" && l.item === `roll${rollNo}`));
-        const isVoid = lines.some((l) => l?.outcome === "void");
-        const actual = results?.find((r) => r.position === position);
-        const actualDriver = actual && drivers.get(actual.driverId);
-        return (
-          <section key={rollNo} aria-labelledby={`roll-${rollNo}`}>
-            <h2 id={`roll-${rollNo}`} className="flex flex-wrap items-baseline justify-between gap-x-3 pb-1">
-              <span className="display text-3xl">
+      </dl>
+
+      <div className="grid lg:grid-cols-3">
+        {[1, 2, 3].map((rollNo) => {
+          const position = players.flatMap((p) => rollsOf(p.id)).find((r) => r.rollNo === rollNo)?.position;
+          const lines = players.map((p) => linesOf(p.id).find((l) => l.item === `roll${rollNo}`));
+          const isVoid = lines.some((l) => l?.outcome === "void");
+          const actual = results?.find((r) => r.position === position);
+          const actualDriver = actual && drivers.get(actual.driverId);
+          return (
+            <section key={rollNo} aria-labelledby={`roll-${rollNo}`} className={cx("gutter min-w-0 py-6 lg:py-12", rollNo % 2 === 1 && "bg-lift")}>
+              <h2 id={`roll-${rollNo}`} className="big tabular text-5xl lg:text-8xl">
                 {position ? `P${position}` : `Roll ${rollNo}`}
-              </span>
-              <span className="text-sm text-chalk-soft">
+              </h2>
+              <p className="mt-2 min-h-12 text-chalk-soft">
                 {isVoid
                   ? `Void: nobody was classified P${position}`
                   : actualDriver
@@ -49,35 +60,39 @@ export function Compare({ season, weekend, scores }: {
                     : position
                       ? "Race not run yet"
                       : "Neither of you rolled this one"}
-              </span>
-            </h2>
-            <div className="grid grid-cols-2 gap-1">
-              {players.map((p, i) => {
-                const id = rollsOf(p.id).find((r) => r.rollNo === rollNo)?.driverId;
-                const driver = id ? drivers.get(id) : undefined;
-                const outcome = lines[i]?.outcome;
-                const scored = outcome === "exact" || outcome === "near" || outcome === "miss";
-                return (
-                  <div key={p.id} className="min-w-0">
-                    <span className="sr-only">{p.name}: </span>
-                    {driver ? (
-                      <Plate
-                        driver={driver}
-                        team={teamOf(season, weekend, driver.id)}
-                        state={scored ? (outcome === "exact" ? "hit" : outcome) : "filled"}
-                        points={lines[i]?.points}
-                        showName={!scored}
-                      />
-                    ) : (
-                      <span className="rounded-plate grid h-12 place-items-center bg-lift-2 text-sm text-chalk-soft">{position ? "Missed" : "Not played"}</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
+              </p>
+              <ul className="mt-2 flex flex-col gap-2">
+                {players.map((p, i) => {
+                  const id = rollsOf(p.id).find((r) => r.rollNo === rollNo)?.driverId;
+                  const driver = id ? drivers.get(id) : undefined;
+                  const line = lines[i];
+                  const hit = line?.outcome === "exact";
+                  return (
+                    <li key={p.id} className={cx("flex min-h-16 min-w-0 items-center gap-3 rounded-2xl px-3 py-2", hit ? "bg-chalk text-night" : "bg-lift-2")}>
+                      <span aria-hidden className="h-9 w-1 shrink-0 rounded-full" style={{ background: (driver && teamOf(season, weekend, driver.id)?.colour) ?? "transparent" }} />
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 text-sm">
+                          {dot(p.slot)}
+                          <span className="truncate">{p.name}</span>
+                        </p>
+                        <p className={cx("big truncate text-2xl", !driver && !hit && "text-chalk-soft")}>
+                          {driver ? driver.lastName : position ? "Missed" : "Not played"}
+                        </p>
+                      </div>
+                      {line && line.outcome !== "void" && line.outcome !== "pending" && line.outcome !== "no_pick" && (
+                        <p className="shrink-0 text-right">
+                          <span className="big tabular block text-2xl">{line.points > 0 ? `+${line.points}` : "0"}</span>
+                          <span className="text-sm">{hit ? "Exact" : line.outcome === "near" ? "Close" : "Missed"}</span>
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

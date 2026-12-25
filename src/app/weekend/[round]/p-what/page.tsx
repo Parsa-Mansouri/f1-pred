@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "P-What" };
 
 export default async function PWhatPage({ params }: PageProps<"/weekend/[round]/p-what">) {
   const { season, weekend } = await getWeekend((await params).round);
-  const { me, them } = sides(season);
+  const { them } = sides(season);
   const back = `/weekend/${weekend.round}` as const;
   const state = weekend.categories.find((c) => c.category === "pwhat");
 
@@ -25,7 +25,7 @@ export default async function PWhatPage({ params }: PageProps<"/weekend/[round]/
           {state ? "This race was cancelled, so nobody scores for it." : "P-What opens once this weekend has a race time."}
         </EmptyState>
         <BottomBar>
-          <Link href={back} className="rounded-plate inline-flex min-h-14 items-center justify-center bg-chalk px-5 font-bold text-night">
+          <Link href={back} className="inline-flex min-h-12 items-center justify-center rounded-full bg-chalk px-5 font-medium text-night">
             Back to the weekend
           </Link>
         </BottomBar>
@@ -38,34 +38,27 @@ export default async function PWhatPage({ params }: PageProps<"/weekend/[round]/
   const scores = state.revealed ? (await getScores()).weekends.find((w) => w.weekendId === weekend.id) : undefined;
 
   return (
-    <>
-      <PageHeader
-        title="P-What"
-        backHref={back}
-        backLabel="Back to the weekend"
-      />
-      <PWhatGame
-        key={weekend.id}
-        weekendId={weekend.id}
-        backHref={back}
-        game={game}
-        open={open}
-        player={me.slot}
-        otherName={them.name}
-        constructors={season.constructors.filter((c) => weekend.entries.some((e) => e.constructorId === c.id))}
-        drivers={season.drivers.filter((d) => weekend.entries.some((e) => e.driverId === d.id))}
-        entries={weekend.entries}
-        lockTimer={
-          <LockCountdown
-            key={state.deadlineAt}
-            target={state.deadlineAt}
-            serverNow={season.serverNow}
-            label="P-What locks"
-            className="text-xl text-chalk"
-          />
-        }
-        comparison={scores ? <Compare season={season} weekend={weekend} scores={scores.players} /> : null}
-      />
-    </>
+    <PWhatGame
+      key={weekend.id}
+      weekendId={weekend.id}
+      backHref={back}
+      game={game}
+      open={open}
+      header={<PageHeader title="P-What" backHref={back} backLabel="Back to the weekend" />}
+      otherName={them.name}
+      constructors={season.constructors.filter((c) => weekend.entries.some((e) => e.constructorId === c.id))}
+      drivers={season.drivers.filter((d) => weekend.entries.some((e) => e.driverId === d.id))}
+      entries={weekend.entries}
+      lockTimer={
+        <LockCountdown
+          key={state.deadlineAt}
+          target={state.deadlineAt}
+          serverNow={season.serverNow}
+          label="P-What locks"
+          className="text-xl text-chalk"
+        />
+      }
+      comparison={scores ? <Compare season={season} weekend={weekend} scores={scores.players} /> : null}
+    />
   );
 }

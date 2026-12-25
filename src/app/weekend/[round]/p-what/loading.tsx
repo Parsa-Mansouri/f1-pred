@@ -1,17 +1,17 @@
 import { Skeleton } from "@/components/ui/Skeleton";
 
-/** Shaped like the board: a title, three slots and the text under them. */
+/** Shaped like the page: a title, the question and the three rolls. */
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-4 p-4" role="status" aria-label="Loading P-What">
-      <Skeleton className="h-10 w-1/2" />
-      <div className="grid grid-cols-3 gap-1.5">
-        <Skeleton className="h-17" />
-        <Skeleton className="h-17" />
-        <Skeleton className="h-17" />
+    <div className="gutter flex flex-col gap-4 pt-20" role="status" aria-label="Loading P-What">
+      <Skeleton className="h-9 w-1/3" />
+      <Skeleton className="h-9 w-3/4" />
+      <Skeleton className="h-20" />
+      <div className="grid grid-cols-3 gap-3">
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
       </div>
-      <Skeleton className="h-10 w-3/4" />
-      <Skeleton className="h-24" />
     </div>
   );
 }

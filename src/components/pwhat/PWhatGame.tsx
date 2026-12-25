@@ -4,16 +4,16 @@ import { useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { DriverGrid } from "@/components/pick/DriverGrid";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { BottomBar } from "@/components/ui/BottomBar";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { answerRoll, readRolls, startRoll } from "@/lib/data/actions";
 import type { ActionResult } from "@/lib/data/errors";
-import type { Constructor, Driver, Entry, PWhatGameState, Slot as PlayerSlot } from "@/lib/types";
+import type { Constructor, Driver, Entry, PWhatGameState } from "@/lib/types";
 import { Drum } from "./Drum";
 import { Meter } from "./Meter";
+import { Pad } from "./Pad";
 import { Slots, type Slot } from "./Slots";
 import { planRoll, resyncRoll, secondsLeft, msLeft, type RollClock } from "./timing";
 
@@ -26,13 +26,14 @@ export interface PWhatGameProps {
   game: PWhatGameState;
   /** Still before the deadline, by database time. */
   open: boolean;
-  player: PlayerSlot;
   otherName: string;
   constructors: Constructor[];
   drivers: Driver[];
   entries: Entry[];
   /** The side-by-side answers, once the server has revealed them. */
   comparison: ReactNode;
+  /** The page's top bar and title. A running roll takes the whole screen instead. */
+  header: ReactNode;
   /** Counts down to the P-What deadline. */
   lockTimer: ReactNode;
 }
@@ -62,7 +63,7 @@ async function attempt(call: () => Promise<ActionResult<PWhatGameState>>): Promi
 }
 
 export function PWhatGame({
-  weekendId, backHref, game, open, player, otherName, constructors, drivers, entries, comparison, lockTimer,
+  weekendId, backHref, game, open, otherName, constructors, drivers, entries, comparison, header, lockTimer,
 }: PWhatGameProps) {
   const router = useRouter();
   const reduced = Boolean(useReducedMotion());
@@ -294,6 +295,11 @@ export function PWhatGame({
     if (canStart && played.current && settleAt === null) nextButton.current?.focus({ preventScroll: true });
   }, [canStart, settleAt]);
 
+  // The roll takes over the screen, so it has to start at the top of it.
+  useEffect(() => {
+    if (running) window.scrollTo(0, 0);
+  }, [running]);
+
   const announcer = <p aria-live="assertive" className="sr-only">{spoken}</p>;
 
   if (running) {
@@ -301,55 +307,63 @@ export function PWhatGame({
     return (
       <>
         {announcer}
-        <Slots slots={slots} plateRef={plateRef} />
-        <div className="grid grid-cols-[1fr_auto] items-end gap-x-3 px-4 pt-1">
-          <p className={`col-span-2 h-5 truncate text-sm ${problem ? "font-bold text-flop" : "text-chalk-soft"}`}>
-            {problem ?? (picked ? `Sending ${driverById.get(picked)?.lastName}` : active ? "Who finishes here?" : "Rolling")}
-          </p>
-          <span>
-            <Drum
-              key={rollNo}
-              position={phase === "live" ? (clock?.position ?? null) : null}
-              landMs={clock ? clock.opensAt - clock.receivedAt : 0}
-              animate={!reduced}
+        <h1 className="sr-only">P-What, roll {rollNo} of 3</h1>
+        <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-12 lg:px-8">
+          <div className="gutter pt-[max(0.5rem,env(safe-area-inset-top))] lg:px-0">
+            <p className={`truncate leading-6 lg:text-2xl lg:leading-9 ${problem ? "text-flop" : "text-chalk-soft"}`}>
+              {problem ?? (picked ? `Sending ${driverById.get(picked)?.lastName}` : active ? `Roll ${rollNo} of 3. Who finishes here?` : `Roll ${rollNo} of 3. Rolling`)}
+            </p>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-1 py-1 lg:gap-y-6">
+              <span>
+                <Drum
+                  key={rollNo}
+                  position={phase === "live" ? (clock?.position ?? null) : null}
+                  landMs={clock ? clock.opensAt - clock.receivedAt : 0}
+                  animate={!reduced}
+                />
+                <span className="sr-only">{active && shown ? `Position ${shown}` : "Rolling"}</span>
+              </span>
+              <Meter clock={active ? clock : null} stepped={reduced} />
+            </div>
+          </div>
+          {/* At the foot of the phone, where the thumb already is. */}
+          <div
+            className="mt-auto px-3 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:mt-0 lg:px-0 lg:py-6"
+            onClickCapture={(event) => {
+              tapped.current = (event.target as HTMLElement).closest("button")?.getBoundingClientRect() ?? null;
+            }}
+          >
+            <Pad
+              label={active ? `Who finishes in position ${shown}?` : "Drivers, waiting for the roll"}
+              constructors={constructors}
+              drivers={drivers}
+              entries={entries}
+              onSelect={answer}
+              selectedId={picked}
+              disabledIds={active ? usedIds : entries.map((e) => e.driverId)}
+              notes={Object.fromEntries(used.map((r) => [r.driverId as string, `Roll ${r.rollNo}`]))}
+              focusRef={firstCell}
             />
-            <span className="sr-only">{active && shown ? `Position ${shown}` : "Rolling"}</span>
-          </span>
-          <Meter clock={active ? clock : null} stepped={reduced} />
-        </div>
-        <div
-          className="px-2 pt-2"
-          onClickCapture={(event) => {
-            tapped.current = (event.target as HTMLElement).closest("button")?.getBoundingClientRect() ?? null;
-          }}
-        >
-          <DriverGrid
-            label={active ? `Who finishes in position ${shown}?` : "Drivers, waiting for the roll"}
-            constructors={constructors}
-            drivers={drivers}
-            entries={entries}
-            onSelect={answer}
-            selectedIds={picked ? [picked] : []}
-            disabledIds={active ? usedIds : entries.map((e) => e.driverId)}
-            notes={Object.fromEntries(used.map((r) => [r.driverId as string, `Roll ${r.rollNo}`]))}
-            focusRef={firstCell}
-          />
+          </div>
         </div>
       </>
     );
   }
 
+  const rules = "3 points if you're right, 1 if you're one place off. Each driver can be used once.";
+
   return (
     <>
       {announcer}
+      {header}
       <LiveRefresh waiting={waiting && settleAt === null} />
       {!online && (
-        <div className="px-4 pb-3">
+        <div className="gutter pb-3">
           <Notice kind="offline" title="You're offline">Rolls need a connection. Nothing has been used up.</Notice>
         </div>
       )}
       {problem && (
-        <div className="px-4 pb-3">
+        <div className="gutter pb-3">
           <Notice kind="error" title={problem} />
         </div>
       )}
@@ -357,42 +371,40 @@ export function PWhatGame({
       {comparison ? (
         <>
           {done < 3 && !open && (
-            <p className="px-4 pb-3 font-semibold">
+            <p className="gutter pb-4 font-medium">
               {done === 0 ? "P-What closed before you played." : `P-What closed after ${done} of your 3 rolls.`}
             </p>
           )}
           {comparison}
-          <div className="h-4" />
         </>
       ) : (
-        <>
-          <Slots slots={slots} plateRef={plateRef} />
-          <div className="flex flex-col gap-3 px-4 py-6 wrap-break-word">
+        <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-12 lg:px-8 lg:pb-8">
+          <div className="gutter pb-6 wrap-break-word lg:px-0 lg:pb-0">
             {done === 3 ? (
               <>
-                <h2 className="display text-4xl">Waiting for {otherName}</h2>
-                <p>Your three rolls are in. Both sets of answers show here once {otherName} finishes or P-What closes.</p>
+                <h2 className="big text-3xl lg:text-6xl">Waiting for {otherName}</h2>
+                <p className="mt-3 max-w-[45ch] text-chalk-soft lg:text-lg">Your three rolls are in. Both sets of answers show here once {otherName} finishes or P-What closes.</p>
               </>
             ) : !open ? (
               <>
-                <h2 className="display text-4xl">P-What is closed</h2>
-                <p>
+                <h2 className="big text-3xl lg:text-6xl">P-What is closed</h2>
+                <p className="mt-3 max-w-[45ch] text-chalk-soft lg:text-lg">
                   {done === 0 ? "It closed before you played." : `It closed after ${done} of your 3 rolls.`} The answers show here in a moment.
                 </p>
               </>
             ) : done === 0 ? (
               <>
-                <h2 className="display text-4xl">Who finishes where?</h2>
-                <p>Three rolls. Each shows a finishing position, and you have five seconds to tap the driver who will finish there.</p>
-                <p>3 points if you&apos;re right, 1 if you&apos;re one place off. Each driver can be used once.</p>
-                <p className="font-bold">The clock can&apos;t be paused or restarted.</p>
+                <h2 className="big text-3xl lg:text-6xl">Who finishes where?</h2>
+                <p className="mt-3 max-w-[45ch] lg:text-lg">Three rolls. Each shows a finishing position, and you have five seconds to tap the driver who will finish there.</p>
+                <p className="mt-2 max-w-[45ch] text-chalk-soft">{rules}</p>
+                <p className="mt-2 font-medium">The clock can&apos;t be paused or restarted.</p>
               </>
             ) : (
               <>
-                <h2 className="display text-4xl">
+                <h2 className="big text-3xl lg:text-6xl">
                   {last?.state === "missed" ? `Roll ${last.rollNo} missed` : `Roll ${last?.rollNo} is in`}
                 </h2>
-                <p>
+                <p className="mt-3 max-w-[45ch] text-chalk-soft lg:text-lg">
                   {last?.driver
                     ? `${last.driver.firstName} ${last.driver.lastName} to finish P${last.position}.`
                     : "Time ran out before a driver was picked."}{" "}
@@ -400,21 +412,17 @@ export function PWhatGame({
                 </p>
               </>
             )}
-            {canStart && <p className="flex items-baseline gap-2 text-sm text-chalk-soft">Locks in {lockTimer}</p>}
+            {canStart && <p className="mt-3 flex items-baseline gap-2 text-sm text-chalk-soft">Locks in {lockTimer}</p>}
           </div>
-        </>
+          <div className="gutter bg-lift py-6 lg:rounded-2xl lg:p-10">
+            <Slots slots={slots} plateRef={plateRef} />
+          </div>
+        </div>
       )}
 
       {canStart ? (
         <BottomBar>
-          <Button
-            ref={nextButton}
-            size="lg"
-            player={player}
-            onClick={start}
-            loading={settleAt !== null}
-            disabled={!online}
-          >
+          <Button ref={nextButton} size="lg" onClick={start} loading={settleAt !== null} disabled={!online}>
             Start roll {done + 1}
           </Button>
         </BottomBar>
@@ -423,7 +431,7 @@ export function PWhatGame({
           <BottomBar>
             <Link
               href={backHref}
-              className="rounded-plate inline-flex min-h-14 items-center justify-center bg-chalk px-5 text-lg font-bold text-night transition-transform duration-100 active:scale-[0.97]"
+              className="inline-flex min-h-12 items-center justify-center rounded-full bg-chalk px-5 text-[1.05rem] font-medium text-night transition-transform duration-100 active:scale-[0.97]"
             >
               Back to the weekend
             </Link>

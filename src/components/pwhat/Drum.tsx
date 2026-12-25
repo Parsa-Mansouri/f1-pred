@@ -43,10 +43,10 @@ export function Drum({ position, landMs, animate }: DrumProps) {
 
   const resting = position === null ? 0 : position - minPosition;
   return (
-    <span aria-hidden className="display flex h-[1em] items-start overflow-hidden text-6xl leading-none">
+    <span aria-hidden className="big tabular flex h-[1em] items-start overflow-hidden text-[5.5rem] leading-none lg:text-[clamp(8rem,15vw,22rem)]">
       <span className="leading-none">P</span>
       {animate ? (
-        <span ref={strip} className="block w-[1.1em]" style={{ transform: `translateY(${(-resting * 100) / STRIP.length}%)` }}>
+        <span ref={strip} className="block w-[1.25em]" style={{ transform: `translateY(${(-resting * 100) / STRIP.length}%)` }}>
           {STRIP.map((face, i) => (
             <span key={i} className="block h-[1em] leading-none">
               {face}
@@ -54,7 +54,7 @@ export function Drum({ position, landMs, animate }: DrumProps) {
           ))}
         </span>
       ) : (
-        <span className="block w-[1.1em] leading-none">{position ?? ""}</span>
+        <span className="block w-[1.25em] leading-none">{position ?? ""}</span>
       )}
     </span>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cx } from "@/components/ui/cx";
+import { LockIcon } from "@/components/ui/icons";
 import type { Constructor, Driver, Slot } from "@/lib/types";
 
 export type Outcome = "hit" | "near" | "miss";
@@ -28,35 +29,46 @@ export interface NextAction {
   label: string;
 }
 
-export const FILL: Record<Slot, string> = { 1: "bg-parsa text-night", 2: "bg-amir text-night" };
+/** A player's colour, only ever as a dot or a thin bar. */
+export const BAR: Record<Slot, string> = { 1: "bg-parsa", 2: "bg-amir" };
 
-export function SideName({ side, showTotal }: { side: SideInfo; showTotal: boolean }) {
+export function Who({ slot, name, className }: { slot: Slot; name: string; className?: string }) {
   return (
-    <div className={cx("rounded-plate min-w-0 px-3 py-2", FILL[side.slot])}>
-      <p className="truncate font-bold leading-snug">{side.name}</p>
-      <p className="min-h-5 text-sm leading-snug font-semibold">
-        {side.sealed
-          ? side.locked
-            ? "Locked"
-            : "Not locked yet"
-          : side.missed
-            ? "No pick, 0 points"
-            : showTotal && side.total !== null
-              ? `${side.total} ${side.total === 1 ? "point" : "points"}`
-              : ""}
-      </p>
+    <span className={cx("inline-flex max-w-full min-w-0 items-center gap-2", className)}>
+      <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", BAR[slot])} />
+      <span className="truncate">{name}</span>
+    </span>
+  );
+}
+
+/** A player's name and, once scored, what this category gave them. */
+export function SideName({ side, showTotal }: { side: SideInfo; showTotal: boolean }) {
+  const right = side.slot === 2;
+  return (
+    <div className={cx("flex min-w-0 flex-col", right && "items-end text-right")}>
+      <h2 className="max-w-full font-medium lg:text-lg">
+        <Who slot={side.slot} name={side.name} />
+      </h2>
+      {!side.sealed && !side.missed && showTotal && side.total !== null ? (
+        <p className="flex items-baseline gap-1.5">
+          <span className="big tabular text-5xl lg:text-7xl">{side.total}</span>
+          <span className="text-sm text-chalk-soft">{side.total === 1 ? "point" : "points"}</span>
+        </p>
+      ) : (
+        <p className="flex min-h-12 items-center gap-1.5 text-sm text-chalk-soft lg:min-h-18 lg:text-base">
+          {side.sealed && side.locked && <LockIcon />}
+          {side.sealed ? (side.locked ? "Locked" : "Not locked yet") : side.missed ? "No pick, 0 points" : ""}
+        </p>
+      )}
     </div>
   );
 }
 
-export function ActionLink({ action, player }: { action: NextAction; player: Slot }) {
+export function ActionLink({ action }: { action: NextAction }) {
   return (
     <Link
       href={action.href}
-      className={cx(
-        "rounded-plate inline-flex min-h-14 items-center justify-center px-5 text-center text-lg font-bold transition-transform duration-100 active:scale-[0.97]",
-        FILL[player],
-      )}
+      className="inline-flex min-h-12 items-center justify-center rounded-full bg-chalk px-5 text-center text-[1.05rem] font-medium text-night transition-[transform,background-color] duration-150 ease-out-strong hover:bg-chalk-soft active:scale-[0.97]"
     >
       {action.label}
     </Link>
@@ -65,7 +77,7 @@ export function ActionLink({ action, player }: { action: NextAction; player: Slo
 
 export function TextLink({ href, children }: { href: string; children: string }) {
   return (
-    <Link href={href} className="rounded-plate inline-flex min-h-11 items-center px-3 font-semibold underline underline-offset-4">
+    <Link href={href} className="inline-flex min-h-11 items-center rounded-lg underline decoration-current/30 underline-offset-4 hover:decoration-current">
       {children}
     </Link>
   );

@@ -82,7 +82,7 @@ export function CategoryReveal({ season, weekend, state, scores, category, repla
             })
           : null,
     })) as [BoardSide, BoardSide];
-    board = <RevealBoard key={seenKey} size={size} sides={columns} {...common} />;
+    board = <RevealBoard key={seenKey} title={CATEGORY_LABEL[category]} size={size} sides={columns} {...common} />;
   } else {
     const columns = both.map(({ info, pick, lines }): CallSide => {
       let call: Call | null = null;
@@ -108,6 +108,7 @@ export function CategoryReveal({ season, weekend, state, scores, category, repla
       <VerdictReveal
         key={seenKey}
         sides={columns}
+        title={CATEGORY_LABEL[category]}
         {...common}
         verdict={
           voting
