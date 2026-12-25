@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SeasonBundle, SeasonScore, ScoreLine, WeekendBundle } from "@/lib/types";
 import { sampleGap } from "./fixture";
-import { categoryStats, chartScale, doubleState, gapSeries, hitRate, honours, leadText, strongest } from "./stats";
+import { axisTicks, categoryStats, doubleState, gapSeries, hitRate, honours, leadText, strongest } from "./stats";
 
 const weekend = (round: number, extra: Partial<WeekendBundle> = {}) =>
   ({
@@ -70,11 +70,12 @@ describe("gapSeries", () => {
   });
 });
 
-describe("chartScale and leadText", () => {
-  it("rounds up to a readable number that holds every gap", () => {
-    const at = (gap: number) => chartScale([{ round: 1, name: "", left: 0, right: 0, gap, provisional: false }]);
-    expect([at(0), at(-7), at(11), at(-37), at(101)]).toEqual([10, 10, 20, 50, 200]);
-    expect(chartScale([])).toBe(10);
+describe("axisTicks and leadText", () => {
+  it("climbs in round steps to a number that holds every total", () => {
+    expect(axisTicks(0)).toEqual([0, 2, 4, 6, 8, 10]);
+    expect(axisTicks(209)).toEqual([0, 50, 100, 150, 200, 250]);
+    expect(axisTicks(250)).toEqual([0, 50, 100, 150, 200, 250]);
+    for (const most of [1, 37, 101, 640, 1203]) expect(axisTicks(most).at(-1)).toBeGreaterThanOrEqual(most);
   });
 
   it("names the leader", () => {

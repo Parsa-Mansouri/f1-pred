@@ -2,9 +2,10 @@ import Link from "next/link";
 import { currentWeekend, mainAction, titleToPick } from "@/components/home/model";
 import { Go, Panel, PickList, Standings } from "@/components/home/hud";
 import { PitMenu } from "@/components/home/PitMenu";
-import { SeasonLines } from "@/components/home/SeasonLines";
 import { SignOutLink } from "@/components/home/SignOutLink";
-import { calendar, calledOff, gapSeries, isFinished } from "@/components/season/stats";
+import { sampleGap } from "@/components/season/fixture";
+import { SeasonOverview } from "@/components/season/SeasonOverview";
+import { calendar, gapSeries, isFinished } from "@/components/season/stats";
 import { LiveRefresh } from "@/components/shell/LiveRefresh";
 import { LockCountdown } from "@/components/shell/LockCountdown";
 import { cx } from "@/components/ui/cx";
@@ -26,13 +27,15 @@ const MAP = outline();
 
 const QUIET = "inline-flex min-h-11 items-center underline decoration-current/30 underline-offset-4 hover:decoration-current";
 
-export default async function Home() {
+export default async function Home({ searchParams }: PageProps<"/">) {
   const season = await getSeason(), scores = await getScores();
   const { me, them, left, right } = sides(season);
   const lock = nextLock(season), weekend = lock?.weekend ?? currentWeekend(season);
   const action = mainAction(season);
 
-  const points = gapSeries(season.weekends, scores, left.id, right.id);
+  // Development only: ?view=season&sample=24 draws a made-up full season, &sample=0 an empty one.
+  const sample = process.env.NODE_ENV === "development" ? (await searchParams).sample : undefined;
+  const points = sample === "24" ? sampleGap() : sample === "0" ? [] : gapSeries(season.weekends, scores, left.id, right.id);
   const totals = { left: scores.totals[left.id] ?? 0, right: scores.totals[right.id] ?? 0 };
   const gap = totals.left - totals.right;
   const standing = gap === 0 ? "Level" : `${gap > 0 ? left.name : right.name} +${Math.abs(gap)}`;
@@ -73,45 +76,7 @@ export default async function Home() {
             </Panel>
           ),
         }}
-        season={{
-          title: `${season.season} season`,
-          detail: `${season.weekends.filter(isFinished).length} of ${season.weekends.length} weekends finished`,
-          note: standing,
-          left: (
-            <Panel className="lg:min-w-60">
-              <p className="text-sm text-tarmac-soft">{gap === 0 ? "Nobody leads" : `${gap > 0 ? left.name : right.name} leads by`}</p>
-              <p className="big mt-1 mb-3 text-4xl lg:text-[2.75rem]">{gap === 0 ? "Level" : Math.abs(gap)}</p>
-              <Standings rows={[{ player: left, points: totals.left }, { player: right, points: totals.right }]} />
-            </Panel>
-          ),
-          right: (
-            <Panel className="flex flex-col gap-3">
-              <SeasonLines points={points} rounds={season.weekends.length} names={[left.name, right.name]} />
-              <ol aria-label="Weekends" className="grid grid-cols-8 gap-1 lg:grid-cols-12">
-                {[...season.weekends].sort((a, b) => a.round - b.round).map((w) => {
-                  const score = isFinished(w) ? scores.weekends.find((s) => s.weekendId === w.id) : undefined;
-                  const d = score ? score.players[left.id].total - score.players[right.id].total : 0;
-                  const won = !score ? null : d === 0 ? "Level" : `${d > 0 ? left.name : right.name} won`;
-                  return (
-                    <li key={w.id}>
-                      <Link
-                        href={`/weekend/${w.round}`}
-                        aria-label={`Round ${w.round}, ${w.name}${calledOff(w) ? ", cancelled" : won ? `, ${won}` : ""}`}
-                        className={cx(
-                          "tabular grid h-11 place-items-center rounded-lg text-sm font-medium transition-transform duration-100 active:scale-95 lg:h-7 lg:rounded-md lg:text-xs",
-                          !score ? (w.id === weekend?.id ? "bg-white text-[#141a21]" : "bg-white/10 hover:bg-white/20") : d === 0 ? "bg-white/35" : d > 0 ? "bg-parsa text-[#10151b]" : "bg-amir text-[#10151b]",
-                        )}
-                      >
-                        {w.round}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ol>
-              <Link href="/season" className={cx(QUIET, "self-start text-sm")}>Full standings</Link>
-            </Panel>
-          ),
-        }}
+        season={{ note: standing, page: <SeasonOverview season={season} scores={scores} points={points} /> }}
         last={finished && finishedScore ? {
           title: finished.name,
           detail: `Round ${finished.round}, ${finished.location}`,

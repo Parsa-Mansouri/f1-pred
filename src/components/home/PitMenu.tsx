@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { Scene } from "@/components/scene/Scene";
 import type { Paint } from "@/components/scene/car";
@@ -10,10 +11,13 @@ import { Panel } from "./hud";
 /** What a view shows: its title, the two lower corners, and one line for the phone menu. */
 export interface Pieces { title: string; detail: string; left: ReactNode; right: ReactNode; note: string }
 
+type Tab = View | "season";
+
 export interface MenuData {
   track: { path: string; box: string; points: [number, number][] };
   picks: Pieces;
-  season: Pieces;
+  /** A page of its own, without the 3D scene. */
+  season: { note: string; page: ReactNode };
   last: Pieces | null;
   foot: ReactNode;
   number: number;
@@ -37,7 +41,6 @@ function Circuit({ track, dot, className }: { track: MenuData["track"]; dot: Ref
 }
 
 export function PitMenu({ track, picks, season, last, foot, number }: MenuData) {
-  const [view, setView] = useState<View>("picks");
   const [colour, setColour] = useState(0);
   const [paint, setPaint] = useState<Paint>({ ...PAINTS[0].paint, number });
   const [menu, setMenu] = useState(false);
@@ -105,16 +108,22 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
     ),
   };
 
-  const items: { view: View; label: string; body: Pieces }[] = [
-    { view: "picks", label: "Picks", body: picks },
-    { view: "garage", label: "Garage", body: garage },
-    { view: "season", label: "Season", body: season },
-    ...(last ? [{ view: "last" as const, label: "Last race", body: last }] : []),
+  const items: { view: Tab; label: string; note: string; body?: Pieces }[] = [
+    { view: "picks", label: "Picks", note: picks.note, body: picks },
+    { view: "garage", label: "Garage", note: garage.note, body: garage },
+    { view: "season", label: "Season", note: season.note },
+    ...(last ? [{ view: "last" as const, label: "Last race", note: last.note, body: last }] : []),
   ];
-  const current = items.find((item) => item.view === view)!;
+  // The address holds the view, so back, reload and links all land on the right one.
+  const asked = useSearchParams().get("view");
+  const current = items.find((item) => item.view === asked) ?? items[0], view = current.view;
+  // The scene waits for a view that needs it, then stays loaded, paused, behind the season page.
+  const [stage, setStage] = useState<View | null>(null);
+  if (view !== "season" && view !== stage) setStage(view);
+  const full = view === "season";
 
-  function choose(next: View) {
-    setView(next);
+  function choose(next: Tab) {
+    if (next !== view) history.pushState(null, "", next === "picks" ? "/" : `/?view=${next}`);
     setMenu(false);
     scrollTo(0, 0);
   }
@@ -129,12 +138,14 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
   }
 
   return (
-    <div className="look over relative flex min-h-svh flex-col lg:h-svh lg:overflow-hidden">
-      <Scene view={view} paint={paint} onMove={onMove} onStart={onStart} inset={inset} paused={paused || menu} label="Your car lapping the Portimão circuit" />
-      {/* Just enough shade behind the title to read it against the sky. */}
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-linear-to-b from-[#10151b]/65 to-transparent" />
+    <div className="look over relative flex min-h-svh flex-col bg-[#10151b] lg:h-svh lg:overflow-hidden">
+      <div className={cx(full && "invisible")}>
+        {stage && <Scene view={stage} paint={paint} onMove={onMove} onStart={onStart} inset={inset} paused={paused || menu || full} label="Your car lapping the Portimão circuit" />}
+        {/* Just enough shade behind the title to read it against the sky. */}
+        <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-linear-to-b from-[#10151b]/65 to-transparent" />
+      </div>
 
-      <nav aria-label="Main" className="relative z-30 max-lg:sticky max-lg:top-0 max-lg:px-3 max-lg:pt-2 lg:px-8 lg:pt-4">
+      <nav aria-label="Main" className={cx("relative z-30 max-lg:sticky max-lg:top-0 max-lg:px-3 max-lg:pt-2 lg:px-8 lg:pt-4", full && "bg-[#10151b]")}>
         <div className="relative z-10 flex h-14 items-center justify-between pl-3 lg:h-11 lg:pl-0">
           <p className="text-lg font-bold tracking-tight text-white lg:w-60">P22</p>
           <div onKeyDown={onKeyDown} className="flex gap-1 max-lg:hidden">
@@ -184,7 +195,7 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
                     {item.label}
                     <span aria-hidden className="hidden size-2.5 rounded-full bg-amir group-aria-[current]:block" />
                   </span>
-                  <span className="mt-0.5 text-tarmac-soft">{item.body.note}</span>
+                  <span className="mt-0.5 text-tarmac-soft">{item.note}</span>
                 </button>
               </li>
             ))}
@@ -193,6 +204,10 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
         </div>
       </nav>
 
+      {!current.body ? (
+        // On desktop only this part scrolls, so the menu stays put.
+        <div key={view} inert={menu} className="panels relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-color:rgb(255_255_255/0.25)_transparent] lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]">{season.page}</div>
+      ) : (
       <div inert={menu} className="contents">
         <header className="relative px-6 pt-1 pr-28 text-white lg:px-8 lg:pt-5">
           <h1 className="big text-[1.6rem] text-balance lg:text-[clamp(1.75rem,1.75vw,2.6rem)]">{current.body.title}</h1>
@@ -226,6 +241,7 @@ export function PitMenu({ track, picks, season, last, foot, number }: MenuData) 
           <div className="min-w-0 lg:ml-auto lg:w-80">{current.body.right}</div>
         </div>
       </div>
+      )}
     </div>
   );
 }

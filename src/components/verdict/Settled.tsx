@@ -23,7 +23,7 @@ export function Settled({ title, players, scores, note }: {
             <h2 id="settled" tabIndex={-1} className="display text-4xl wrap-anywhere shadow-none! outline-none! lg:text-6xl">{title}</h2>
             <p className="pt-1 text-sm text-white/80 lg:pt-2 lg:text-base">{note}</p>
           </div>
-          <Link href="/season" className="inline-flex min-h-11 shrink-0 items-center font-bold underline underline-offset-4">
+          <Link href="/?view=season" className="inline-flex min-h-11 shrink-0 items-center font-bold underline underline-offset-4">
             See the season
           </Link>
         </div>

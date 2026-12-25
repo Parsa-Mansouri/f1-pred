@@ -103,6 +103,6 @@ export function mainAction(season: SeasonBundle): Action | null {
   if (next) return { href: `/weekend/${next.round}`, label: `Open the ${next.name}`, note: "Nothing is waiting on you." };
   if (!season.weekends.length) return null;
   return season.weekends.every((w) => calledOff(w) || weekendDone(w))
-    ? { href: "/season", label: "See the final standings", note: "The season is over." }
-    : { href: "/season", label: "See the standings", note: "Nothing is waiting on you." };
+    ? { href: "/?view=season", label: "See the final standings", note: "The season is over." }
+    : { href: "/?view=season", label: "See the standings", note: "Nothing is waiting on you." };
 }

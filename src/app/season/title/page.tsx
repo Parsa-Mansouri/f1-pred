@@ -27,7 +27,7 @@ export default async function TitlePage() {
   return (
     <Screen>
       <LiveRefresh waiting={!title.revealed && (locked || closed)} />
-      <PageHeader title="Title picks" backHref="/season" backLabel="Back to the season" />
+      <PageHeader title="Title picks" backHref="/?view=season" backLabel="Back to the season" />
 
       {!closed && !title.revealed && title.deadlineAt && (
         <p className="flex min-h-9 flex-wrap items-baseline gap-x-2 px-4 text-sm text-ink-soft">

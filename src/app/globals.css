@@ -185,3 +185,10 @@
   --color-parsa: #5fc29f;
   --color-amir: #f08a5d;
 }
+
+/* The season graph draws itself once, from round one to today, and the gap fills in after it. */
+.chart-lines { animation: chart-draw 900ms cubic-bezier(0.3, 0, 0.1, 1) backwards; }
+.chart-gap { animation: chart-fill 500ms ease-out 600ms backwards; }
+@keyframes chart-draw { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -5% -10% 0); } }
+@keyframes chart-fill { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .chart-lines, .chart-gap { animation: none; } }

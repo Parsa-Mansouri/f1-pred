@@ -70,9 +70,9 @@ export function buildSky(light: Light) {
   return sky;
 }
 
-export interface Scenery { group: THREE.Group; ground(x: number, z: number): number; outline: THREE.Mesh; startAt: number;
+export interface Scenery { group: THREE.Group; ground(x: number, z: number): number; startAt: number;
   /** Hides grass too far away to see. */
-  near(x: number, z: number, all: boolean): void }
+  near(x: number, z: number): void }
 
 /** Lets the page answer taps between the slow parts. */
 const breathe = () => new Promise((done) => setTimeout(done));
@@ -340,12 +340,8 @@ export async function buildScenery(track: Track, detail: number, light: Light): 
   const lawns = areas(tuftGrass, patchGrass);
 
   await breathe();
-  // Shown only from high up, where the road alone is too thin to read.
-  const outline = new THREE.Mesh(strip(track, { from: -9, to: 9, yFrom: 1.2, yTo: 1.2 }), new THREE.MeshBasicMaterial({ color: "#ffffff", fog: false, toneMapped: false }));
-  outline.visible = false;
-  group.add(outline);
-  return { group, ground, outline, startAt: start * track.step, near(x, z, all) {
-    for (const lawn of lawns) { const s = lawn.boundingSphere!; lawn.visible = !all && Math.hypot(s.center.x - x, s.center.z - z) < 150; }
+  return { group, ground, startAt: start * track.step, near(x, z) {
+    for (const lawn of lawns) { const s = lawn.boundingSphere!; lawn.visible = Math.hypot(s.center.x - x, s.center.z - z) < 150; }
   } };
 }
 

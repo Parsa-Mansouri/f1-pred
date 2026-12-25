@@ -52,12 +52,11 @@ export function gapSeries(weekends: WeekendBundle[], scores: SeasonScore, leftId
     });
 }
 
-/** The value at the top and bottom of the chart: a round number that holds every gap. */
-export function chartScale(points: readonly GapPoint[]): number {
-  const most = Math.max(0, ...points.map((p) => Math.abs(p.gap)));
-  if (most <= 10) return 10;
-  const step = 10 ** Math.floor(Math.log10(most));
-  return [1, 2, 2.5, 5, 10].map((m) => m * step).find((m) => m >= most) ?? most;
+/** Round numbers from zero up to the first that holds the value, at most five steps apart. */
+export function axisTicks(most: number): number[] {
+  const rough = Math.max(most, 10) / 5, size = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].map((m) => m * size).find((m) => m >= rough) ?? rough;
+  return Array.from({ length: Math.ceil(Math.max(most, 10) / step) + 1 }, (_, i) => i * step);
 }
 
 export function leadText(gap: number, leftName: string, rightName: string): string {

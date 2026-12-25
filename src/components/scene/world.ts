@@ -5,7 +5,7 @@ import { AFTERNOON, buildGarage, buildScenery, buildSky } from "./scenery";
 import { thickAir } from "./surfaces";
 import { Track, type TrackData } from "./track";
 
-export type View = "picks" | "garage" | "season" | "last";
+export type View = "picks" | "garage" | "last";
 
 export interface World {
   setView(view: View): void;
@@ -111,8 +111,7 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
 
   // Cameras
   const eye = new THREE.Vector3(), look = new THREE.Vector3(), aim = new THREE.Vector3(), spotAt = new THREE.Vector3(), p = new THREE.Vector3();
-  let shot = 0, shotTime = 0, fresh = true, inset: Inset = { left: 0, bottom: 0 }, open = 1, spotS = 0, fov = 35, orbit = 0, rise = 1;
-  const fromEye = new THREE.Vector3(), fromLook = new THREE.Vector3();
+  let shot = 0, shotTime = 0, fresh = true, inset: Inset = { left: 0, bottom: 0 }, open = 1, spotS = 0, fov = 35, orbit = 0;
   const shots = ["trackside", "chase", "trackside", "side", "trackside", "nose"] as const;
   const ahead = (d: number) => ((d % data.length) + data.length * 1.5) % data.length - data.length / 2;
 
@@ -143,12 +142,6 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
       eye.set(Math.cos(a) * d, GARAGE_Y + 1.35, Math.sin(a) * Math.min(d, 6.2));
       look.set(0, GARAGE_Y + 0.5, 0);
       fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(20)) * Math.min(1.9, whole())));
-    } else if (now === "season") {
-      orbit += dt * 0.05;
-      const d = 1850 * wide();
-      eye.set(Math.sin(orbit) * d * 0.55, 1120 * wide(), Math.cos(orbit) * d * 0.62);
-      look.set(0, 0, 0);
-      fov = 36;
     } else if (now === "last") {
       p.copy(here).addScaledVector(forward, -7.4 * wide()).addScaledVector(up, 1.75);
       eye.lerp(p, fresh ? 1 : 1 - Math.exp(-dt * 14));
@@ -176,19 +169,12 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
       }
     }
     fresh = false;
-    if (rise < 1) {
-      // The one long move: from the track up over the whole circuit.
-      rise = Math.min(1, rise + dt / 2);
-      const t = rise * rise * (3 - 2 * rise);
-      eye.lerpVectors(fromEye, eye, t);
-      look.lerpVectors(fromLook, look, t);
-    }
-    if (now !== "garage" && now !== "season") eye.y = Math.max(eye.y, scenery.ground(eye.x, eye.z) + 0.6);
+    if (now !== "garage") eye.y = Math.max(eye.y, scenery.ground(eye.x, eye.z) + 0.6);
     camera.position.copy(eye);
     camera.up.set(0, 1, 0);
     camera.lookAt(look);
     camera.fov = fov;
-    camera.near = now === "season" && rise === 1 ? 20 : 0.15;
+    camera.near = 0.15;
     camera.updateProjectionMatrix();
     sky.position.copy(eye);
     const focus = now === "garage" ? car.group.position : here;
@@ -197,18 +183,15 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
   }
 
   function dress() {
-    const inside = now === "garage", high = now === "season";
+    const inside = now === "garage";
     scenery.group.visible = sky.visible = !inside;
     garage.visible = inside;
-    scenery.outline.visible = high;
-    car.group.scale.setScalar(high ? 14 : 1);
     scene.environment = inside ? studioLight : skyLight;
     scene.environmentIntensity = inside ? 0.55 : 0.42;
     scene.fog = inside ? null : haze;
-    haze.near = high ? 1400 : 500;
-    haze.far = high ? 16_000 : 4200;
+    haze.near = 500;
+    haze.far = 4200;
     sun.intensity = inside ? 1.1 : light.sunPower;
-    sun.castShadow = !high;
   }
 
   // Sixty pictures a second at most, also on faster screens: steady beats fast, and it halves the work.
@@ -216,7 +199,7 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
   function draw(dt: number) {
     drive(dt);
     film(dt);
-    scenery.near(eye.x, eye.z, now === "season");
+    scenery.near(eye.x, eye.z);
     renderer.render(scene, camera);
     if (!ready) { ready = true; onReady(); }
   }
@@ -262,8 +245,7 @@ export async function createWorld({ canvas, data, paint, view, paused, onMove, o
   return {
     setView(next) {
       if (next === now) return;
-      const cut = next === "garage" || now === "garage" || still;
-      if (!cut && next === "season") { fromEye.copy(eye); fromLook.copy(look); rise = 0; } else { rise = 1; onCut(); }
+      onCut();
       now = next;
       shotTime = 0;
       fresh = true;
